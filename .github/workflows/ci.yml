@@ -1,0 +1,65 @@
+name: Primal CI
+
+on:
+  push:
+    branches: [ master, main ]
+  pull_request:
+    branches: [ master, main ]
+
+jobs:
+  core-verification:
+    name: Core Engine Analysis & Tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/primal_core
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Dart SDK
+        uses: dart-lang/setup-dart@v1
+
+      - name: Install Dependencies
+        run: dart pub get
+
+      - name: Check Code Formatting
+        run: dart format --set-exit-if-changed .
+
+      - name: Analyze Core Library
+        run: dart analyze --fatal-infos
+
+      - name: Run Unit & Determinism Tests
+        run: dart test
+
+  app-verification:
+    name: Flutter App Analysis & Build
+    runs-on: ubuntu-latest
+    needs: [core-verification]
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Install App Dependencies
+        run: flutter pub get
+
+      - name: Analyze Flutter Presentation
+        run: flutter analyze
+
+      - name: Verify SemVer Parser Tool
+        run: python3 ../tools/test_semver.py
