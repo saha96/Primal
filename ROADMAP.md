@@ -2,7 +2,7 @@
 
 > **Project Name:** Primal (subtitle: Factor Chain)  
 > **Repository:** [`github.com/saha96/Primal`](https://github.com/saha96/Primal)  
-> **Core Concept:** Offline, single-player, deterministic Android puzzle game based on unique prime factorization and wave-based chain reactions.  
+> **Core Concept:** Offline, single-player, deterministic Android puzzle game based on unique prime factorization ("Prime Dominoes") and wave-based cascade reactions.  
 > **Primary Technology Stack:** Pure Dart 3 (Core Logic) · Flutter (Mobile Application) · Flame / Canvas (2D Game Rendering) · GitHub Actions (Automated Signed Releases)  
 > **Application Identifier:** `io.github.primalgame.factorchain`
 
@@ -16,21 +16,28 @@
 +───────────────────────────────────────────────────────────────────────────+
 |                                                                           |
 |   [ packages/primal_core ]  (100% Pure Dart · ZERO Flutter Imports)       |
-|   ├─ State Model: Immutable GameState, Tile multiset, Board grid (6x8)    |
-|   ├─ Pure Reducer: step(GameState, Action) -> StepResult(nextState, Events)|
-|   ├─ Deterministic PRNG: PCG32 + SplitMix64 independent stream derivation |
-|   ├─ Wave Chain Engine: FIFO queue of prime crystals & neighbor division  |
-|   ├─ Level Generator: Seeded procedural generation with Witness Solver    |
-|   └─ Simulation CLI: bin/sim.dart for automated bot calibration           |
+|   ├─ State Model: Immutable GameState, Tile multiset, Board grid with holes|
+|   ├─ Reducer: step(GameState, Action) -> StepResult (Snapshot Waves)      |
+|   ├─ Prime Domino Engine: Survivor bloom, FIFO waves (N -> E -> S -> W)   |
+|   ├─ Chord Waves: Harmonic multiplier for multi-prime simultaneous pops   |
+|   ├─ PRNG: PCG32 + SplitMix64 independent streams (Board, Shots, Rows)    |
+|   ├─ Procedural Generator: linkBias domino linking & 5-board onboarding   |
+|   ├─ Witness Solver: Automated K-playout solvability and budget derivation|
+|   ├─ Offline Share Codecs: Daily Skyline & Fingerprint ASCII generators   |
+|   ├─ Replay Codec: Base32 compact seed+moves encoder/decoder & state hash |
+|   └─ Simulation CLI: bin/sim.dart for automated bot difficulty calibration|
 |                                     │                                     |
 |                                     ▼ (State & Event Stream)              |
 |                                                                           |
 |   [ app/ ]  (Flutter Presentation & Sensory Layer)                        |
 |   ├─ State Management: Riverpod (UI state, settings, persistence)         |
-|   ├─ Animation Pipeline: Sequential Event Consumer Queue                  |
-|   ├─ Rendering Engine: Flame / CustomPainter for colored ring arcs        |
-|   ├─ Game Modes: Levels (Witnessed), Endless (Pressure), Daily (UTC Date) |
-|   ├─ Audio & Tactile: Light haptics, particle cascades, reduced-motion    |
+|   ├─ Visual Grammar: Solid Disc (Ammo/Crystal) vs Hollow Ring (Composite) |
+|   ├─ Visual Affordances: Synchrony pulse (60% dimming) & Survivor bloom   |
+|   ├─ 1/16 Quantized Animation Queue: 125ms wave pacing, 1/32 crescendo    |
+|   ├─ Harmonic Audio: Overtone series (Octave, Fifth, Major Third, etc.)   |
+|   ├─ Tactile Haptics: Composition pulses (0.4 -> 1.0 crescendo per wave)  |
+|   ├─ Game Modes: Infinite Levels, Endless (Overdrive), Daily (UTC Seed)   |
+|   ├─ Accessibility: Reduced motion, photosensitivity protection, undo     |
 |   └─ Localization: Native ARB (English & Persian RTL support)             |
 |                                                                           |
 |   [ Automation & Release Pipeline ]                                       |
@@ -45,71 +52,104 @@
 
 ### 📌 Phase 0: Architecture Review & Protocol Specification
 * **Status:** ✅ Completed & Approved
-* **Scope:** Architectural documentation only.
+* **Scope:** Architectural documentation and formal specifications.
 * **Deliverables:**
-  1. `docs/ARCHITECTURE.md`: Module boundaries, data flow, determinism strategy, event model, animation queue, and Mermaid CI/CD workflow diagram.
-  2. `docs/GAME_RULES.md`: Mathematical rules, step resolution, and worked step-by-step examples.
+  1. `docs/ARCHITECTURE.md`: Module boundaries, data flow, determinism strategy, sensory architecture (overtones & 1/16 rhythm quantization), and Mermaid CI/CD workflow diagram.
+  2. `docs/GAME_RULES.md`: Mathematical rules, Prime Domino survivor bloom mechanics, non-matching tap rejection, and worked examples.
   3. Architecture Decision Records (ADRs):
      * ADR-001: Flame Engine vs Plain Flutter CustomPainter evaluation.
      * ADR-002: Tag-driven automated release pipeline vs release-please.
-  4. Initial difficulty progression table and risk register.
-  5. Test strategy and assumptions / open questions register.
 
 ---
 
 ### 📌 Phase 1: Walking Skeleton & Automated Release Pipeline
 * **Status:** ✅ Completed & Published
-* **Scope:** Setup reproducible build pipeline before writing heavy game logic.
+* **Scope:** Reproducible Android build and signing pipeline before writing heavy game logic.
 * **Deliverables:**
-  1. Minimal placeholder Flutter screen and monorepo workspace configuration.
-  2. Versioning tool: `tools/semver.py` with full unit test coverage.
-  3. CI workflow: `.github/workflows/ci.yml`.
-  4. Release workflow: `.github/workflows/release.yml` with keystore decoding, split-per-ABI APKs, universal APK, AAB, and `aapt2` network permission verification.
-  5. Documentation: `docs/RELEASING.md` with exact keystore generation commands.
-* **Milestone:** Release tag [`v0.1.0-rc.1`](https://github.com/saha96/Primal/releases/tag/v0.1.0-rc.1) successfully built, cryptographically signed, verified for 0 network permissions, and published to GitHub Releases with all APKs, AAB, and `SHA256SUMS`.
+  1. Monorepo workspace configuration (`packages/primal_core` + `app`).
+  2. SemVer parser and Android versionCode generator (`tools/semver.py`) with unit tests.
+  3. Continuous Integration workflow (`.github/workflows/ci.yml`).
+  4. Automated Release workflow (`.github/workflows/release.yml`) with keystore decoding, split-per-ABI APKs, universal APK, AAB, signature verification, and `aapt2` zero-internet assertion.
+  5. Documentation: `docs/RELEASING.md`.
+* **Milestone:** Release tag [`v0.1.0-rc.1`](https://github.com/saha96/Primal/releases/tag/v0.1.0-rc.1) successfully built, cryptographically signed, verified for 0 network permissions, and published to GitHub Releases.
 
 ---
 
 ### 📌 Phase 2: Pure Domain Core Engine (`packages/primal_core`) (Next Stage)
-* **Status:** Ready to execute
+* **Status:** 🚀 Ready to Execute
+* **Scope:** Implementation of Prime Domino mechanics, determinism, snapshot wave engine, and offline codecs.
 * **Deliverables:**
-  1. Immutable domain models (`Tile`, `Board`, `ShotQueue`, `GameState`).
-  2. Deterministic PRNG implementation: `PCG32` and `SplitMix64` with golden test vectors.
-  3. Pure reducer: `step(GameState, Action) -> StepResult`.
-  4. FIFO wave-based chain resolution and crystal popping algorithm.
-  5. State serialization and cryptographic state hash reproduction.
-  6. Table-driven unit tests and 1,000+ seed property tests (coverage >= 90%).
+  1. **Immutable Domain Models:** `PrimePool` (key of 5 active primes), `Tile` (multiset up to 5 segments, silhouette ordering), `Board` (grid with holes), `GameState`.
+  2. **Deterministic PRNG:** `PCG32` and `SplitMix64` independent stream derivation with golden test vectors.
+  3. **Prime Domino Reducer:**
+     * `step(GameState, Action) -> StepResult`.
+     * Rejection of non-matching target taps (zero cost, soft thunk event).
+     * Survivor bloom: single-factor transition into Prime Crystal.
+     * Snapshot-based FIFO wave cascades ($N \to E \to S \to W$ neighbor checks).
+     * Popped tiles leave empty holes that break chain continuity.
+     * Chord Wave detection: harmonic multipliers for multi-prime simultaneous pops ($1.5\times$ for 2 primes, $2.0\times$ for 3+ primes).
+  4. **Fair Queue Generation:**
+     * Endless Mode: Fair bag queue weighted by primes present on the board (cannot dead-end).
+     * Level Mode: Fixed queue derived from witness solution.
+  5. **Offline Share & Replay Codecs:**
+     * Skyline share text generator (ASCII wave depth bars: `▁▃▂▅▁▇▄█`).
+     * Fingerprint 6x8 board map generator (colored wave blocks).
+     * Base32 compact replay encoder/decoder (seed + move sequence).
+  6. **Automated Verification:**
+     * Table-driven unit tests for all edge cases (multi-wave, shared neighbors, same prime multiple times).
+     * 1,000+ seed property tests verifying state hash stability under replay and invariant preservation.
 
 ---
 
-### 📌 Phase 3: Procedural Generator, Witness Verification & Simulation CLI
-* **Scope:** Infinite solvable level generation and empirical difficulty balancing.
+### 📌 Phase 3: Procedural Generator, Witness Solver & Onboarding Curricula
+* **Scope:** Solvable level generation, zero-text onboarding, and difficulty calibration.
 * **Deliverables:**
-  1. Procedural level generator utilizing `linkBias` for neighbor factor chaining.
-  2. Automated witness solver: runs $K$ seeded random playouts to verify solvability and establish shot budget.
-  3. Difficulty function `DifficultyParams forStage(int stage)` controlling prime pool, fill ratio, and slack.
-  4. Headless simulation CLI: `dart run bin/sim.dart --stages 1..200 --bots random,greedy`.
-  5. Data-driven difficulty calibration report.
+  1. **Zero-Text Onboarding Curricula:** Boards 1–5 presets (teaching full loop, 4-wave chain, tactical choice, queue preview, and multi-hit tiles).
+  2. **Procedural Level Generator:** Board population using `linkBias` (neighbor factor sharing) to create domino chain potential.
+  3. **Automated Witness Solver:** Seeded Monte Carlo search ($K$ playouts) to verify 100% solvability and calculate optimal shot budget + slack.
+  4. **Endless Mode Engine:** Row pressure countdown with Endless Overdrive ($\ge 3$ wave cascades freeze timer).
+  5. **Simulation CLI:** Headless tool (`dart run bin/sim.dart`) testing 500+ stages across automated random and greedy bots.
 
 ---
 
-### 📌 Phase 4: Presentation, Visuals & Game Loop (`app/`)
-* **Scope:** User experience, graphics rendering, and interactive game modes.
+### 📌 Phase 4: Sensory Presentation, Audiovisual Engine & Input Loop (`app/`)
+* **Scope:** Visual grammar, harmonic overtone audio, tactile haptics, and responsive input.
 * **Deliverables:**
-  1. Ring arc segment rendering with colorblind-safe palettes and unique prime glyphs.
-  2. Sequential animation queue consuming `GameEvent` items cleanly.
-  3. Game modes: Infinite Levels, Endless Mode (row pressure drops), and Daily Puzzle (UTC date seed).
-  4. Optional "Math Mode" overlay showing integer values.
-  5. Particle effects, light haptic feedback, and reduced-motion toggle.
-  6. Local state persistence via `shared_preferences` behind an abstraction layer.
+  1. **Visual Grammar:** Solid Disc (ammo/crystal) vs Hollow Ring (composite tile with sorted arc segments).
+  2. **Synchrony Affordance:** Matching segments pulse at stage tempo; non-matching tiles dim to 60%.
+  3. **Micro-Animations:**
+     * Direct tap spark traveling to target tile.
+     * Survivor bloom animation (80ms swell, 100ms tremble, burst).
+     * Neighbor telegraph leaning ($4^\circ$ toward detonating crystal).
+     * 50ms hit-stop on impact.
+  4. **Harmonic Overtone Audio Engine:**
+     * Prime pitch mapping (2 = octave, 3 = fifth, 5 = major third, 7 = harmonic seventh, etc.).
+     * 1/16 rhythm quantization grid (125ms per wave, 1/32 rolling crescendo at wave $\ge 6$).
+     * Chord Wave simultaneous acoustic chimes.
+  5. **Tactile Haptics:** Android `VibrationEffect.Composition` crescendo pulses per wave.
+  6. **Accessibility & Controls:** Reduced motion toggle, photosensitivity safety, and Math Mode overlay.
 
 ---
 
-### 📌 Phase 5: Polish & Production Release (`v1.0.0`)
-* **Scope:** Internationalization, accessibility, and final store-ready release.
+### 📌 Phase 5: Polish, Game Modes, Verification & Release `v1.0.0`
+* **Scope:** Mode integration, undo system, internationalization, and store-ready production release.
 * **Deliverables:**
-  1. English (`en`) and Persian (`fa`) bi-directional ARB localization.
-  2. Minimum 48dp touch targets and accessibility semantics.
-  3. Fastlane metadata structure and store screenshots.
-  4. Comprehensive `README.md`, `CONTRIBUTING.md`, and `docs/ASSETS.md`.
-  5. Official `v1.0.0` signed release with release notes generated via `git-cliff`.
+  1. **Game Modes:** Infinite Solvable Levels, Endless Pressure Mode, and Daily UTC Puzzle.
+  2. **Undo System:** Free undo in Level Mode, 3 undos in Daily Mode (reflected in share text).
+  3. **Trophy Cards & Brag Moments:** Domino Run ($\ge 7$ waves), Monster Crack, Full Spectrum, Perfect Fuse.
+  4. **Math Reveal Animation:** One-time morph from colored rings to integer digits upon first Daily clear.
+  5. **Internationalization:** Native ARB localization for English (`en`) and Persian (`fa` RTL).
+  6. **Official Production Release (`v1.0.0`):** Full automated release pipeline execution, signed release artifacts, and build provenance.
+
+---
+
+## 3. Post-v1.0.0 Backlog (P1 & P2 Horizons)
+
+### P1 (v1.1 Enhancement Horizon)
+* **Offline Cascade Auto-Clip:** MediaCodec background renderer creating a 5-second 9:16 MP4/GIF with music and subtle watermark after high-wave cascades.
+* **Custom Seed Sharing:** In-game "Paste Seed" dialog for custom community challenges.
+
+### P2 (Deep Tactical Horizon)
+* **Composite (GCD) Shots:** Multi-factor shots (e.g., `{2,3}`) that cancel overlapping segments simultaneously.
+* **Transposition Tokens:** Consumable tokens allowing swapping two adjacent tiles to engineer massive chains.
+* **Special Tile Modifiers:** Amplifier tiles (detonates 2-cell radius) and Insulator tiles (blocks wave transmission).

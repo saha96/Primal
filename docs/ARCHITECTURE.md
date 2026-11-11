@@ -1,145 +1,151 @@
 # 🏛️ Primal: Architecture & System Design Document
 
-> **Document Version:** 1.0.0 (Phase 0)  
+> **Document Version:** 2.0.0 (Enhanced Sensory & Prime Dominoes Architecture)  
 > **Package Identifier:** `io.github.primalgame.factorchain`  
-> **Status:** Approved Architecture Draft  
+> **Status:** Ratified Normative Specification  
 
 ---
 
 ## 1. System Topology & Monorepo Boundaries
 
-Primal is structured as a multi-package Dart/Flutter monorepo with strict layer boundaries:
+Primal is architected as a strict multi-package Dart/Flutter monorepo:
 
 ```
 Primal/
 ├── packages/
-│   └── primal_core/             # PURE Dart domain & simulation engine
+│   └── primal_core/             # PURE Dart domain & simulation engine (ZERO Flutter/UI imports)
 │       ├── lib/
 │       │   ├── primal_core.dart # Public API barrel export
 │       │   └── src/
-│       │       ├── model/       # Immutable models (Tile, Board, GameState, Shot)
+│       │       ├── model/       # Immutable models (Tile, Board, GameState, Actions, Events)
 │       │       ├── engine/      # Pure reducer: step(state, action) -> StepResult
-│       │       ├── prng/        # PCG32 + SplitMix64 deterministic generators
-│       │       ├── procedural/  # Seeded generator, difficulty calibration, witness solver
-│       │       └── serialization/# State hashing and JSON action log replay
-│       ├── test/                # Table-driven unit tests, property tests, golden RNG
-│       └── bin/sim.dart         # Headless Monte Carlo simulation CLI
+│       │       ├── prng/        # PCG32 + SplitMix64 deterministic PRNG streams
+│       │       ├── procedural/  # Seeded generator, linkBias dominoes, witness solver
+│       │       ├── share/       # Offline Daily Skyline & Fingerprint text generators
+│       │       └── serialization/# State hashing and Base32 verifiable replay codec
+│       ├── test/                # Table-driven unit tests, 1000-seed property tests
+│       └── bin/sim.dart         # Headless Monte Carlo simulation CLI for bot calibration
 │
-├── app/                         # Flutter Presentation & Sensory Shell
+├── app/                         # Flutter Presentation & Sensory Engine
 │   ├── lib/
 │   │   ├── main.dart            # Flutter entry point & Riverpod Scope
-│   │   ├── providers/           # App settings, high scores, audio & haptics state
+│   │   ├── providers/           # App settings, statistics, audio & haptics state
 │   │   ├── presentation/        # Screens (GameScreen, LevelSelect, DailyScreen, Settings)
 │   │   ├── rendering/           # Flame / CustomPainter Canvas arc-ring renderer
-│   │   ├── animation/           # Sequential Event Consumer Queue
-│   │   └── l10n/                # ARB-based localization (en, fa RTL)
-│   └── test/                    # Widget golden tests and presentation tests
+│   │   ├── animation/           # 1/16 Quantized Sequential Event Consumer Queue
+│   │   ├── audio/               # Harmonic overtone synthesizer & low-latency sound pool
+│   │   ├── haptics/             # VibrationEffect.Composition multi-wave tactile driver
+│   │   └── l10n/                # Native ARB localization (English & Persian RTL)
+│   └── test/                    # Widget tests, smoke tests, and golden tests
 │
 ├── tools/
-│   ├── semver.py                # Strict SemVer parser and versionCode calculator
+│   ├── semver.py                # Strict SemVer parser and versionCode generator
 │   └── test_semver.py           # Unit tests for semver tool
 │
 ├── .github/
 │   ├── workflows/
 │   │   ├── ci.yml               # Format, analyze, test, and debug APK build
-│   │   └── release.yml          # Tag-driven release pipeline (signed APK/AAB)
+│   │   └── release.yml          # Automated signed release pipeline (Split APKs, AAB)
 │   └── dependabot.yml           # Automated dependency update configuration
 │
 └── docs/                        # Normative specifications, rules, and ADRs
 ```
 
 ### Inviolable Architectural Boundaries
-1. **Zero Flutter in Core**: `packages/primal_core` must never import `dart:ui` or `package:flutter`. It must run on any pure Dart VM, CLI, or test runner.
-2. **Deterministic Reducer**: Gameplay transitions happen solely through a pure function:
+1. **Zero Flutter in Core:** `packages/primal_core` must never import `dart:ui` or `package:flutter`. It must run on any pure Dart VM, CLI, or test runner.
+2. **Deterministic Snapshot Reducer:** Gameplay transitions happen solely through a pure function:
    $$\text{step}(\text{GameState}, \text{Action}) \to \text{StepResult}(\text{nextState}, \text{List}\langle\text{GameEvent}\rangle)$$
-   No clocks, no network calls, no random side-effects, no global singletons.
-3. **Decoupled Animation Pipeline**: The UI is a pure projection of the engine state. Animations consume the emitted `List<GameEvent>` sequentially. Visual animations NEVER alter or gate simulation outcomes.
+   Waves resolve against frozen board snapshots with strict $N \to E \to S \to W$ neighbor checks.
+3. **Decoupled Animation & Sensory Pipeline:** The UI, audio, and haptics are pure projections of the emitted `List<GameEvent>`. Visual animations NEVER gate or alter simulation outcomes.
 
 ---
 
-## 2. Determinism & PRNG Strategy
+## 2. Visual & Cognitive Grammar (The "First 5 Seconds")
 
-The game uses a two-tier deterministic pseudorandom generation architecture:
-
-```
-[ Master Seed (uint64) ] (e.g., Stage Number or UTC Date YYYYMMDD)
-           │
-           ▼
-   [ SplitMix64 Stream ]
-     ├── Derives Stream 0 ──► PCG32: Board Initial Layout & Tile Population
-     ├── Derives Stream 1 ──► PCG32: Row Spawn Stream (Endless Mode)
-     ├── Derives Stream 2 ──► PCG32: Shot Queue Stream (Player Primes)
-     └── Derives Stream 3 ──► PCG32: Witness Solver Playouts
-```
-
-### Determinism Invariants
-- Each subsystem operates on its own isolated stream. Modifying the shot generation or endless row interval will NEVER alter the initial board layout for any seed.
-- Golden test vectors pin exact numeric outputs for seeds `0`, `1`, `42`, and `0xDEADBEEFCAFE`.
+To ensure instant comprehension without text tutorials:
+* **Disc vs. Ring Grammar:**
+  * **Solid Disc:** Prime number = Ammo / Crystal.
+  * **Hollow Ring:** Composite number = Target Tile.
+* **Synchrony Affordance:**
+  * The armed shot's matching segments gently pulse across the board at the stage's BPM tempo.
+  * Non-matching tiles dim to $60\%$ opacity. Things that pulse together belong together.
+* **Survivor Bloom Animation:**
+  * When a hit leaves 1 segment, that arc expands into a full solid disc ($80\text{ ms}$, slight overshoot), trembles ($100\text{ ms}$), then detonates. The eye naturally tracks the surviving color as it radiates.
+* **Telegraph Before Effect:**
+  * Matching arcs in neighboring tiles brighten and lean $4^\circ$ toward the detonating crystal $60\text{ ms}$ before splitting.
+* **Quantized Visual Pacing:**
+  * $50\text{ ms}$ hit-stop on impact.
+  * $110\text{–}125\text{ ms}$ step between waves (synchronized with the music grid).
 
 ---
 
-## 3. Event Model & Sequential Animation Queue
+## 3. Sensory Architecture: Harmonic Overtones & Haptics
 
-When a player fires a prime shot, the reducer executes all state transitions immediately and synchronously, yielding an immutable result and an ordered event list:
+### 3.1 Harmonic Series Audio System
+Instead of arbitrary pentatonic pitches, Primal uses the **Harmonic Overtone Series**, where prime factors directly correspond to acoustic overtones:
 
-```
-Client Input: Fire(cell: (2, 3))
-      │
-      ▼
-[ Pure Reducer (step) ]
-      ├─ 1. GameEvent.shotFired(cell: (2, 3), prime: 3)
-      ├─ 2. GameEvent.tileDivided(cell: (2, 3), remainingPrime: 5)
-      ├─ 3. GameEvent.crystalFormed(cell: (2, 3), prime: 5)
-      ├─ 4. GameEvent.crystalPopped(cell: (2, 3), prime: 5, wave: 1)
-      ├─ 5. GameEvent.tileDivided(cell: (2, 4), remainingPrime: 2, wave: 1)
-      ├─ 6. GameEvent.crystalFormed(cell: (2, 4), prime: 2)
-      ├─ 7. GameEvent.crystalPopped(cell: (2, 4), prime: 2, wave: 2)
-      └─ 8. GameEvent.scoreAwarded(delta: 120, total: 1450)
-      │
-      ▼
-[ Animation Consumer Queue (UI / Flame) ]
-      ├─ Stage 1 (0ms - 100ms): Laser beam from shot queue to (2, 3)
-      ├─ Stage 2 (100ms - 180ms): Segment division ripple
-      ├─ Stage 3 (180ms - 300ms): Wave 1 Pop (burst particles + neighbor flash)
-      ├─ Stage 4 (300ms - 450ms): Wave 2 Pop (secondary particle cascade + haptic tick)
-      └─ Stage 5 (450ms): Settle visual state to final GameState
-```
+| Prime Factor | Harmonic Interval | Cents | Musical Character |
+| :---: | :---: | :---: | :--- |
+| **2** | Octave ($2/1$) | 1200 | Grounding, tonal home, stable |
+| **3** | Perfect Fifth ($3/2$) | 702 | Bright, resonant, open |
+| **5** | Major Third ($5/4$) | 386 | Warm, sweet, melodic |
+| **7** | Harmonic Seventh ($7/4$) | 969 | Soulful, bluesy, mysterious |
+| **11** | Neutral Eleventh ($11/8$) | 551 | Shimmering, ethereal |
+| **13** | Neutral Sixth ($13/8$) | 841 | Exotic, tension |
 
-If the player turns on **Reduced Motion**, the animation queue collapses elapsed durations to 0ms, instantly displaying the final state without animation lag.
+* Combinations of 2, 3, and 5 form consonant triads. Early levels naturally sound melodious.
+* **Chord Waves:** When multiple crystals pop in the same wave, their pitches play as a simultaneous chord.
+* **Tonal Center:** The level's root note is determined by the stage seed.
 
----
+### 3.2 Rhythm Quantization Grid
+* Game engine tempo: $96\text{–}128\text{ BPM}$ (default $120\text{ BPM} \to 125\text{ ms}$ per sixteenth-note).
+* Waves $1\text{–}5$ execute exactly on the $1/16$ grid.
+* Cascades of wave $\ge 6$ compress to $1/32$ notes, creating an exhilarating rolling crescendo.
 
-## 4. CI/CD Workflow Architecture
-
-```mermaid
-flowchart TD
-    subgraph CI["CI Pipeline (Push & PR)"]
-        A[Git Push / PR] --> B[Lint & Analyze]
-        B --> C[Dart Format Check]
-        B --> D[very_good_analysis Linter]
-        B --> E[Unit & Property Tests]
-        E --> F[Coverage Gate >= 90%]
-        F --> G[Flutter Debug APK Build]
-    end
-
-    subgraph CD["Release Pipeline (Git Tag vX.Y.Z)"]
-        H[Push Tag vX.Y.Z] --> I[Validate Tag & semver.py]
-        I --> J[Run Full Test Matrix]
-        J --> K["Build APKs (Split-per-ABI & Universal)"]
-        J --> L[Build Google Play AAB]
-        K --> M[apksigner verify]
-        L --> M
-        M --> N["aapt2 dump badging (Assert NO INTERNET permission)"]
-        N --> O[Generate SHA256SUMS]
-        O --> P[Generate Changelog with git-cliff]
-        P --> Q[Publish GitHub Release & Provenance]
-    end
-```
+### 3.3 Tactile Haptic System
+* Implemented via Android `VibrationEffect.Composition` (API 30+) with waveform fallback:
+  * **Shot Fired:** `PRIMITIVE_LOW_TICK` (intensity 0.4).
+  * **Hit & Divide:** `PRIMITIVE_TICK` (intensity 0.6).
+  * **Crystal Bloom:** `PRIMITIVE_QUICK_RISE` (intensity 0.5).
+  * **Wave Cascade:** One crescendo pulse per wave ($0.4 \to 1.0$), avoiding muddy continuous vibration. Capped at $600\text{ ms}$ max duration per cascade.
+* **Accessibility:** "Reduced Effects" and "Haptic Intensity" toggles in Settings.
 
 ---
 
-## 5. Security & Privacy Blueprint
+## 4. Viral Loops & Client-Only Offline Distribution
 
-- **Zero Network Permissions**: The `AndroidManifest.xml` must NEVER contain `<uses-permission android:name="android.permission.INTERNET" />`.
-- **Zero Third-Party Trackers**: No Firebase, no Google Play Services, no Facebook SDK, no advertising SDKs.
-- **Local Persistence**: Player progress and daily puzzle completions are stored encrypted or serialized via `shared_preferences` locally on the device.
+Because Primal declares zero network permissions, virality is driven by player-shared text and verifiable hashes:
+
+### 4.1 Daily Puzzle Skyline Share Text
+Generated via Android `ACTION_SEND`:
+```
+PRIMAL Daily #318 · 8/9 shots · peak ⛓️9
+▁▃▂▅▁▇▄█
+Cleared ✅ · streak 🔥14
+```
+Each vertical bar represents the cascade wave depth triggered by each budgeted shot.
+
+### 4.2 Fingerprint Board Graphic
+An opt-in spoiler-free visual map of the player's peak chain on the $6 \times 8$ grid, color-coded by wave depth:
+```
+⬛⬛⬛🟦⬛⬛
+⬛🟦🟩🟩⬛⬛
+⬛⬛🟩🟨🟨⬛
+⬛⬛⬛🟨🟧⬛
+⬛⬛🟦🟧🟧🟥
+⬛⬛🟦⬛⬛🟥
+⬛⬛⬛⬛⬛🟥
+⬛⬛⬛⬛⬛⬛
+```
+
+### 4.3 Verifiable Offline Replays
+* Replay format: `[Seed: 32-bit][MoveCount: 8-bit][Packed Moves: 6-bit per cell]` encoded into a compact Base32 string (e.g., `K7QM-2X9D-4F2A`).
+* The engine simulates the replay locally to verify the exact final score and state hash. Speedrun communities and friends can paste codes to challenge each other offline!
+
+---
+
+## 5. Security & Privacy Invariants
+
+* **Zero Internet Permissions:** `android.permission.INTERNET` is strictly forbidden and actively verified by `aapt2` in CI/CD.
+* **Zero Third-Party SDKs:** No ads, analytics, tracking, or proprietary Google services.
+* **Local Persistence:** Settings and progress are kept strictly on-device.
