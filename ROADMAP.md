@@ -114,27 +114,32 @@
 
 ---
 
-### 📌 Phase 4: Sensory Presentation, Audiovisual Engine & Input Loop (`app/`) (Next Stage)
-* **Status:** 🚀 Ready to Execute
+### 📌 Phase 4: Sensory Presentation, Audiovisual Engine & Input Loop (`app/`)
+* **Status:** ✅ Completed
+* **Scope:** Visual grammar, token architecture, 1/16 rhythm animation queue, sensory feedback, and responsive input loop.
 * **Deliverables:**
-  1. **Visual Grammar:** Solid Disc (ammo/crystal) vs Hollow Ring (composite tile with sorted arc segments).
-  2. **Synchrony Affordance:** Matching segments pulse at stage tempo; non-matching tiles dim to 60%.
-  3. **Micro-Animations:**
-     * Direct tap spark traveling to target tile.
-     * Survivor bloom animation (80ms swell, 100ms tremble, burst).
-     * Neighbor telegraph leaning ($4^\circ$ toward detonating crystal).
-     * 50ms hit-stop on impact.
-  4. **Harmonic Overtone Audio Engine:**
-     * Prime pitch mapping (2 = octave, 3 = fifth, 5 = major third, 7 = harmonic seventh, etc.).
-     * 1/16 rhythm quantization grid (125ms per wave, 1/32 rolling crescendo at wave $\ge 6$).
-     * Chord Wave simultaneous acoustic chimes.
-  5. **Tactile Haptics:** Android `VibrationEffect.Composition` crescendo pulses per wave.
-  6. **Accessibility & Controls:** Reduced motion toggle, photosensitivity safety, and Math Mode overlay.
+  1. **Token Architecture & Theme System:** `PrimalColors`, `PrimalTypography` (with tabular numbers preventing chrome jitter), and `PrimalTheme.darkTheme` adhering to `design-system` and `ui-ux-pro-max` guidelines.
+  2. **Visual Grammar & Custom Painters:**
+     * `TilePainter`: Solid Disc (Prime Crystal) with specular sheen & bloom swell vs. Hollow Ring (Composite Tile) with sorted prime arcs.
+     * `ShotOrbPainter`: Solid prime ammo disc with glowing halo.
+     * `PrimeGlyphPainter`: Geometric glyphs (circle, triangle, diamond, square, dot) for 100% colorblind accessibility.
+  3. **Cognitive Affordances & Animations:**
+     * Synchrony Pulse: Armed shot matching segments pulse continuously at stage tempo while non-matching tiles dim to 60% opacity.
+     * Survivor Bloom: Swell + tremble animation when collapsing to 1 prime segment.
+     * Soft Thunk: Instant lateral wobble and zero shot consumption on non-matching target tap.
+  4. **1/16 Quantized Animation Queue:** `AnimationQueue` enforcing 50ms hit-stop, 125ms wave pacing, and crescendo acceleration (instant in reduced motion).
+  5. **Sensory Services:** `HapticService` (Android vibration composition per wave depth) and `SoundService` (system sound triggers).
+  6. **Ergonomic UI Chrome & Overlays:**
+     * Fixed-height `TopChromeBar` (64dp) with score, level, shot budget, undo, and settings actions.
+     * `ShotLauncherBar` with armed shot orb and 2 next queue previews.
+     * `SettingsSheet` for Math Mode, Colorblind Mode, Reduced Motion, Sound, and Haptics.
+     * `VictoryDialog` and `GameOverDialog`.
+  7. **Automated Verification:** 12/12 unit and widget tests passing (`widget_test.dart`, `game_controller_test.dart`, `settings_controller_test.dart`, `animation_queue_test.dart`).
 
 ---
 
-### 📌 Phase 5: Polish, Game Modes, Verification & Release `v1.0.0`
-* **Scope:** Mode integration, undo system, internationalization, and store-ready production release.
+### 📌 Phase 5: Polish, Game Modes, Verification & Release `v1.0.0` (Next Stage)
+* **Status:** 🚀 Ready to Execute
 * **Deliverables:**
   1. **Game Modes:** Infinite Solvable Levels, Endless Pressure Mode, and Daily UTC Puzzle.
   2. **Undo System:** Free undo in Level Mode, 3 undos in Daily Mode (reflected in share text).

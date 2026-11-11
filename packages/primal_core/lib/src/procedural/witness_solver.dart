@@ -28,6 +28,13 @@ class LevelData {
     required this.params,
   });
 
+  /// Construct initial GameState ready for play
+  GameState get initialState => GameState(
+        board: board,
+        shotQueue: shotQueue,
+        shotsRemaining: shotBudget,
+      );
+
   /// Constructs the initial playable GameState for this level
   GameState toGameState() {
     return GameState(
