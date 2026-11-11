@@ -15,7 +15,7 @@ jobs:
         working-directory: packages/primal_core
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Dart SDK
         uses: dart-lang/setup-dart@v1
@@ -41,7 +41,7 @@ jobs:
         working-directory: app
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Java
         uses: actions/setup-java@v4
