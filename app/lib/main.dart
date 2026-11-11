@@ -68,7 +68,8 @@ class _PrototypeGameScreenState extends State<PrototypeGameScreen> {
         score: 0,
         maxChain: 0,
       );
-      _lastEventText = 'Active shot: Prime ${PrimePool.getPrime(_state.currentShot)}';
+      _lastEventText =
+          'Active shot: Prime ${PrimePool.getPrime(_state.currentShot)}';
     });
   }
 
@@ -82,7 +83,8 @@ class _PrototypeGameScreenState extends State<PrototypeGameScreen> {
       // Summarize events
       final pops = result.events.whereType<CrystalPoppedEvent>().toList();
       if (pops.isNotEmpty) {
-        _lastEventText = '💥 Cascade! ${pops.length} crystals popped in ${_state.maxChain} waves!';
+        _lastEventText =
+            '💥 Cascade! ${pops.length} crystals popped in ${_state.maxChain} waves!';
       } else if (result.events.whereType<TileDividedEvent>().isNotEmpty) {
         _lastEventText = 'Segment divided!';
       } else if (result.events.whereType<ShotMissedEvent>().isNotEmpty) {
@@ -107,7 +109,8 @@ class _PrototypeGameScreenState extends State<PrototypeGameScreen> {
       appBar: AppBar(
         title: const Text(
           'PRIMAL · FACTOR CHAIN',
-          style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1.2, fontSize: 16),
+          style: TextStyle(
+              fontWeight: FontWeight.bold, letterSpacing: 1.2, fontSize: 16),
         ),
         actions: [
           Row(
@@ -140,10 +143,14 @@ class _PrototypeGameScreenState extends State<PrototypeGameScreen> {
                   _StatBadge(label: 'MAX CHAIN', value: '${_state.maxChain}x'),
                   _StatBadge(
                     label: 'STATUS',
-                    value: _state.isWon ? 'WON' : (_state.isGameOver ? 'LOST' : 'ACTIVE'),
+                    value: _state.isWon
+                        ? 'WON'
+                        : (_state.isGameOver ? 'LOST' : 'ACTIVE'),
                     color: _state.isWon
                         ? Colors.greenAccent
-                        : (_state.isGameOver ? Colors.redAccent : Colors.lightBlueAccent),
+                        : (_state.isGameOver
+                            ? Colors.redAccent
+                            : Colors.lightBlueAccent),
                   ),
                 ],
               ),
@@ -161,7 +168,8 @@ class _PrototypeGameScreenState extends State<PrototypeGameScreen> {
               child: Center(
                 child: Text(
                   _lastEventText,
-                  style: const TextStyle(fontSize: 13, color: Colors.amberAccent),
+                  style:
+                      const TextStyle(fontSize: 13, color: Colors.amberAccent),
                 ),
               ),
             ),
@@ -230,7 +238,10 @@ class _PrototypeGameScreenState extends State<PrototypeGameScreen> {
                 children: [
                   const Text(
                     'ACTIVE SHOT:',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.white70),
+                    style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
+                        color: Colors.white70),
                   ),
                   const SizedBox(width: 12),
                   if (activePrimeVal != null)
@@ -240,9 +251,12 @@ class _PrototypeGameScreenState extends State<PrototypeGameScreen> {
                       isCurrent: true,
                     ),
                   const SizedBox(width: 16),
-                  const Text('NEXT:', style: TextStyle(fontSize: 12, color: Colors.white38)),
+                  const Text('NEXT:',
+                      style: TextStyle(fontSize: 12, color: Colors.white38)),
                   const SizedBox(width: 8),
-                  for (int i = 1; i <= 2 && i < _state.shotQueue.length; i++) ...[
+                  for (int i = 1;
+                      i <= 2 && i < _state.shotQueue.length;
+                      i++) ...[
                     _ShotOrb(
                       primeIndex: _state.shotQueue[i],
                       primeValue: PrimePool.getPrime(_state.shotQueue[i]),
@@ -271,9 +285,17 @@ class _StatBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Text(label, style: const TextStyle(fontSize: 10, color: Colors.white38, fontWeight: FontWeight.bold)),
+        Text(label,
+            style: const TextStyle(
+                fontSize: 10,
+                color: Colors.white38,
+                fontWeight: FontWeight.bold)),
         const SizedBox(height: 2),
-        Text(value, style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: color ?? Colors.white)),
+        Text(value,
+            style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: color ?? Colors.white)),
       ],
     );
   }
@@ -303,7 +325,12 @@ class _ShotOrb extends StatelessWidget {
         shape: BoxShape.circle,
         border: Border.all(color: color, width: isCurrent ? 2.5 : 1.5),
         boxShadow: isCurrent
-            ? [BoxShadow(color: color.withAlpha(120), blurRadius: 10, spreadRadius: 1)]
+            ? [
+                BoxShadow(
+                    color: color.withAlpha(120),
+                    blurRadius: 10,
+                    spreadRadius: 1)
+              ]
             : null,
       ),
       child: Center(
@@ -348,14 +375,16 @@ class TileRingPainter extends CustomPainter {
     final radius = size.width / 2 - 3;
     final strokeWidth = size.width * 0.22;
 
-    final rect = Rect.fromCircle(center: center, radius: radius - strokeWidth / 2);
+    final rect =
+        Rect.fromCircle(center: center, radius: radius - strokeWidth / 2);
     final segmentCount = tile.segmentCount;
     const gapAngle = 0.08; // Radians spacing between segments
 
     if (segmentCount == 0) return;
 
     final sweepTotal = 2 * math.pi;
-    final sweepPerSegment = (sweepTotal - (segmentCount * gapAngle)) / segmentCount;
+    final sweepPerSegment =
+        (sweepTotal - (segmentCount * gapAngle)) / segmentCount;
 
     double currentAngle = -math.pi / 2;
 
@@ -391,7 +420,8 @@ class TileRingPainter extends CustomPainter {
 
       textPainter.paint(
         canvas,
-        Offset(center.dx - textPainter.width / 2, center.dy - textPainter.height / 2),
+        Offset(center.dx - textPainter.width / 2,
+            center.dy - textPainter.height / 2),
       );
     }
   }

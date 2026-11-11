@@ -10,7 +10,7 @@ class GameState {
   final List<int> shotQueue; // Prime indices [current, next1, next2, ...]
   final int score;
   final int shotsRemaining; // Used in Levels mode
-  final int shotsUntilRow;  // Used in Endless / Daily mode
+  final int shotsUntilRow; // Used in Endless / Daily mode
   final int rowInterval;
   final int missPenalty;
   final int maxChain;

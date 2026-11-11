@@ -92,8 +92,10 @@ void main() {
       // Wave 1 pops (0, 0). South neighbor (0, 1) has prime 0.
       // (0, 1) loses 0, leaving {3} -> crystal (prime 1) in Wave 2!
       // Wave 2 pops (0, 1).
-      expect(result.nextState.board.get(0, 0), isNull, reason: 'Tile (0,0) popped');
-      expect(result.nextState.board.get(0, 1), isNull, reason: 'Tile (0,1) popped in chain');
+      expect(result.nextState.board.get(0, 0), isNull,
+          reason: 'Tile (0,0) popped');
+      expect(result.nextState.board.get(0, 1), isNull,
+          reason: 'Tile (0,1) popped in chain');
 
       // (1, 0) was neighbor of (0, 0) but didn't contain prime 0, so it remains
       expect(result.nextState.board.get(1, 0), isNotNull);

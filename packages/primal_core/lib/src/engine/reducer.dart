@@ -51,7 +51,8 @@ StepResult _resolveFire(GameState state, int targetX, int targetY) {
     final queuedLocations = <(int, int)>{};
 
     if (dividedTile.isCrystal) {
-      currentWaveCrystals.add((targetX, targetY, dividedTile.crystalPrimeIndex));
+      currentWaveCrystals
+          .add((targetX, targetY, dividedTile.crystalPrimeIndex));
       queuedLocations.add((targetX, targetY));
       events.add(CrystalFormedEvent(
         x: targetX,
@@ -88,7 +89,8 @@ StepResult _resolveFire(GameState state, int targetX, int targetY) {
         // Evaluate 4-connected neighbors in cardinal order (N, E, S, W)
         for (final (nx, ny) in currentBoard.neighbors(cx, cy)) {
           final neighborTile = currentBoard.get(nx, ny);
-          if (neighborTile != null && neighborTile.containsPrime(crystalPrime)) {
+          if (neighborTile != null &&
+              neighborTile.containsPrime(crystalPrime)) {
             final neighborDivided = neighborTile.removePrime(crystalPrime);
             events.add(TileDividedEvent(
               x: nx,
@@ -98,7 +100,8 @@ StepResult _resolveFire(GameState state, int targetX, int targetY) {
               wave: waveNumber,
             ));
 
-            if (neighborDivided.isCrystal && !queuedLocations.contains((nx, ny))) {
+            if (neighborDivided.isCrystal &&
+                !queuedLocations.contains((nx, ny))) {
               queuedLocations.add((nx, ny));
               nextWaveCrystals.add((nx, ny, neighborDivided.crystalPrimeIndex));
               events.add(CrystalFormedEvent(
@@ -129,7 +132,8 @@ StepResult _resolveFire(GameState state, int targetX, int targetY) {
 
   // Update counters
   final nextShotsRemaining = state.shotsRemaining - 1;
-  final nextMaxChain = state.maxChain > maxWaveReached ? state.maxChain : maxWaveReached;
+  final nextMaxChain =
+      state.maxChain > maxWaveReached ? state.maxChain : maxWaveReached;
 
   bool isWon = false;
   bool isGameOver = false;
