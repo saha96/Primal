@@ -3,7 +3,7 @@ import '../model/board.dart';
 import '../model/event.dart';
 import '../model/game_state.dart';
 
-/// Pure state machine reducer implementing normative game resolution
+/// Pure state machine reducer implementing normative Prime Dominoes resolution
 StepResult step(GameState state, GameAction action) {
   if (state.isGameOver || state.isWon) {
     return StepResult(state, const []);
@@ -11,19 +11,68 @@ StepResult step(GameState state, GameAction action) {
 
   return switch (action) {
     FireAction(:final x, :final y) => _resolveFire(state, x, y),
+    UndoAction() => _resolveUndo(state),
   };
+}
+
+StepResult _resolveUndo(GameState state) {
+  if (!state.canUndo) {
+    return StepResult(state, const []);
+  }
+
+  final previous = state.history.last;
+  final updatedHistory = state.history.sublist(0, state.history.length - 1);
+  final nextState = previous.copyWith(
+    undoCount: state.undoCount + 1,
+    history: updatedHistory,
+  );
+
+  return StepResult(nextState, const [UndoPerformedEvent()]);
 }
 
 StepResult _resolveFire(GameState state, int targetX, int targetY) {
   final targetTile = state.board.get(targetX, targetY);
-  if (targetTile == null || state.shotQueue.isEmpty) {
-    // Action rejected on empty cell or empty shot queue
-    return StepResult(state, const []);
+
+  // Rule 1: Rejection ("Soft Thunk")
+  // Tapping an empty cell or a tile lacking the active prime is rejected with zero cost
+  if (targetTile == null) {
+    return StepResult(state, [
+      ActionRejectedEvent(
+        targetX: targetX,
+        targetY: targetY,
+        reason: 'empty_cell',
+      ),
+    ]);
   }
+
+  if (state.shotQueue.isEmpty) {
+    return StepResult(state, [
+      ActionRejectedEvent(
+        targetX: targetX,
+        targetY: targetY,
+        reason: 'empty_queue',
+      ),
+    ]);
+  }
+
+  final shotPrime = state.currentShot;
+  if (!targetTile.containsPrime(shotPrime)) {
+    return StepResult(state, [
+      ActionRejectedEvent(
+        targetX: targetX,
+        targetY: targetY,
+        reason: 'non_matching_factor',
+      ),
+    ]);
+  }
+
+  // Valid Hit: Save history for Undo
+  final nextHistory = [...state.history, state];
+  final nextMoves = [...state.moveHistory, FireAction(targetX, targetY)];
 
   final events = <GameEvent>[];
   final shotQueue = List<int>.from(state.shotQueue);
-  final shotPrime = shotQueue.removeAt(0);
+  shotQueue.removeAt(0);
 
   events.add(ShotFiredEvent(
     primeIndex: shotPrime,
@@ -35,63 +84,89 @@ StepResult _resolveFire(GameState state, int targetX, int targetY) {
   int currentScore = state.score;
   int maxWaveReached = 0;
 
-  if (targetTile.containsPrime(shotPrime)) {
-    // HIT: Divide target tile
-    final dividedTile = targetTile.removePrime(shotPrime);
-    events.add(TileDividedEvent(
+  // Consume matching prime from target tile
+  final dividedTile = targetTile.removePrime(shotPrime);
+  events.add(TileDividedEvent(
+    x: targetX,
+    y: targetY,
+    removedPrimeIndex: shotPrime,
+    remainingSegments: dividedTile.segmentCount,
+    wave: 0,
+  ));
+
+  // FIFO Wave queues
+  List<(int x, int y, int primeIndex)> currentWaveCrystals = [];
+  final queuedLocations = <(int, int)>{};
+
+  // Survivor Bloom: Single remaining segment transforms into Prime Crystal
+  if (dividedTile.isCrystal) {
+    currentWaveCrystals.add((targetX, targetY, dividedTile.crystalPrimeIndex));
+    queuedLocations.add((targetX, targetY));
+    events.add(CrystalBloomedEvent(
       x: targetX,
       y: targetY,
-      removedPrimeIndex: shotPrime,
-      remainingSegments: dividedTile.segmentCount,
-      wave: 0,
+      primeIndex: dividedTile.crystalPrimeIndex,
+      wave: 1,
     ));
+    currentBoard = currentBoard.set(targetX, targetY, dividedTile);
+  } else {
+    currentBoard = currentBoard.set(targetX, targetY, dividedTile);
+  }
 
-    // FIFO Wave queues
-    List<(int x, int y, int primeIndex)> currentWaveCrystals = [];
-    final queuedLocations = <(int, int)>{};
+  // Resolve Chain Reactions in FIFO Waves with Snapshot Evaluation
+  int waveNumber = 1;
+  while (currentWaveCrystals.isNotEmpty) {
+    maxWaveReached = waveNumber;
+    events.add(WaveStartedEvent(waveNumber));
+    final nextWaveCrystals = <(int x, int y, int primeIndex)>[];
 
-    if (dividedTile.isCrystal) {
-      currentWaveCrystals
-          .add((targetX, targetY, dividedTile.crystalPrimeIndex));
-      queuedLocations.add((targetX, targetY));
-      events.add(CrystalFormedEvent(
-        x: targetX,
-        y: targetY,
-        primeIndex: dividedTile.crystalPrimeIndex,
-        wave: 1,
-      ));
-      // Replace with crystal tile temporarily on board
-      currentBoard = currentBoard.set(targetX, targetY, dividedTile);
-    } else {
-      currentBoard = currentBoard.set(targetX, targetY, dividedTile);
+    // Chord Wave Calculation
+    final distinctPrimesInWave =
+        currentWaveCrystals.map((c) => c.$3).toSet().toList()..sort();
+    double chordMultiplier = 1.0;
+    if (distinctPrimesInWave.length == 2) {
+      chordMultiplier = 1.5;
+    } else if (distinctPrimesInWave.length >= 3) {
+      chordMultiplier = 2.0;
     }
 
-    // Resolve Chain Reactions in FIFO Waves
-    int waveNumber = 1;
-    while (currentWaveCrystals.isNotEmpty) {
-      maxWaveReached = waveNumber;
-      final nextWaveCrystals = <(int x, int y, int primeIndex)>[];
+    if (chordMultiplier > 1.0) {
+      events.add(ChordWaveEvent(
+        wave: waveNumber,
+        distinctPrimeIndices: distinctPrimesInWave,
+        multiplier: chordMultiplier,
+      ));
+    }
 
-      for (final (cx, cy, crystalPrime) in currentWaveCrystals) {
-        // Pop the crystal and remove from board
-        currentBoard = currentBoard.set(cx, cy, null);
-        final scoreAwarded = 10 * (crystalPrime + 1) * waveNumber;
-        currentScore += scoreAwarded;
+    // Freeze snapshot of the board at the beginning of this wave
+    final boardSnapshot = currentBoard;
 
-        events.add(CrystalPoppedEvent(
-          x: cx,
-          y: cy,
-          primeIndex: crystalPrime,
-          wave: waveNumber,
-          scoreAwarded: scoreAwarded,
-        ));
+    // Step A: Pop all crystals scheduled in this wave (leaving holes)
+    for (final (cx, cy, crystalPrime) in currentWaveCrystals) {
+      currentBoard = currentBoard.set(cx, cy, null);
+      final baseScore = 10 * (crystalPrime + 1) * waveNumber;
+      final scoreAwarded = (baseScore * chordMultiplier).round();
+      currentScore += scoreAwarded;
 
-        // Evaluate 4-connected neighbors in cardinal order (N, E, S, W)
-        for (final (nx, ny) in currentBoard.neighbors(cx, cy)) {
-          final neighborTile = currentBoard.get(nx, ny);
-          if (neighborTile != null &&
-              neighborTile.containsPrime(crystalPrime)) {
-            final neighborDivided = neighborTile.removePrime(crystalPrime);
+      events.add(CrystalPoppedEvent(
+        x: cx,
+        y: cy,
+        primeIndex: crystalPrime,
+        wave: waveNumber,
+        scoreAwarded: scoreAwarded,
+      ));
+    }
+
+    // Step B: Radiate crystal factors to neighbors (checked against boardSnapshot)
+    for (final (cx, cy, crystalPrime) in currentWaveCrystals) {
+      for (final (nx, ny) in boardSnapshot.neighbors(cx, cy)) {
+        final snapshotNeighbor = boardSnapshot.get(nx, ny);
+        if (snapshotNeighbor != null &&
+            snapshotNeighbor.containsPrime(crystalPrime)) {
+          final liveNeighbor = currentBoard.get(nx, ny);
+          if (liveNeighbor != null &&
+              liveNeighbor.containsPrime(crystalPrime)) {
+            final neighborDivided = liveNeighbor.removePrime(crystalPrime);
             events.add(TileDividedEvent(
               x: nx,
               y: ny,
@@ -104,7 +179,7 @@ StepResult _resolveFire(GameState state, int targetX, int targetY) {
                 !queuedLocations.contains((nx, ny))) {
               queuedLocations.add((nx, ny));
               nextWaveCrystals.add((nx, ny, neighborDivided.crystalPrimeIndex));
-              events.add(CrystalFormedEvent(
+              events.add(CrystalBloomedEvent(
                 x: nx,
                 y: ny,
                 primeIndex: neighborDivided.crystalPrimeIndex,
@@ -117,23 +192,27 @@ StepResult _resolveFire(GameState state, int targetX, int targetY) {
           }
         }
       }
-
-      currentWaveCrystals = nextWaveCrystals;
-      waveNumber++;
     }
-  } else {
-    // MISS: Shot wasted
-    events.add(ShotMissedEvent(
-      primeIndex: shotPrime,
-      targetX: targetX,
-      targetY: targetY,
-    ));
+
+    events.add(WaveEndedEvent(waveNumber));
+    currentWaveCrystals = nextWaveCrystals;
+    waveNumber++;
   }
 
-  // Update counters
+  // Counters & Endless Overdrive
   final nextShotsRemaining = state.shotsRemaining - 1;
   final nextMaxChain =
       state.maxChain > maxWaveReached ? state.maxChain : maxWaveReached;
+
+  int nextShotsUntilRow = state.shotsUntilRow;
+  if (state.mode == GameMode.endless) {
+    if (maxWaveReached >= 3) {
+      // Overdrive: cascades of 3+ waves freeze pressure countdown!
+      events.add(OverdriveTriggeredEvent(maxWaveReached));
+    } else {
+      nextShotsUntilRow = state.shotsUntilRow - 1;
+    }
+  }
 
   bool isWon = false;
   bool isGameOver = false;
@@ -141,7 +220,7 @@ StepResult _resolveFire(GameState state, int targetX, int targetY) {
   if (currentBoard.isEmpty) {
     isWon = true;
     events.add(WinEvent(currentScore));
-  } else if (state.mode == GameMode.levels && nextShotsRemaining <= 0) {
+  } else if (state.mode != GameMode.endless && nextShotsRemaining <= 0) {
     isGameOver = true;
     events.add(const GameOverEvent('Shot budget exhausted'));
   }
@@ -151,9 +230,12 @@ StepResult _resolveFire(GameState state, int targetX, int targetY) {
     shotQueue: shotQueue,
     score: currentScore,
     shotsRemaining: nextShotsRemaining,
+    shotsUntilRow: nextShotsUntilRow,
     maxChain: nextMaxChain,
     isWon: isWon,
     isGameOver: isGameOver,
+    moveHistory: nextMoves,
+    history: nextHistory,
   );
 
   return StepResult(nextState, events);

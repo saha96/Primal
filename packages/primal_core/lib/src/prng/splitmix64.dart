@@ -7,7 +7,8 @@ class SplitMix64 {
 
   BigInt _state;
 
-  SplitMix64(int seed) : _state = BigInt.from(seed) & _mask64;
+  SplitMix64(dynamic seed)
+      : _state = (seed is BigInt ? seed : BigInt.from(seed as num)) & _mask64;
 
   /// Returns the next 64-bit pseudorandom value as a BigInt
   BigInt nextUint64() {
@@ -16,5 +17,10 @@ class SplitMix64 {
     z = (z ^ (z >> 30)) * _mix1 & _mask64;
     z = (z ^ (z >> 27)) * _mix2 & _mask64;
     return (z ^ (z >> 31)) & _mask64;
+  }
+
+  /// Returns a 32-bit unsigned integer
+  int nextUint32() {
+    return (nextUint64().toInt()) & 0xFFFFFFFF;
   }
 }

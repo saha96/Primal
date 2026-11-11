@@ -75,8 +75,8 @@
 
 ---
 
-### 📌 Phase 2: Pure Domain Core Engine (`packages/primal_core`) (Next Stage)
-* **Status:** 🚀 Ready to Execute
+### 📌 Phase 2: Pure Domain Core Engine (`packages/primal_core`)
+* **Status:** ✅ Completed
 * **Scope:** Implementation of Prime Domino mechanics, determinism, snapshot wave engine, and offline codecs.
 * **Deliverables:**
   1. **Immutable Domain Models:** `PrimePool` (key of 5 active primes), `Tile` (multiset up to 5 segments, silhouette ordering), `Board` (grid with holes), `GameState`.
@@ -101,8 +101,8 @@
 
 ---
 
-### 📌 Phase 3: Procedural Generator, Witness Solver & Onboarding Curricula
-* **Scope:** Solvable level generation, zero-text onboarding, and difficulty calibration.
+### 📌 Phase 3: Procedural Generator, Witness Solver & Onboarding Curricula (Next Stage)
+* **Status:** 🚀 Ready to Execute
 * **Deliverables:**
   1. **Zero-Text Onboarding Curricula:** Boards 1–5 presets (teaching full loop, 4-wave chain, tactical choice, queue preview, and multi-hit tiles).
   2. **Procedural Level Generator:** Board population using `linkBias` (neighbor factor sharing) to create domino chain potential.

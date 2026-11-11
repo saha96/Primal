@@ -81,14 +81,19 @@ class _PrototypeGameScreenState extends State<PrototypeGameScreen> {
       _state = result.nextState;
 
       // Summarize events
+      final chords = result.events.whereType<ChordWaveEvent>().toList();
       final pops = result.events.whereType<CrystalPoppedEvent>().toList();
-      if (pops.isNotEmpty) {
+      if (chords.isNotEmpty) {
+        _lastEventText =
+            '🎵 Chord Wave! ${chords.first.distinctPrimeIndices.length} Primes · ${chords.first.multiplier}x Multiplier!';
+      } else if (pops.isNotEmpty) {
         _lastEventText =
             '💥 Cascade! ${pops.length} crystals popped in ${_state.maxChain} waves!';
       } else if (result.events.whereType<TileDividedEvent>().isNotEmpty) {
         _lastEventText = 'Segment divided!';
-      } else if (result.events.whereType<ShotMissedEvent>().isNotEmpty) {
-        _lastEventText = 'Missed! Prime factor not in tile.';
+      } else if (result.events.whereType<ActionRejectedEvent>().isNotEmpty) {
+        _lastEventText =
+            'Soft thunk: Target lacks active prime (no shot consumed).';
       }
 
       if (_state.isWon) {

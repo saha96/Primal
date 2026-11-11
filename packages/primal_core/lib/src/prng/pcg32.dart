@@ -7,11 +7,15 @@ class Pcg32 {
   BigInt _state;
   final BigInt _inc;
 
-  Pcg32(int seed, [int stream = 1])
+  Pcg32(dynamic seed, [dynamic stream = 1])
       : _state = BigInt.zero,
-        _inc = ((BigInt.from(stream) << 1) | BigInt.one) & _mask64 {
+        _inc =
+            (((stream is BigInt ? stream : BigInt.from(stream as num)) << 1) |
+                    BigInt.one) &
+                _mask64 {
     _step();
-    _state = (_state + (BigInt.from(seed) & _mask64)) & _mask64;
+    final sBig = seed is BigInt ? seed : BigInt.from(seed as num);
+    _state = (_state + (sBig & _mask64)) & _mask64;
     _step();
   }
 
@@ -28,6 +32,12 @@ class Pcg32 {
     final xsh = (((oldState >> 18) ^ oldState) >> 27).toInt() & _mask32;
     final rot = (oldState >> 59).toInt() & 31;
     return ((xsh >> rot) | (xsh << ((-rot) & 31))) & _mask32;
+  }
+
+  /// Generates an integer in the range [0, max)
+  int nextInt(int max) {
+    assert(max > 0, 'max must be positive: $max');
+    return nextUint32() % max;
   }
 
   /// Generates an integer in the range [min, max] inclusive

@@ -13,5 +13,21 @@ final class FireAction extends GameAction {
   const FireAction(this.x, this.y);
 
   @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FireAction && x == other.x && y == other.y;
+
+  @override
+  int get hashCode => Object.hash(x, y);
+
+  @override
   String toString() => 'FireAction($x, $y)';
+}
+
+/// Undoing the last move (restores previous state)
+final class UndoAction extends GameAction {
+  const UndoAction();
+
+  @override
+  String toString() => 'UndoAction()';
 }

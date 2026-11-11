@@ -1,7 +1,7 @@
 import 'package:meta/meta.dart';
 import 'tile.dart';
 
-/// 2D Board grid (default 6 columns x 8 rows)
+/// 2D Board grid (default 6 columns x 8 rows) with hole support.
 @immutable
 class Board {
   final int width;
@@ -21,6 +21,10 @@ class Board {
     if (!isValid(x, y)) return null;
     return _cells[_index(x, y)];
   }
+
+  bool hasTile(int x, int y) => get(x, y) != null;
+
+  bool isHole(int x, int y) => isValid(x, y) && get(x, y) == null;
 
   Board set(int x, int y, Tile? tile) {
     if (!isValid(x, y)) return this;
@@ -44,7 +48,31 @@ class Board {
 
   bool get isEmpty => activeTileCount == 0;
 
-  /// Shifts the entire board down by one row and checks for overflow
+  /// Set of all prime indices currently present across all active tiles on the board
+  Set<int> get activePrimesOnBoard {
+    final set = <int>{};
+    for (final tile in _cells) {
+      if (tile != null) {
+        set.addAll(tile.primeIndices);
+      }
+    }
+    return set;
+  }
+
+  /// Frequency map of each prime index on the board
+  Map<int, int> get primeFrequencies {
+    final map = <int, int>{};
+    for (final tile in _cells) {
+      if (tile != null) {
+        for (final p in tile.primeIndices) {
+          map[p] = (map[p] ?? 0) + 1;
+        }
+      }
+    }
+    return map;
+  }
+
+  /// Shifts the entire board down by one row and checks for overflow past bottom row
   (Board nextBoard, bool hasOverflow) shiftDown(List<Tile?> newTopRow) {
     assert(newTopRow.length == width, 'Top row width must match board width');
 
@@ -62,7 +90,7 @@ class Board {
     for (int x = 0; x < width; x++) {
       newCells[x] = newTopRow[x];
     }
-    // Shift previous rows
+    // Shift previous rows down
     for (int y = 0; y < height - 1; y++) {
       for (int x = 0; x < width; x++) {
         newCells[(y + 1) * width + x] = get(x, y);
@@ -71,4 +99,19 @@ class Board {
 
     return (Board(width: width, height: height, cells: newCells), overflow);
   }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other is! Board || other.width != width || other.height != height) {
+      return false;
+    }
+    for (int i = 0; i < _cells.length; i++) {
+      if (_cells[i] != other._cells[i]) return false;
+    }
+    return true;
+  }
+
+  @override
+  int get hashCode => Object.hash(width, height, Object.hashAll(_cells));
 }
