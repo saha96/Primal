@@ -61,5 +61,8 @@ jobs:
       - name: Analyze Flutter Presentation
         run: flutter analyze
 
+      - name: Run Flutter Tests
+        run: flutter test
+
       - name: Verify SemVer Parser Tool
         run: python3 ../tools/test_semver.py

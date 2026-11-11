@@ -43,3 +43,5 @@ ephemeral/
 *.keystore
 *.jks
 key.properties
+
+dist/

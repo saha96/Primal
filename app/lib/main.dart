@@ -49,21 +49,21 @@ class _PrototypeGameScreenState extends State<PrototypeGameScreen> {
     var board = Board(width: 6, height: 6);
 
     // Populate strategic initial clusters
-    board = board.set(1, 1, Tile([0, 1])); // 2 x 3 = 6
-    board = board.set(2, 1, Tile([0, 0])); // 2 x 2 = 4
-    board = board.set(3, 1, Tile([1, 2])); // 3 x 5 = 15
+    board = board.set(1, 1, Tile(const [0, 1])); // 2 x 3 = 6
+    board = board.set(2, 1, Tile(const [0, 0])); // 2 x 2 = 4
+    board = board.set(3, 1, Tile(const [1, 2])); // 3 x 5 = 15
 
-    board = board.set(1, 2, Tile([0, 1, 2])); // 2 x 3 x 5 = 30
-    board = board.set(2, 2, Tile([0, 0, 1])); // 2 x 2 x 3 = 12
-    board = board.set(3, 2, Tile([0, 2])); // 2 x 5 = 10
+    board = board.set(1, 2, Tile(const [0, 1, 2])); // 2 x 3 x 5 = 30
+    board = board.set(2, 2, Tile(const [0, 0, 1])); // 2 x 2 x 3 = 12
+    board = board.set(3, 2, Tile(const [0, 2])); // 2 x 5 = 10
 
-    board = board.set(2, 3, Tile([1, 1])); // 3 x 3 = 9
-    board = board.set(3, 3, Tile([0, 1])); // 2 x 3 = 6
+    board = board.set(2, 3, Tile(const [1, 1])); // 3 x 3 = 9
+    board = board.set(3, 3, Tile(const [0, 1])); // 2 x 3 = 6
 
     setState(() {
       _state = GameState(
         board: board,
-        shotQueue: [0, 1, 0, 2, 1, 0, 0], // Primes: 2, 3, 2, 5, ...
+        shotQueue: const [0, 1, 0, 2, 1, 0, 0], // Primes: 2, 3, 2, 5, ...
         shotsRemaining: 15,
         score: 0,
         maxChain: 0,
@@ -174,58 +174,56 @@ class _PrototypeGameScreenState extends State<PrototypeGameScreen> {
               ),
             ),
 
-            const Spacer(),
-
             // Interactive Board Grid
-            Center(
-              child: AspectRatio(
-                aspectRatio: 1.0,
-                child: Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF020617),
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: Colors.white10),
-                    ),
-                    padding: const EdgeInsets.all(8),
-                    child: GridView.builder(
-                      physics: const NeverScrollableScrollPhysics(),
-                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: _state.board.width,
-                        crossAxisSpacing: 6,
-                        mainAxisSpacing: 6,
+            Expanded(
+              child: Center(
+                child: AspectRatio(
+                  aspectRatio: 1.0,
+                  child: Padding(
+                    padding: const EdgeInsets.all(16.0),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF020617),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: Colors.white10),
                       ),
-                      itemCount: _state.board.width * _state.board.height,
-                      itemBuilder: (context, index) {
-                        final x = index % _state.board.width;
-                        final y = index ~/ _state.board.width;
-                        final tile = _state.board.get(x, y);
+                      padding: const EdgeInsets.all(8),
+                      child: GridView.builder(
+                        physics: const NeverScrollableScrollPhysics(),
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: _state.board.width,
+                          crossAxisSpacing: 6,
+                          mainAxisSpacing: 6,
+                        ),
+                        itemCount: _state.board.width * _state.board.height,
+                        itemBuilder: (context, index) {
+                          final x = index % _state.board.width;
+                          final y = index ~/ _state.board.width;
+                          final tile = _state.board.get(x, y);
 
-                        return GestureDetector(
-                          onTap: () => _handleCellTap(x, y),
-                          child: tile == null
-                              ? Container(
-                                  decoration: BoxDecoration(
-                                    color: Colors.white.withAlpha(5),
-                                    borderRadius: BorderRadius.circular(8),
+                          return GestureDetector(
+                            onTap: () => _handleCellTap(x, y),
+                            child: tile == null
+                                ? Container(
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withAlpha(5),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                  )
+                                : CustomPaint(
+                                    painter: TileRingPainter(
+                                      tile: tile,
+                                      mathMode: _mathMode,
+                                    ),
                                   ),
-                                )
-                              : CustomPaint(
-                                  painter: TileRingPainter(
-                                    tile: tile,
-                                    mathMode: _mathMode,
-                                  ),
-                                ),
-                        );
-                      },
+                          );
+                        },
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
-
-            const Spacer(),
 
             // Shot Queue Bar
             Container(
@@ -382,7 +380,7 @@ class TileRingPainter extends CustomPainter {
 
     if (segmentCount == 0) return;
 
-    final sweepTotal = 2 * math.pi;
+    const sweepTotal = 2 * math.pi;
     final sweepPerSegment =
         (sweepTotal - (segmentCount * gapAngle)) / segmentCount;
 
