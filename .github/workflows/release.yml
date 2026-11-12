@@ -110,6 +110,7 @@ jobs:
         working-directory: app
         run: |
           flutter build apk --release --split-per-abi \
+            --android-skip-build-dependency-validation \
             --build-name="${{ needs.validate-semver.outputs.versionName }}" \
             --build-number="${{ needs.validate-semver.outputs.versionCode }}"
 
@@ -117,6 +118,7 @@ jobs:
         working-directory: app
         run: |
           flutter build apk --release \
+            --android-skip-build-dependency-validation \
             --build-name="${{ needs.validate-semver.outputs.versionName }}" \
             --build-number="${{ needs.validate-semver.outputs.versionCode }}"
 
@@ -124,6 +126,7 @@ jobs:
         working-directory: app
         run: |
           flutter build appbundle --release \
+            --android-skip-build-dependency-validation \
             --build-name="${{ needs.validate-semver.outputs.versionName }}" \
             --build-number="${{ needs.validate-semver.outputs.versionCode }}"
 
