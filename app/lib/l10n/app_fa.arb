@@ -1,0 +1,68 @@
+{
+  "@@locale": "fa",
+  "appTitle": "پرایمال · زنجیره فاکتورها",
+  "modeLevels": "مراحل",
+  "modeDaily": "چالش روزانه",
+  "modeEndless": "بی‌پایان",
+  "stageLabel": "مرحله {stage}",
+  "@stageLabel": {
+    "placeholders": {
+      "stage": {
+        "type": "int"
+      }
+    }
+  },
+  "dailyTitle": "پازل روزانه {date}",
+  "@dailyTitle": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "endlessTitle": "فشار سطور بی‌پایان",
+  "scoreLabel": "امتیاز",
+  "shotsLabel": "شلیک‌ها",
+  "chainLabel": "زنجیره",
+  "overdriveActive": "⚡ اووردرایو (شمارنده متوقف شد)",
+  "rowPressureCountdown": "سطر بعدی تا {shots} شلیک دیگر",
+  "@rowPressureCountdown": {
+    "placeholders": {
+      "shots": {
+        "type": "int"
+      }
+    }
+  },
+  "armedShot": "شلیک آماده",
+  "nextQueue": "صف بعدی",
+  "stageCleared": "مرحله به پایان رسید",
+  "dailyCleared": "پازل روزانه حل شد",
+  "boardResolved": "تمام کاشی‌ها با موفقیت پاکسازی شدند!",
+  "budgetExhausted": "اتمام شلیک‌ها",
+  "endlessGameOver": "پر شدن صفحه",
+  "endlessDefeatDesc": "کاشی از خط پایانی عبور کرد. زنجیره‌های دومینویی طولانی‌تری بسازید تا سطرها متوقف شوند!",
+  "tryAgain": "تلاش مجدد",
+  "replay": "تکرار",
+  "nextStage": "مرحله بعد",
+  "shareResult": "اشتراک‌گذاری نتیجه",
+  "copiedToClipboard": "متن اشتراک‌گذاری در حافظه کپی شد!",
+  "settingsTitle": "تنظیمات و دسترسی‌پذیری",
+  "settingsDesc": "شخصی‌سازی بازخورد حسی، نمایش اعداد و زبان بازی.",
+  "mathMode": "حالت ریاضی",
+  "mathModeDesc": "نمایش ارقام ضرب فاکتورها روی حلقه‌ها",
+  "colorblindMode": "حالت کوررنگی",
+  "colorblindModeDesc": "نمایش اشکال هندسی مجزا برای هر عدد اول",
+  "reducedMotion": "کاهش انیمیشن",
+  "reducedMotionDesc": "اجرای آنی آبشارها برای گیم‌پلی فوق‌سریع",
+  "soundEffects": "جلوه‌های صوتی",
+  "soundEffectsDesc": "پخش آکوردهای آکوستیک هنگام انفجار",
+  "hapticFeedback": "بازخورد لمسی (ویبره)",
+  "hapticFeedbackDesc": "لرزش‌های متناسب با عمق موج‌های زنجیره",
+  "languageLabel": "زبان (Language)",
+  "languageDesc": "تغییر زبان رابط کاربری بین فارسی و انگلیسی",
+  "onboarding1": "رنگ هماهنگ را لمس کنید تا واکنش دومینویی آغاز شود!",
+  "onboarding2": "زنجیره دومینو: ۱ شلیک ۴ موج انفجاری پیاپی می‌سازد!",
+  "onboarding3": "کاشی بهینه را انتخاب کنید تا زنجیره طولانی‌تری شکل گیرد.",
+  "onboarding4": "با نگاه به صف شلیک‌های بعدی، استراتژی خود را بچینید.",
+  "onboarding5": "کاشی‌های چندفاکتوره: فاکتورها را مرحله به مرحله تجزیه کنید."
+}

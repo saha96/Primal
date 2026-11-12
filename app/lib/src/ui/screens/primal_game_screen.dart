@@ -9,6 +9,7 @@ import '../animation/animation_queue.dart';
 import '../components/game_board_view.dart';
 import '../components/game_over_dialog.dart';
 import '../components/settings_sheet.dart';
+import '../components/share_dialog.dart';
 import '../components/shot_launcher_bar.dart';
 import '../components/top_chrome_bar.dart';
 import '../components/victory_dialog.dart';
@@ -67,6 +68,23 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
   }
 
   void _updateStatusForStage() {
+    if (_controller.mode == GameMode.daily) {
+      final undosLeft = 3 - _controller.state.undoCount;
+      _statusText = 'Daily UTC Challenge · Undos: $undosLeft/3 remaining';
+      return;
+    }
+
+    if (_controller.mode == GameMode.endless) {
+      if (_controller.overdriveActive) {
+        _statusText = '⚡ OVERDRIVE ACTIVE: Pressure countdown frozen!';
+      } else {
+        _statusText =
+            'Row pressure incoming in ${_controller.state.shotsUntilRow} shots!';
+      }
+      return;
+    }
+
+    // Levels mode
     switch (_controller.currentStage) {
       case 1:
         _statusText = 'Tap the matching color to ignite the domino reaction!';
@@ -123,6 +141,12 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
             _sound.onChordWave(event.distinctPrimeIndices, event.multiplier);
             _haptics.onChordWave(event.distinctPrimeIndices.length);
             _statusText = '🎵 Chord Wave! ${event.multiplier}x Multiplier!';
+          } else if (event is OverdriveTriggeredEvent) {
+            _statusText = '⚡ OVERDRIVE! Countdown timer frozen!';
+            _haptics.onChordWave(3);
+          } else if (event is RowSpawnedEvent) {
+            _statusText = '⚠️ Pressure Shift: New row entered the board!';
+            _haptics.onSoftThunk();
           }
         });
       },
@@ -139,6 +163,8 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
           } else if (_controller.state.isGameOver) {
             _sound.onGameOver();
             _showGameOverDialog();
+          } else {
+            _updateStatusForStage();
           }
         });
       },
@@ -158,6 +184,7 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
         stage: _controller.currentStage,
         score: _controller.state.score,
         maxChain: _controller.state.maxChain,
+        onShare: () => _openShareDialog(),
         onReplay: () {
           Navigator.of(context).pop();
           _controller.restart();
@@ -190,6 +217,17 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
     );
   }
 
+  void _openShareDialog() {
+    showDialog(
+      context: context,
+      builder: (_) => ShareDialog(
+        shareText: _controller.getDailyShareText(),
+        replayCode: _controller.getReplayCode(),
+        maxChain: _controller.state.maxChain,
+      ),
+    );
+  }
+
   void _openSettings() {
     showModalBottomSheet(
       context: context,
@@ -214,11 +252,18 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
               children: [
                 // Fixed-Height Top Chrome
                 TopChromeBar(
+                  mode: _controller.mode,
                   stage: _controller.currentStage,
                   score: _controller.state.score,
                   shotsRemaining: _controller.state.shotsRemaining,
+                  shotsUntilRow: _controller.state.shotsUntilRow,
                   maxChain: _controller.state.maxChain,
+                  overdriveActive: _controller.overdriveActive,
                   canUndo: _controller.canUndo,
+                  onModeChanged: (newMode) {
+                    _controller.switchMode(newMode);
+                    _updateStatusForStage();
+                  },
                   onUndo: () {
                     _controller.undo();
                     _updateStatusForStage();
@@ -241,10 +286,12 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
                     _statusText,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      color: PrimalColors.accent,
+                      color: _controller.overdriveActive
+                          ? PrimalColors.error
+                          : PrimalColors.accent,
                     ),
                   ),
                 ),

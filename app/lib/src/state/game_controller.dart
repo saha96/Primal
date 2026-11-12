@@ -1,28 +1,60 @@
 import 'package:flutter/foundation.dart';
 import 'package:primal_core/primal_core.dart';
 
-/// Game session controller managing game state, stage progression, and moves.
+/// Game session controller managing game state, game modes, and move execution.
 class GameController extends ChangeNotifier {
+  GameMode _mode = GameMode.levels;
   int _currentStage = 1;
+  int _dailySeed = 0;
   late GameState _state;
   late GameState _initialStageState;
   final List<GameState> _history = [];
+  final List<int> _waveDepths = [];
   StepResult? _lastStepResult;
+  bool _overdriveActive = false;
 
+  GameMode get mode => _mode;
   int get currentStage => _currentStage;
+  int get dailySeed => _dailySeed;
   GameState get state => _state;
   StepResult? get lastStepResult => _lastStepResult;
-  bool get canUndo => _history.isNotEmpty && !_state.isWon;
+  bool get canUndo => _state.canUndo;
+  bool get overdriveActive => _overdriveActive;
+  List<int> get waveDepths => List.unmodifiable(_waveDepths);
 
-  GameController({int initialStage = 1}) {
-    loadStage(initialStage);
+  GameController(
+      {int initialStage = 1, GameMode initialMode = GameMode.levels}) {
+    _mode = initialMode;
+    if (_mode == GameMode.levels) {
+      loadStage(initialStage);
+    } else if (_mode == GameMode.daily) {
+      loadDailyPuzzle();
+    } else {
+      loadEndlessMode();
+    }
   }
 
-  /// Load a specific stage (1..5 uses zero-text onboarding, 6+ uses procedural LevelBuilder)
+  /// Switch between Levels, Daily Challenge, and Endless Survival modes
+  void switchMode(GameMode newMode) {
+    if (_mode == newMode) return;
+    _mode = newMode;
+    if (_mode == GameMode.levels) {
+      loadStage(_currentStage);
+    } else if (_mode == GameMode.daily) {
+      loadDailyPuzzle();
+    } else {
+      loadEndlessMode();
+    }
+  }
+
+  /// Load a specific level mode stage
   void loadStage(int stage) {
+    _mode = GameMode.levels;
     _currentStage = stage;
     _history.clear();
+    _waveDepths.clear();
     _lastStepResult = null;
+    _overdriveActive = false;
 
     if (stage <= 5) {
       _initialStageState = OnboardingCurricula.getStage(stage) ??
@@ -39,17 +71,89 @@ class GameController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Restart the current stage from its initial state
-  void restart() {
+  /// Load today's UTC deterministic daily puzzle
+  void loadDailyPuzzle([DateTime? utcDate]) {
+    _mode = GameMode.daily;
+    final now = (utcDate ?? DateTime.now()).toUtc();
+    _dailySeed = now.year * 10000 + now.month * 100 + now.day;
     _history.clear();
+    _waveDepths.clear();
     _lastStepResult = null;
+    _overdriveActive = false;
+
+    final stageOffset = 10 + (now.day % 12);
+    final levelData = LevelBuilder.buildLevel(
+      stage: stageOffset,
+      seed: _dailySeed,
+    );
+
+    _initialStageState = levelData.initialState.copyWith(
+      mode: GameMode.daily,
+      shotsRemaining: levelData.shotBudget + 1,
+    );
+
     _state = _initialStageState;
     notifyListeners();
   }
 
-  /// Advance to the next level
+  /// Initialize Endless pressure survival mode
+  void loadEndlessMode([int? seed]) {
+    _mode = GameMode.endless;
+    final endlessSeed =
+        seed ?? (DateTime.now().millisecondsSinceEpoch & 0x7FFFFFFF);
+    _history.clear();
+    _waveDepths.clear();
+    _lastStepResult = null;
+    _overdriveActive = false;
+
+    final params = DifficultyParams.forStage(5);
+    final board = LevelGenerator.generateBoard(
+      seed: endlessSeed,
+      params: params,
+      width: 6,
+      height: 8,
+    );
+
+    final sm = SplitMix64(endlessSeed);
+    final shotRng = Pcg32(sm.nextUint64());
+    final queue = List.generate(
+      15,
+      (_) => FairShotGenerator.nextShot(
+        board: board,
+        activeKey: params.activeKey,
+        rng: shotRng,
+      ),
+    );
+
+    _initialStageState = GameState(
+      board: board,
+      shotQueue: queue,
+      mode: GameMode.endless,
+      shotsUntilRow: 5,
+      rowInterval: 5,
+    );
+
+    _state = _initialStageState;
+    notifyListeners();
+  }
+
+  /// Restart current stage or challenge from beginning
+  void restart() {
+    _history.clear();
+    _waveDepths.clear();
+    _lastStepResult = null;
+    _overdriveActive = false;
+    _state = _initialStageState;
+    notifyListeners();
+  }
+
+  /// Advance to the next level (Levels mode only)
   void nextStage() {
-    loadStage(_currentStage + 1);
+    if (_mode == GameMode.levels) {
+      loadStage(_currentStage + 1);
+    } else {
+      restart();
+    }
   }
 
   /// Execute a fire action at target cell (x, y)
@@ -62,9 +166,17 @@ class GameController extends ChangeNotifier {
     final wasRejected = result.events.any((e) => e is ActionRejectedEvent);
 
     if (!wasRejected) {
-      // Save history snapshot before updating to next state
       _history.add(_state);
       _state = result.nextState;
+
+      // Track max wave depth for this shot (for skyline bar generation)
+      final pops = result.events.whereType<CrystalPoppedEvent>().toList();
+      final maxWaveThisShot = pops.isEmpty
+          ? 0
+          : pops.map((e) => e.wave).reduce((a, b) => a > b ? a : b);
+      _waveDepths.add(maxWaveThisShot);
+
+      _overdriveActive = result.events.any((e) => e is OverdriveTriggeredEvent);
     }
     _lastStepResult = result;
 
@@ -74,10 +186,36 @@ class GameController extends ChangeNotifier {
 
   /// Undo the last move
   bool undo() {
-    if (!canUndo) return false;
-    _state = _history.removeLast();
+    if (!_state.canUndo) return false;
+    final result = step(_state, const UndoAction());
+    _state = result.nextState;
+    if (_waveDepths.isNotEmpty) {
+      _waveDepths.removeLast();
+    }
     _lastStepResult = null;
     notifyListeners();
     return true;
+  }
+
+  /// Generates the official Daily Puzzle spoiler-free share text
+  String getDailyShareText() {
+    final now = DateTime.now().toUtc();
+    final dailyNum = now.year * 1000 + now.day;
+    return SkylineFormatter.format(
+      dailyNumber: dailyNum,
+      shotsUsed: _initialStageState.shotsRemaining - _state.shotsRemaining,
+      shotBudget: _initialStageState.shotsRemaining,
+      peakChain: _state.maxChain,
+      waveDepths: _waveDepths,
+      cleared: _state.isWon,
+      undosUsed: _state.undoCount,
+    );
+  }
+
+  /// Generates compact Base32 replay string for offline verification
+  String getReplayCode() {
+    return ReplayCodec.encode(
+      GameReplay(seed: _dailySeed, moves: _state.moveHistory),
+    );
   }
 }

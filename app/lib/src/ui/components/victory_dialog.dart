@@ -9,6 +9,7 @@ class VictoryDialog extends StatelessWidget {
   final int maxChain;
   final VoidCallback onNextStage;
   final VoidCallback onReplay;
+  final VoidCallback? onShare;
 
   const VictoryDialog({
     super.key,
@@ -17,6 +18,7 @@ class VictoryDialog extends StatelessWidget {
     required this.maxChain,
     required this.onNextStage,
     required this.onReplay,
+    this.onShare,
   });
 
   @override
@@ -76,6 +78,15 @@ class VictoryDialog extends StatelessWidget {
             // Actions
             Row(
               children: [
+                if (onShare != null) ...[
+                  IconButton.outlined(
+                    icon: const Icon(Icons.share_rounded, size: 20),
+                    color: PrimalColors.accent,
+                    onPressed: onShare,
+                    tooltip: 'Share Replay',
+                  ),
+                  const SizedBox(width: 8),
+                ],
                 Expanded(
                   child: OutlinedButton(
                     style: OutlinedButton.styleFrom(

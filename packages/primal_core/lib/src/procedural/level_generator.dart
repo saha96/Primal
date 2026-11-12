@@ -77,4 +77,53 @@ class LevelGenerator {
 
     return board;
   }
+
+  /// Shifts all rows down by 1 in Endless Mode and spawns a new top row at y = 0.
+  /// Returns a record with the updated board and whether a tile crossed the bottom threshold.
+  static (Board board, bool crossedBottom) shiftAndSpawnRow({
+    required Board board,
+    required List<int> activeKey,
+    required Pcg32 rng,
+  }) {
+    // 1. Check if any tile in bottom row
+    for (int x = 0; x < board.width; x++) {
+      if (board.get(x, board.height - 1) != null) {
+        return (board, true);
+      }
+    }
+
+    // 2. Shift all cells down by 1
+    var updated = Board(width: board.width, height: board.height);
+    for (int y = board.height - 2; y >= 0; y--) {
+      for (int x = 0; x < board.width; x++) {
+        final t = board.get(x, y);
+        if (t != null) {
+          updated = updated.set(x, y + 1, t);
+        }
+      }
+    }
+
+    // 3. Populate new top row at y = 0
+    final tileCountInRow = rng.nextIntInRange(2, board.width - 1);
+    final cols = List.generate(board.width, (i) => i);
+    // Deterministic Knuth shuffle using rng
+    for (int i = cols.length - 1; i > 0; i--) {
+      final j = rng.nextInt(i + 1);
+      final temp = cols[i];
+      cols[i] = cols[j];
+      cols[j] = temp;
+    }
+
+    for (int i = 0; i < tileCountInRow; i++) {
+      final x = cols[i];
+      final segCount = rng.nextIntInRange(2, 3);
+      final factors = <int>[];
+      for (int s = 0; s < segCount; s++) {
+        factors.add(activeKey[rng.nextInt(activeKey.length)]);
+      }
+      updated = updated.set(x, 0, Tile(factors));
+    }
+
+    return (updated, false);
+  }
 }

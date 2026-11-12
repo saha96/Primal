@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'l10n/app_localizations.dart';
+import 'src/state/settings_controller.dart';
 import 'src/theme/primal_theme.dart';
 import 'src/ui/screens/primal_game_screen.dart';
 
@@ -8,16 +11,36 @@ void main() {
 }
 
 /// Primal: Factor Chain Root Application
-class PrimalApp extends StatelessWidget {
+class PrimalApp extends StatefulWidget {
   const PrimalApp({super.key});
 
   @override
+  State<PrimalApp> createState() => _PrimalAppState();
+}
+
+class _PrimalAppState extends State<PrimalApp> {
+  final SettingsController _settings = SettingsController();
+
+  @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Primal: Factor Chain',
-      debugShowCheckedModeBanner: false,
-      theme: PrimalTheme.darkTheme,
-      home: const PrimalGameScreen(),
+    return AnimatedBuilder(
+      animation: _settings,
+      builder: (context, _) {
+        return MaterialApp(
+          title: 'Primal: Factor Chain',
+          debugShowCheckedModeBanner: false,
+          theme: PrimalTheme.darkTheme,
+          locale: _settings.locale,
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: PrimalGameScreen(settings: _settings),
+        );
+      },
     );
   }
 }

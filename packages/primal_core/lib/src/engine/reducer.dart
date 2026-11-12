@@ -2,6 +2,8 @@ import '../model/action.dart';
 import '../model/board.dart';
 import '../model/event.dart';
 import '../model/game_state.dart';
+import '../prng/pcg32.dart';
+import '../procedural/level_generator.dart';
 
 /// Pure state machine reducer implementing normative Prime Dominoes resolution
 StepResult step(GameState state, GameAction action) {
@@ -205,6 +207,9 @@ StepResult _resolveFire(GameState state, int targetX, int targetY) {
       state.maxChain > maxWaveReached ? state.maxChain : maxWaveReached;
 
   int nextShotsUntilRow = state.shotsUntilRow;
+  bool isWon = false;
+  bool isGameOver = false;
+
   if (state.mode == GameMode.endless) {
     if (maxWaveReached >= 3) {
       // Overdrive: cascades of 3+ waves freeze pressure countdown!
@@ -212,17 +217,41 @@ StepResult _resolveFire(GameState state, int targetX, int targetY) {
     } else {
       nextShotsUntilRow = state.shotsUntilRow - 1;
     }
-  }
 
-  bool isWon = false;
-  bool isGameOver = false;
-
-  if (currentBoard.isEmpty) {
-    isWon = true;
-    events.add(WinEvent(currentScore));
-  } else if (state.mode != GameMode.endless && nextShotsRemaining <= 0) {
-    isGameOver = true;
-    events.add(const GameOverEvent('Shot budget exhausted'));
+    if (currentBoard.isEmpty) {
+      currentScore += 500;
+      events.add(const BoardClearedEvent(500));
+      final (spawnedBoard, _) = LevelGenerator.shiftAndSpawnRow(
+        board: currentBoard,
+        activeKey: const [0, 1, 2, 3],
+        rng: Pcg32(currentScore + nextShotsRemaining),
+      );
+      currentBoard = spawnedBoard;
+      nextShotsUntilRow = state.rowInterval;
+      events.add(const RowSpawnedEvent());
+    } else if (nextShotsUntilRow <= 0) {
+      final (shiftedBoard, crossed) = LevelGenerator.shiftAndSpawnRow(
+        board: currentBoard,
+        activeKey: const [0, 1, 2, 3],
+        rng: Pcg32(currentScore + nextShotsRemaining),
+      );
+      if (crossed) {
+        isGameOver = true;
+        events.add(const GameOverEvent('A tile crossed the bottom threshold'));
+      } else {
+        currentBoard = shiftedBoard;
+        nextShotsUntilRow = state.rowInterval;
+        events.add(const RowSpawnedEvent());
+      }
+    }
+  } else {
+    if (currentBoard.isEmpty) {
+      isWon = true;
+      events.add(WinEvent(currentScore));
+    } else if (nextShotsRemaining <= 0) {
+      isGameOver = true;
+      events.add(const GameOverEvent('Shot budget exhausted'));
+    }
   }
 
   final nextState = state.copyWith(

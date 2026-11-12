@@ -1,0 +1,68 @@
+{
+  "@@locale": "en",
+  "appTitle": "Primal: Factor Chain",
+  "modeLevels": "Levels",
+  "modeDaily": "Daily",
+  "modeEndless": "Endless",
+  "stageLabel": "STAGE {stage}",
+  "@stageLabel": {
+    "placeholders": {
+      "stage": {
+        "type": "int"
+      }
+    }
+  },
+  "dailyTitle": "DAILY UTC {date}",
+  "@dailyTitle": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "endlessTitle": "ENDLESS PRESSURE",
+  "scoreLabel": "SCORE",
+  "shotsLabel": "SHOTS",
+  "chainLabel": "CHAIN",
+  "overdriveActive": "⚡ OVERDRIVE (TIMER FROZEN)",
+  "rowPressureCountdown": "Row incoming in {shots} shots",
+  "@rowPressureCountdown": {
+    "placeholders": {
+      "shots": {
+        "type": "int"
+      }
+    }
+  },
+  "armedShot": "ARMED SHOT",
+  "nextQueue": "NEXT QUEUE",
+  "stageCleared": "STAGE CLEARED",
+  "dailyCleared": "DAILY CLEARED",
+  "boardResolved": "Board completely resolved!",
+  "budgetExhausted": "BUDGET EXHAUSTED",
+  "endlessGameOver": "PRESSURE OVERWHELM",
+  "endlessDefeatDesc": "A tile crossed the deadline. Aim for higher domino cascades to freeze the timer!",
+  "tryAgain": "TRY AGAIN",
+  "replay": "REPLAY",
+  "nextStage": "NEXT STAGE",
+  "shareResult": "SHARE REPLAY",
+  "copiedToClipboard": "Share text copied to clipboard!",
+  "settingsTitle": "SETTINGS & ACCESSIBILITY",
+  "settingsDesc": "Customize presentation, sensory feedback, and language.",
+  "mathMode": "Math Mode",
+  "mathModeDesc": "Overlay exact integer values over factor rings",
+  "colorblindMode": "Colorblind Mode",
+  "colorblindModeDesc": "Show distinct geometric glyphs per prime",
+  "reducedMotion": "Reduced Motion",
+  "reducedMotionDesc": "Skip cascade pacing and animations for fast play",
+  "soundEffects": "Sound Effects",
+  "soundEffectsDesc": "Acoustic tone feedback on shots and pops",
+  "hapticFeedback": "Haptic Feedback",
+  "hapticFeedbackDesc": "Tactile vibrations for chain reactions",
+  "languageLabel": "Language",
+  "languageDesc": "Switch interface language between English and Persian",
+  "onboarding1": "Tap the matching color to ignite the domino reaction!",
+  "onboarding2": "Domino chain: 1 shot clears 4 waves!",
+  "onboarding3": "Pick the strategic tile for a longer chain.",
+  "onboarding4": "Plan your sequence using the queue preview.",
+  "onboarding5": "Multi-hit tiles: divide factors one by one."
+}

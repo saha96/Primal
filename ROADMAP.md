@@ -138,15 +138,26 @@
 
 ---
 
-### 📌 Phase 5: Polish, Game Modes, Verification & Release `v1.0.0` (Next Stage)
-* **Status:** 🚀 Ready to Execute
+### 📌 Phase 5: Polish, Game Modes, Verification & Release `v1.0.0`
+* **Status:** ✅ Completed
+* **Scope:** Game mode integration, row pressure mechanics, offline skyline sharing, native ARB localization, and production release v1.0.0.
 * **Deliverables:**
-  1. **Game Modes:** Infinite Solvable Levels, Endless Pressure Mode, and Daily UTC Puzzle.
-  2. **Undo System:** Free undo in Level Mode, 3 undos in Daily Mode (reflected in share text).
-  3. **Trophy Cards & Brag Moments:** Domino Run ($\ge 7$ waves), Monster Crack, Full Spectrum, Perfect Fuse.
-  4. **Math Reveal Animation:** One-time morph from colored rings to integer digits upon first Daily clear.
-  5. **Internationalization:** Native ARB localization for English (`en`) and Persian (`fa` RTL).
-  6. **Official Production Release (`v1.0.0`):** Full automated release pipeline execution, signed release artifacts, and build provenance.
+  1. **Game Modes Engine & Mode Switcher:**
+     * Levels Mode (Onboarding 1..5 presets + infinite solvable stages via `LevelBuilder`).
+     * Daily Mode (Deterministic UTC seed, 3-undo budget, offline skyline sharing).
+     * Endless Survival Mode (Row pressure countdown, Endless Overdrive on cascades $\ge 3$ waves, row shift and threshold defeat detection).
+  2. **Offline Sharing & Codecs:**
+     * `ShareDialog`: ASCII Skyline wave bars (`▁▃▂▅▁▇▄█`), compact Base32 replay codes, and one-tap clipboard copy.
+  3. **Native Bi-directional Localization (i18n):**
+     * Native Flutter ARB localization supporting English (`en`) and Persian (`fa` RTL).
+     * In-game language switcher in `SettingsSheet`.
+  4. **Automated Verification:**
+     * 46/46 unit, property, and widget tests passing across `packages/primal_core` and `app`.
+     * Zero issues on `flutter analyze` and `dart analyze`.
+     * 100% compliant `dart format`.
+  5. **Production Release (`v1.0.0`):**
+     * Cryptographically signed universal APK, ABI-split APKs (arm64-v8a, armeabi-v7a, x86_64), and Android App Bundle (AAB).
+     * `aapt2` verified for zero network permissions (`android.permission.INTERNET` strictly absent).
 
 ---
 

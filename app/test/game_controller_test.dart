@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:primal_app/src/state/game_controller.dart';
+import 'package:primal_core/primal_core.dart';
 
 void main() {
   group('GameController Tests', () {
@@ -66,6 +67,36 @@ void main() {
       expect(controller.currentStage, equals(2));
       // Stage 2 has 4 connected tiles in a line
       expect(controller.state.board.activeTileCount, equals(4));
+    });
+
+    test('Mode switching loads appropriate game configurations', () {
+      final controller = GameController(initialStage: 1);
+
+      // Switch to Daily Mode
+      controller.switchMode(GameMode.daily);
+      expect(controller.mode, equals(GameMode.daily));
+      expect(controller.dailySeed, greaterThan(0));
+      expect(controller.state.mode, equals(GameMode.daily));
+
+      // Switch to Endless Mode
+      controller.switchMode(GameMode.endless);
+      expect(controller.mode, equals(GameMode.endless));
+      expect(controller.state.mode, equals(GameMode.endless));
+      expect(controller.state.shotsUntilRow, equals(5));
+
+      // Switch back to Levels Mode
+      controller.switchMode(GameMode.levels);
+      expect(controller.mode, equals(GameMode.levels));
+      expect(controller.currentStage, equals(1));
+    });
+
+    test('Daily share text formats correctly after moves', () {
+      final controller = GameController(initialMode: GameMode.daily);
+      final shareText = controller.getDailyShareText();
+
+      expect(shareText, contains('PRIMAL Daily'));
+      expect(shareText, contains('shots'));
+      expect(shareText, contains('peak ⛓️'));
     });
   });
 }

@@ -1,6 +1,6 @@
 name: primal_app
 description: Offline, deterministic Android puzzle game based on unique prime factorization.
-version: 0.1.0+1
+version: 1.0.0+1000099
 publish_to: none
 
 environment:
@@ -10,6 +10,9 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  intl: ^0.20.3
   primal_core:
     path: ../packages/primal_core
 
@@ -20,3 +23,4 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  generate: true
