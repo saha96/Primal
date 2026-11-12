@@ -1,6 +1,6 @@
 name: primal_app
 description: Offline, deterministic Android puzzle game based on unique prime factorization.
-version: 1.0.0+1000099
+version: 0.1.0+1
 publish_to: none
 
 environment:
