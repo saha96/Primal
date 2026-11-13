@@ -94,7 +94,7 @@ class TopChromeBar extends StatelessWidget {
 
   Widget _buildLogo() {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
         color: const Color(0xE60A1028), // High-contrast deep navy glass
         borderRadius: BorderRadius.circular(22),
@@ -117,6 +117,12 @@ class TopChromeBar extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
+          Image.asset(
+            'assets/images/app_logo.png',
+            width: 24,
+            height: 24,
+          ),
+          const SizedBox(width: 6),
           Stack(
             clipBehavior: Clip.none,
             children: [

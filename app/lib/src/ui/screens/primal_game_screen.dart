@@ -176,10 +176,10 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
         ? _controller.state.currentShot
         : null;
 
-    final stepResult = _controller.fire(x, y);
-
-    // If tap was rejected (e.g. non-matching factor / soft thunk)
-    if (stepResult.events.any((e) => e is ActionRejectedEvent)) {
+    final targetTile = _displayBoard.get(x, y);
+    if (targetTile == null ||
+        armedPrime == null ||
+        !targetTile.containsPrime(armedPrime)) {
       setState(() {
         _softThunkCellKey = '$x,$y';
         _statusText = 'Soft Thunk: Tile lacks armed factor (0 shots wasted).';
@@ -195,7 +195,7 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
       return;
     }
 
-    // Valid hit: Lock interaction and play sequential domino reaction!
+    // Set _isAnimating = true BEFORE firing the engine so listeners do not overwrite _displayBoard!
     setState(() {
       _isAnimating = true;
       _activeWaveCount = 0;
@@ -204,17 +204,17 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
       _activeChainScore = 0;
     });
 
+    final stepResult = _controller.fire(x, y);
+
     // ─────────────────────────────────────────────────────────────
     // STEP 1: Launch Projectile Animation (travels from dock to tile)
     // ─────────────────────────────────────────────────────────────
-    if (armedPrime != null) {
-      _sound.onShotFired(armedPrime);
-      _vfxManager.spawnShotProjectile(
-        targetX: x,
-        targetY: y,
-        primeIndex: armedPrime,
-      );
-    }
+    _sound.onShotFired(armedPrime);
+    _vfxManager.spawnShotProjectile(
+      targetX: x,
+      targetY: y,
+      primeIndex: armedPrime,
+    );
 
     // Wait for projectile to travel to target tile
     await Future.delayed(const Duration(milliseconds: 240));
@@ -547,6 +547,12 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
             ? _controller.state.currentShot
             : null;
 
+        final isPortrait =
+            MediaQuery.of(context).orientation == Orientation.portrait;
+        final bgAsset = isPortrait
+            ? 'assets/images/fantasy_bg_portrait.jpg'
+            : 'assets/images/fantasy_bg.jpg';
+
         return Scaffold(
           backgroundColor: PrimalColors.backgroundBase,
           body: Stack(
@@ -556,10 +562,9 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
               // ─────────────────────────────────────────────────────────
               Positioned.fill(
                 child: Image.asset(
-                  'assets/images/fantasy_bg.jpg',
+                  bgAsset,
                   fit: BoxFit.cover,
-                  alignment: const Alignment(
-                      0.0, -0.2), // Frame scenic sky & floating islands
+                  alignment: Alignment.center,
                   errorBuilder: (context, error, stackTrace) => CustomPaint(
                     painter: FantasyLandscapePainter(
                       animationPhase: _landscapeController.value,
@@ -567,17 +572,18 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
                   ),
                 ),
               ),
-              // Soft, luminous subtle dark vignette (lightened so artwork is vivid and visible)
+              // Ultra-light ethereal gradient so the sky, floating castle and waterfalls pop vividly!
               Positioned.fill(
                 child: Container(
                   decoration: const BoxDecoration(
                     gradient: RadialGradient(
                       center: Alignment.center,
-                      radius: 1.1,
+                      radius: 1.2,
                       colors: [
-                        Color(0x33080E24), // only 20% opacity at center!
-                        Color(0x55080E24), // 33% at edges
-                        Color(0x88040714), // deeper border frame
+                        Color(
+                            0x14080E24), // only 8% opacity in center - crystal clear artwork!
+                        Color(0x33080E24), // 20% opacity mid
+                        Color(0x66040714), // subtle border framing
                       ],
                       stops: [0.0, 0.7, 1.0],
                     ),

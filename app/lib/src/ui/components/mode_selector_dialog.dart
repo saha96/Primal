@@ -84,7 +84,7 @@ class ModeSelectorDialog extends StatelessWidget {
                       mode: GameMode.levels,
                       icon: Icons.stairs_rounded,
                       iconColor: PrimalColors.accent,
-                      title: 'Level Progression (مرحله‌ای)',
+                      title: 'Level Progression',
                       subtitle:
                           'Master the prime domino chain reactions across handcrafted and procedural stages.',
                       isSelected: currentMode == GameMode.levels,
@@ -99,7 +99,7 @@ class ModeSelectorDialog extends StatelessWidget {
                       mode: GameMode.daily,
                       icon: Icons.calendar_month_rounded,
                       iconColor: const Color(0xFFFFB300),
-                      title: 'Daily Puzzle (پازل روزانه)',
+                      title: 'Daily UTC Puzzle',
                       subtitle:
                           'Global synchronized puzzle seeded by UTC date. Limited to 3 undos with shareable skyline report.',
                       isSelected: currentMode == GameMode.daily,
@@ -114,7 +114,7 @@ class ModeSelectorDialog extends StatelessWidget {
                       mode: GameMode.endless,
                       icon: Icons.all_inclusive_rounded,
                       iconColor: const Color(0xFF00E676),
-                      title: 'Endless Survival (بی‌نهایت)',
+                      title: 'Endless Survival',
                       subtitle:
                           'Infinite pressure with guaranteed solvability. Trigger 3+ wave cascades for OVERDRIVE to freeze pressure!',
                       isSelected: currentMode == GameMode.endless,
