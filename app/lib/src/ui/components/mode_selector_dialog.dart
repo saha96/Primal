@@ -51,7 +51,8 @@ class ModeSelectorDialog extends StatelessWidget {
               children: [
                 const Row(
                   children: [
-                    Icon(Icons.gamepad_rounded, size: 24, color: PrimalColors.accent),
+                    Icon(Icons.gamepad_rounded,
+                        size: 24, color: PrimalColors.accent),
                     SizedBox(width: 8),
                     Text(
                       'Game Modes',
@@ -65,7 +66,8 @@ class ModeSelectorDialog extends StatelessWidget {
                 ),
                 IconButton(
                   onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.close_rounded, color: PrimalColors.textMuted),
+                  icon: const Icon(Icons.close_rounded,
+                      color: PrimalColors.textMuted),
                 ),
               ],
             ),
@@ -83,7 +85,8 @@ class ModeSelectorDialog extends StatelessWidget {
                       icon: Icons.stairs_rounded,
                       iconColor: PrimalColors.accent,
                       title: 'Level Progression (مرحله‌ای)',
-                      subtitle: 'Master the prime domino chain reactions across handcrafted and procedural stages.',
+                      subtitle:
+                          'Master the prime domino chain reactions across handcrafted and procedural stages.',
                       isSelected: currentMode == GameMode.levels,
                       badge: 'Stage $currentStage',
                       extraContent: _buildStagePicker(context),
@@ -97,7 +100,8 @@ class ModeSelectorDialog extends StatelessWidget {
                       icon: Icons.calendar_month_rounded,
                       iconColor: const Color(0xFFFFB300),
                       title: 'Daily Puzzle (پازل روزانه)',
-                      subtitle: 'Global synchronized puzzle seeded by UTC date. Limited to 3 undos with shareable skyline report.',
+                      subtitle:
+                          'Global synchronized puzzle seeded by UTC date. Limited to 3 undos with shareable skyline report.',
                       isSelected: currentMode == GameMode.daily,
                       badge: 'UTC Challenge',
                       extraContent: null,
@@ -111,7 +115,8 @@ class ModeSelectorDialog extends StatelessWidget {
                       icon: Icons.all_inclusive_rounded,
                       iconColor: const Color(0xFF00E676),
                       title: 'Endless Survival (بی‌نهایت)',
-                      subtitle: 'Infinite pressure with guaranteed solvability. Trigger 3+ wave cascades for OVERDRIVE to freeze pressure!',
+                      subtitle:
+                          'Infinite pressure with guaranteed solvability. Trigger 3+ wave cascades for OVERDRIVE to freeze pressure!',
                       isSelected: currentMode == GameMode.endless,
                       badge: 'Self-Sustaining',
                       extraContent: null,
@@ -151,7 +156,8 @@ class ModeSelectorDialog extends StatelessWidget {
           duration: const Duration(milliseconds: 200),
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: isSelected ? const Color(0x3300BCD4) : const Color(0x330A1028),
+            color:
+                isSelected ? const Color(0x3300BCD4) : const Color(0x330A1028),
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
               color: isSelected ? PrimalColors.accent : const Color(0x338CB4FF),
@@ -190,7 +196,8 @@ class ModeSelectorDialog extends StatelessWidget {
                               ),
                             ),
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 3),
                               decoration: BoxDecoration(
                                 color: isSelected
                                     ? PrimalColors.accent.withAlpha(60)
@@ -202,7 +209,9 @@ class ModeSelectorDialog extends StatelessWidget {
                                 style: TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w800,
-                                  color: isSelected ? PrimalColors.accent : PrimalColors.textSecondary,
+                                  color: isSelected
+                                      ? PrimalColors.accent
+                                      : PrimalColors.textSecondary,
                                 ),
                               ),
                             ),
@@ -265,7 +274,8 @@ class ModeSelectorDialog extends StatelessWidget {
                 width: 40,
                 height: 34,
                 decoration: BoxDecoration(
-                  color: isCurrent ? PrimalColors.accent : const Color(0x22FFFFFF),
+                  color:
+                      isCurrent ? PrimalColors.accent : const Color(0x22FFFFFF),
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(
                     color: isCurrent ? Colors.white : const Color(0x33FFFFFF),

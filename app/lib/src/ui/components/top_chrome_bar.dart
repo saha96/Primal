@@ -185,14 +185,18 @@ class TopChromeBar extends StatelessWidget {
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.star_rounded, size: 18, color: PrimalColors.starFilled),
+                      const Icon(Icons.star_rounded,
+                          size: 18, color: PrimalColors.starFilled),
                       const SizedBox(width: 1),
-                      const Icon(Icons.star_rounded, size: 18, color: PrimalColors.starFilled),
+                      const Icon(Icons.star_rounded,
+                          size: 18, color: PrimalColors.starFilled),
                       const SizedBox(width: 1),
                       Icon(
                         Icons.star_rounded,
                         size: 18,
-                        color: score >= 500 ? PrimalColors.starFilled : PrimalColors.starEmpty,
+                        color: score >= 500
+                            ? PrimalColors.starFilled
+                            : PrimalColors.starEmpty,
                       ),
                     ],
                   ),

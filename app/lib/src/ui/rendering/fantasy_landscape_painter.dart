@@ -216,7 +216,10 @@ class FantasyLandscapePainter extends CustomPainter {
     // Main tower
     canvas.drawRRect(
       RRect.fromRectAndRadius(
-        Rect.fromCenter(center: Offset(cx, cy - height * 0.4), width: width * 0.22, height: height * 0.7),
+        Rect.fromCenter(
+            center: Offset(cx, cy - height * 0.4),
+            width: width * 0.22,
+            height: height * 0.7),
         const Radius.circular(4),
       ),
       spirePaint,
@@ -232,7 +235,10 @@ class FantasyLandscapePainter extends CustomPainter {
     // Left turret
     canvas.drawRRect(
       RRect.fromRectAndRadius(
-        Rect.fromCenter(center: Offset(cx - width * 0.2, cy - height * 0.3), width: width * 0.14, height: height * 0.5),
+        Rect.fromCenter(
+            center: Offset(cx - width * 0.2, cy - height * 0.3),
+            width: width * 0.14,
+            height: height * 0.5),
         const Radius.circular(3),
       ),
       spirePaint,

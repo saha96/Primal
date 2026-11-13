@@ -53,7 +53,8 @@ void main() {
       expect(find.text('37'), findsOneWidget);
     });
 
-    testWidgets('FantasyLandscapePainter renders vector landscape without errors',
+    testWidgets(
+        'FantasyLandscapePainter renders vector landscape without errors',
         (WidgetTester tester) async {
       await tester.pumpWidget(
         MaterialApp(

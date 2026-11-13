@@ -123,8 +123,8 @@ class LevelGenerator {
       // share at least one factor to guarantee solvable domino links
       final neighborBelow = updated.get(x, 1);
       if (neighborBelow != null && neighborBelow.primeIndices.isNotEmpty) {
-        final sharedPrime = neighborBelow.primeIndices[
-            rng.nextInt(neighborBelow.primeIndices.length)];
+        final sharedPrime = neighborBelow
+            .primeIndices[rng.nextInt(neighborBelow.primeIndices.length)];
         factors.add(sharedPrime);
       }
 

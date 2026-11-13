@@ -279,7 +279,8 @@ class BottomActionBar extends StatelessWidget {
           style: TextStyle(
             fontSize: 10,
             fontWeight: FontWeight.w600,
-            color: enabled ? PrimalColors.textSecondary : PrimalColors.textMuted,
+            color:
+                enabled ? PrimalColors.textSecondary : PrimalColors.textMuted,
           ),
         ),
       ],

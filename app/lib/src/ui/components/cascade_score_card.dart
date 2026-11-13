@@ -23,7 +23,8 @@ class CascadeScoreCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hasCascade = waveCount >= 2;
-    final displayTitle = hasCascade ? '$waveCount-Wave\nCascade!' : 'Chain\nCombo';
+    final displayTitle =
+        hasCascade ? '$waveCount-Wave\nCascade!' : 'Chain\nCombo';
 
     return Container(
       width: 204,
@@ -51,7 +52,8 @@ class CascadeScoreCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.star_rounded, size: 20, color: Color(0xFFFFD54F)),
+              const Icon(Icons.star_rounded,
+                  size: 20, color: Color(0xFFFFD54F)),
               const SizedBox(width: 4),
               Flexible(
                 child: Text(
@@ -63,7 +65,8 @@ class CascadeScoreCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 4),
-              const Icon(Icons.star_rounded, size: 20, color: Color(0xFFFFD54F)),
+              const Icon(Icons.star_rounded,
+                  size: 20, color: Color(0xFFFFD54F)),
             ],
           ),
           const SizedBox(height: 14),
@@ -90,10 +93,13 @@ class CascadeScoreCard extends StatelessWidget {
                             height: 10,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              color: PrimalColors.getPrimeColor(item.primeIndex),
+                              color:
+                                  PrimalColors.getPrimeColor(item.primeIndex),
                               boxShadow: [
                                 BoxShadow(
-                                  color: PrimalColors.getPrimeColor(item.primeIndex).withAlpha(180),
+                                  color: PrimalColors.getPrimeColor(
+                                          item.primeIndex)
+                                      .withAlpha(180),
                                   blurRadius: 4,
                                 ),
                               ],
@@ -178,7 +184,8 @@ class CascadeScoreCard extends StatelessWidget {
                       ),
                     ),
                     const Spacer(),
-                    const Icon(Icons.star_rounded, size: 18, color: Color(0xFFFFCA28)),
+                    const Icon(Icons.star_rounded,
+                        size: 18, color: Color(0xFFFFCA28)),
                     const SizedBox(width: 4),
                     Text(
                       '${hasCascade ? totalChainScore : currentScore}',
@@ -214,12 +221,14 @@ class CascadeScoreCard extends StatelessWidget {
         const SizedBox(width: 8),
         Text(
           label,
-          style: const TextStyle(fontSize: 11, color: PrimalColors.textSecondary),
+          style:
+              const TextStyle(fontSize: 11, color: PrimalColors.textSecondary),
         ),
         const Spacer(),
         Text(
           value,
-          style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: color),
+          style: TextStyle(
+              fontSize: 11, fontWeight: FontWeight.bold, color: color),
         ),
       ],
     );

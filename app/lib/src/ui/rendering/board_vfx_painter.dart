@@ -30,7 +30,8 @@ class BoardVfxPainter extends CustomPainter {
     final cellHeight = (size.height - totalSpacingY) / boardHeight;
     final cellSize = cellWidth < cellHeight ? cellWidth : cellHeight;
     final offsetX = (size.width - (cellSize * boardWidth + totalSpacingX)) / 2;
-    final offsetY = (size.height - (cellSize * boardHeight + totalSpacingY)) / 2;
+    final offsetY =
+        (size.height - (cellSize * boardHeight + totalSpacingY)) / 2;
 
     return Offset(
       offsetX + x * (cellSize + cellSpacing) + cellSize / 2,

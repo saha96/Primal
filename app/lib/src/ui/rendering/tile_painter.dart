@@ -216,9 +216,8 @@ class TilePainter extends CustomPainter {
       final darkShade = PrimalColors.getPrimeDarkShade(primeIdx);
 
       // Synchrony pulse on matching segments (oscillate thickness & brightness)
-      final pulseSwell = isMatchingArmed
-          ? (1.0 + 0.22 * math.sin(pulsePhase * math.pi))
-          : 1.0;
+      final pulseSwell =
+          isMatchingArmed ? (1.0 + 0.22 * math.sin(pulsePhase * math.pi)) : 1.0;
       final currentStroke = strokeWidth * pulseSwell;
 
       // Neon pulse halo for matching prime
@@ -267,8 +266,8 @@ class TilePainter extends CustomPainter {
       );
 
       // Top specular highlight line on the arc (gives curved 3D tube look)
-      final highlightRect =
-          Rect.fromCircle(center: center, radius: ringRadius + currentStroke * 0.20);
+      final highlightRect = Rect.fromCircle(
+          center: center, radius: ringRadius + currentStroke * 0.20);
       final highlightPaint = Paint()
         ..color = lightTint.withAlpha((180 * baseOpacity).toInt())
         ..style = PaintingStyle.stroke

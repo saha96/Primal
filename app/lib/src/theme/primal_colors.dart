@@ -9,8 +9,10 @@ abstract final class PrimalColors {
   static const Color glassPanel = Color(0x73111C44); // Frosted dark indigo
   static const Color glassPanelLight = Color(0x8A1A2A60);
   static const Color glassBorder = Color(0x528CB4FF); // Luminous cyan-blue rim
-  static const Color glassHighlight = Color(0x33FFFFFF); // Top specular reflection
-  static const Color boardContainer = Color(0x990C1533); // Dark center board aura
+  static const Color glassHighlight =
+      Color(0x33FFFFFF); // Top specular reflection
+  static const Color boardContainer =
+      Color(0x990C1533); // Dark center board aura
   static const Color boardGridLine = Color(0x1FFFFFFF);
 
   // Surface elevation legacy aliases for compatibility
@@ -38,7 +40,7 @@ abstract final class PrimalColors {
 
   // CTA & Action Button tokens
   static const Color ctaGradientStart = Color(0xFFE01A8A); // Vivid Magenta
-  static const Color ctaGradientEnd = Color(0xFF7928CA);   // Deep Electric Violet
+  static const Color ctaGradientEnd = Color(0xFF7928CA); // Deep Electric Violet
   static const Color ctaBorder = Color(0xFFFFA6DF);
   static const Color badgeYellow = Color(0xFFFFC107);
   static const Color badgeText = Color(0xFF4A2800);

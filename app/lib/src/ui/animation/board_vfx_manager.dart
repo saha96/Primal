@@ -109,7 +109,8 @@ class BoardVfxManager extends ChangeNotifier {
     const count = 12;
 
     for (int i = 0; i < count; i++) {
-      final angle = (i * 2 * math.pi / count) + (random.nextDouble() - 0.5) * 0.4;
+      final angle =
+          (i * 2 * math.pi / count) + (random.nextDouble() - 0.5) * 0.4;
       final speed = 35.0 + random.nextDouble() * 45.0;
       shards.add(ShardParticle(
         vx: math.cos(angle) * speed,

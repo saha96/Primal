@@ -89,7 +89,8 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
       if (_vfxManager.hasActiveVfx) {
         _vfxManager.update(dt.clamp(0.001, 0.05));
       }
-    })..start();
+    })
+      ..start();
 
     _updateStatusForStage();
   }
@@ -162,7 +163,8 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
     int? lastPoppedY;
 
     // Firing spark animation: fly from launcher to target tile
-    if (armedPrime != null && !stepResult.events.any((e) => e is ActionRejectedEvent)) {
+    if (armedPrime != null &&
+        !stepResult.events.any((e) => e is ActionRejectedEvent)) {
       _sound.onShotFired(armedPrime);
       _vfxManager.spawnShotProjectile(
         targetX: x,
@@ -446,8 +448,10 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
 
                     // STATUS MESSAGE PILL
                     Container(
-                      margin: const EdgeInsets.symmetric(horizontal: 24, vertical: 2),
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                      margin: const EdgeInsets.symmetric(
+                          horizontal: 24, vertical: 2),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 4),
                       decoration: BoxDecoration(
                         color: const Color(0x66080E24),
                         borderRadius: BorderRadius.circular(16),
@@ -477,7 +481,8 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
                           if (isWide) {
                             // 3-COLUMN DESKTOP / TABLET / LANDSCAPE LAYOUT (Matching Mockup)
                             return Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 24, vertical: 8),
                               child: Row(
                                 crossAxisAlignment: CrossAxisAlignment.center,
                                 children: [
@@ -498,7 +503,8 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
                                         bloomingCellKeys: _bloomingCellKeys,
                                         softThunkCellKey: _softThunkCellKey,
                                         mathMode: _settings.mathMode,
-                                        colorblindMode: _settings.colorblindMode,
+                                        colorblindMode:
+                                            _settings.colorblindMode,
                                         vfxManager: _vfxManager,
                                         onCellTap: _handleCellTap,
                                       ),
@@ -522,7 +528,8 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
                               children: [
                                 // Compact horizontal queue at top
                                 Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 16, vertical: 4),
                                   child: NextShotsPanel(
                                     shotQueue: _controller.state.shotQueue,
                                     colorblindMode: _settings.colorblindMode,
