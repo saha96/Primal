@@ -30,14 +30,14 @@ class _PrimalAppState extends State<PrimalApp> {
           title: 'Primal: Factor Chain',
           debugShowCheckedModeBanner: false,
           theme: PrimalTheme.darkTheme,
-          locale: _settings.locale,
+          locale: const Locale('en'),
           localizationsDelegates: const [
             AppLocalizations.delegate,
             GlobalMaterialLocalizations.delegate,
             GlobalWidgetsLocalizations.delegate,
             GlobalCupertinoLocalizations.delegate,
           ],
-          supportedLocales: AppLocalizations.supportedLocales,
+          supportedLocales: const [Locale('en')],
           home: PrimalGameScreen(settings: _settings),
         );
       },

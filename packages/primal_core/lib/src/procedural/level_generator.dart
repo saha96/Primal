@@ -78,6 +78,69 @@ class LevelGenerator {
     return board;
   }
 
+  /// Spawns a structured, intelligent multi-row wave for Endless Mode when the board clears
+  /// or when starting an advanced wave. Ensures high domino connectivity and progressive difficulty.
+  static Board spawnEndlessWave({
+    required int width,
+    required int height,
+    required int waveNumber,
+    required Pcg32 rng,
+  }) {
+    var board = Board(width: width, height: height);
+
+    // Dynamic wave progression:
+    // Wave 1-2: 3 rows, factors from [0, 1, 2] (2, 3, 5), segmentCount 2
+    // Wave 3-4: 3-4 rows, factors from [0, 1, 2, 3] (2, 3, 5, 7), segmentCount 2-3
+    // Wave 5+: 4 rows, factors [0, 1, 2, 3], with Catalyst tiles (3 segments) at junctions
+    final rowCount = (waveNumber <= 2) ? 3 : 4;
+    final activeKey = (waveNumber <= 2) ? const [0, 1, 2] : const [0, 1, 2, 3];
+    final catalystChance = (waveNumber >= 3) ? 0.25 : 0.0;
+
+    for (int y = 0; y < rowCount; y++) {
+      for (int x = 0; x < width; x++) {
+        // Leave occasional aesthetic holes to create interesting chain paths
+        if (rng.nextDouble() < 0.15 && (x > 0 && x < width - 1)) {
+          continue;
+        }
+
+        final isCatalyst = rng.nextDouble() < catalystChance;
+        final segCount = isCatalyst
+            ? 3
+            : (waveNumber >= 4 && rng.nextDouble() < 0.4 ? 3 : 2);
+        final factors = <int>[];
+
+        // Synergistic linking with adjacent neighbors (West and North)
+        final neighbors = <Tile>[];
+        if (x > 0 && board.get(x - 1, y) != null) {
+          neighbors.add(board.get(x - 1, y)!);
+        }
+        if (y > 0 && board.get(x, y - 1) != null) {
+          neighbors.add(board.get(x, y - 1)!);
+        }
+
+        if (neighbors.isNotEmpty && rng.nextDouble() < 0.8) {
+          // Borrow prime factor from a neighbor to form guaranteed chain links
+          final donor = neighbors[rng.nextInt(neighbors.length)];
+          factors
+              .add(donor.primeIndices[rng.nextInt(donor.primeIndices.length)]);
+        }
+
+        while (factors.length < segCount) {
+          factors.add(activeKey[rng.nextInt(activeKey.length)]);
+        }
+
+        board = board.set(x, y, Tile(factors));
+      }
+    }
+
+    // Safety fallback: ensure at least some tiles exist
+    if (board.isEmpty) {
+      board = board.set(width ~/ 2, 1, Tile(const [0, 1]));
+    }
+
+    return board;
+  }
+
   /// Shifts all rows down by 1 in Endless Mode and spawns a new top row at y = 0.
   /// Returns a record with the updated board and whether a tile crossed the bottom threshold.
   static (Board board, bool crossedBottom) shiftAndSpawnRow({

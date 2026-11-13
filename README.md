@@ -50,17 +50,17 @@ Beneath the luscious 3D crystal spheres and beveled rings lies a pure mathematic
 
 ## 🎮 Game Modes
 
-### 1. 🏰 Level Progression (مرحله‌ای)
+### 1. 🏰 Level Progression Mode
 * **Handcrafted Onboarding (Stages 1–5)**: Teaches the entire domino chain reaction without a single word of tutorial text.
 * **Procedural Campaigns (Stages 6+)**: Infinite verified solvable levels with dynamic 3-star ratings and progression keys.
 
-### 2. 📅 Daily UTC Challenge (پازل روزانه)
+### 2. 📅 Daily UTC Challenge
 * Seeded globally by the current UTC calendar date.
 * Every player in the world plays the identical puzzle each day.
 * Strict quota of **3 Undos** with offline shareable emoji skyline report (`ACTION_SEND`).
 
-### 3. ♾️ Endless Survival (بی‌نهایت)
-* Self-sustaining, fair-queue survival mode with dynamic row pressure.
+### 3. ♾️ Endless Survival Mode
+* Dynamic, intelligent multi-row wave generator: clearing the board triggers rewarding wave milestones with bonus scores.
 * **Fair Queue Guarantor**: Automatically cleanses orphaned shots so the player never encounters an impossible dead-end.
 * **OVERDRIVE Mechanic**: Cascades of 3+ waves freeze the row countdown timer!
 
@@ -101,8 +101,8 @@ Primal/
 │       ├── lib/src/engine/      # Normative Reducer, State Machine, Action resolution
 │       ├── lib/src/model/       # Board, Tile, GameState, GameEvent models
 │       ├── lib/src/prng/        # PCG32, SplitMix64, FairShotGenerator
-│       ├── lib/src/procedural/  # LevelBuilder, WitnessSolver, OnboardingCurricula
-│       └── test/                # 32/32 Unit & Property invariant test suite
+│       ├── lib/src/procedural/  # LevelBuilder, WitnessSolver, Intelligent Endless Wave Spawner
+│       └── test/                # 33/33 Unit & Property invariant test suite
 ├── app/                         # Flutter Presentation Layer
 │       ├── lib/src/ui/          # 3D TilePainter, FantasyLandscapePainter, BoardVfxManager
 │       ├── lib/src/theme/       # PrimalColors, PrimalTypography, PrimalTheme
@@ -120,7 +120,7 @@ Primal/
 
 ## 🧪 Automated Test Verification
 
-* **Core Engine**: `cd packages/primal_core && dart test` (32 passing tests)
+* **Core Engine**: `cd packages/primal_core && dart test` (33 passing tests)
 * **Application & UI**: `cd app && flutter test` (19 passing tests)
 * **Linter & Static Analysis**: `flutter analyze` (0 errors, 0 warnings)
 

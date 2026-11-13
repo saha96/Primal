@@ -77,52 +77,6 @@ class SettingsSheet extends StatelessWidget {
                   value: settings.hapticsEnabled,
                   onChanged: (_) => settings.toggleHaptics(),
                 ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Row(
-                    children: [
-                      const Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Language / زبان',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w600,
-                                fontSize: 14,
-                                color: PrimalColors.textPrimary,
-                              ),
-                            ),
-                            SizedBox(height: 2),
-                            Text(
-                              'English · فارسی (RTL)',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: PrimalColors.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      TextButton(
-                        style: TextButton.styleFrom(
-                          foregroundColor: PrimalColors.accent,
-                          backgroundColor: PrimalColors.surfaceHighlight,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                        ),
-                        onPressed: () => settings.toggleLocale(),
-                        child: Text(
-                          settings.locale.languageCode == 'en'
-                              ? 'فارسی'
-                              : 'English',
-                          style: const TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
                 const SizedBox(height: 8),
               ],
             ),

@@ -1,6 +1,6 @@
 name: primal_core
 description: Pure Dart deterministic engine, mathematical models, PRNG, and witness solver for Primal.
-version: 0.1.0
+version: 0.1.1
 publish_to: none
 
 environment:

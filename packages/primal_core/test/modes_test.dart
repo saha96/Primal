@@ -105,6 +105,32 @@ void main() {
       );
     });
 
+    test(
+        'Endless Mode clearing board spawns structured multi-row wave with bonus',
+        () {
+      var board = Board(width: 6, height: 8);
+      // Place tile with 2 segments at (2, 2); removing 0 leaves 1 segment crystal that pops!
+      board = board.set(2, 2, Tile(const [0, 0]));
+
+      var state = GameState(
+        board: board,
+        shotQueue: const [0, 1, 2],
+        shotsUntilRow: 5,
+        rowInterval: 5,
+        mode: GameMode.endless,
+      );
+
+      final result = step(state, const FireAction(2, 2));
+      final clearEvents = result.events.whereType<BoardClearedEvent>().toList();
+
+      expect(clearEvents.isNotEmpty, isTrue);
+      // New board is not empty, but populated with a multi-row wave!
+      expect(result.nextState.board.isEmpty, isFalse);
+      expect(result.nextState.board.activeTileCount, greaterThan(10));
+      expect(result.nextState.isWon, isFalse);
+      expect(result.nextState.isGameOver, isFalse);
+    });
+
     test('Endless Mode sustains 50+ consecutive moves without queue depletion',
         () {
       final params = DifficultyParams.forStage(5);

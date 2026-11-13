@@ -19,6 +19,7 @@ class TopChromeBar extends StatelessWidget {
   final VoidCallback? onOpenModeSelector;
   final VoidCallback onUndo;
   final VoidCallback onSettings;
+  final VoidCallback? onPause;
   final VoidCallback onRestart;
 
   const TopChromeBar({
@@ -35,6 +36,7 @@ class TopChromeBar extends StatelessWidget {
     this.onOpenModeSelector,
     required this.onUndo,
     required this.onSettings,
+    this.onPause,
     required this.onRestart,
   });
 
@@ -53,89 +55,114 @@ class TopChromeBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       height: 72,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          // ─────────────────────────────────────────────────────────────
-          // LEFT: 3D Bubbly Primal Logo
-          // ─────────────────────────────────────────────────────────────
-          _buildLogo(),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          return SizedBox(
+            width: constraints.maxWidth,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.center,
+              child: SizedBox(
+                width: 540,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    // ─────────────────────────────────────────────────────────
+                    // LEFT: 3D Bubbly Primal Logo
+                    // ─────────────────────────────────────────────────────────
+                    _buildLogo(),
 
-          // ─────────────────────────────────────────────────────────────
-          // CENTER: Level Pill with 3-Star Rating & Progress Bar
-          // ─────────────────────────────────────────────────────────────
-          _buildLevelPill(context),
+                    // ─────────────────────────────────────────────────────────
+                    // CENTER: Level Pill with 3-Star Rating & Progress Bar
+                    // ─────────────────────────────────────────────────────────
+                    _buildLevelPill(context),
 
-          // ─────────────────────────────────────────────────────────────
-          // RIGHT: Moves Pill & Circular Glass Pause Button
-          // ─────────────────────────────────────────────────────────────
-          _buildMovesAndPause(context),
-        ],
+                    // ─────────────────────────────────────────────────────────
+                    // RIGHT: Moves Pill & Circular Glass Pause Button
+                    // ─────────────────────────────────────────────────────────
+                    _buildMovesAndPause(context),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
       ),
     );
   }
 
   Widget _buildLogo() {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Stack(
-          clipBehavior: Clip.none,
-          children: [
-            // Rainbow comet glow trail behind logo
-            Positioned(
-              top: -4,
-              left: -6,
-              right: -6,
-              bottom: -4,
-              child: Container(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(20),
-                  gradient: const RadialGradient(
-                    colors: [
-                      Color(0x669C27B0),
-                      Color(0x3300BCD4),
-                      Colors.transparent,
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            // 3D Bubbly Text
-            ShaderMask(
-              shaderCallback: (bounds) => const LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  Colors.white,
-                  Color(0xFFE1BEE7),
-                  Color(0xFFBA68C8),
-                ],
-              ).createShader(bounds),
-              child: const Text(
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+      decoration: BoxDecoration(
+        color: const Color(0xE60A1028), // High-contrast deep navy glass
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(
+          color: const Color(0x80BA68C8),
+          width: 1.5,
+        ),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x66000000),
+            blurRadius: 12,
+            offset: Offset(0, 4),
+          ),
+          BoxShadow(
+            color: Color(0x409C27B0),
+            blurRadius: 8,
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Text(
                 'Primal',
                 style: TextStyle(
-                  fontSize: 26,
+                  fontSize: 22,
                   fontWeight: FontWeight.w900,
-                  letterSpacing: -0.5,
-                  color: Colors.white,
+                  letterSpacing: 0.5,
+                  foreground: Paint()
+                    ..shader = const LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.white,
+                        Color(0xFFF3E5F5),
+                        Color(0xFFE1BEE7),
+                        Color(0xFFCE93D8),
+                      ],
+                    ).createShader(const Rect.fromLTWH(0, 0, 80, 24)),
+                  shadows: const [
+                    Shadow(
+                      color: Color(0xFF000000),
+                      offset: Offset(0, 2),
+                      blurRadius: 4,
+                    ),
+                    Shadow(
+                      color: Color(0x80BA68C8),
+                      blurRadius: 10,
+                    ),
+                  ],
                 ),
               ),
-            ),
-            // Floating sparkle star
-            const Positioned(
-              top: -6,
-              right: -8,
-              child: Icon(
-                Icons.auto_awesome,
-                size: 16,
-                color: Color(0xFFFFD54F),
+              const Positioned(
+                top: -6,
+                right: -8,
+                child: Icon(
+                  Icons.auto_awesome,
+                  size: 14,
+                  color: Color(0xFFFFD54F),
+                ),
               ),
-            ),
-          ],
-        ),
-      ],
+            ],
+          ),
+        ],
+      ),
     );
   }
 
@@ -298,7 +325,7 @@ class TopChromeBar extends StatelessWidget {
         Material(
           color: Colors.transparent,
           child: InkWell(
-            onTap: onSettings,
+            onTap: onPause ?? onSettings,
             borderRadius: BorderRadius.circular(24),
             child: Container(
               width: 44,

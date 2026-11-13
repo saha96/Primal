@@ -220,12 +220,15 @@ StepResult _resolveFire(GameState state, int targetX, int targetY) {
     }
 
     if (currentBoard.isEmpty) {
-      currentScore += 500;
-      events.add(const BoardClearedEvent(500));
-      final (spawnedBoard, _) = LevelGenerator.shiftAndSpawnRow(
-        board: currentBoard,
-        activeKey: const [0, 1, 2, 3],
-        rng: Pcg32(currentScore + nextShotsRemaining),
+      final endlessWave = (currentScore ~/ 800) + 1;
+      final waveBonus = 500 * endlessWave;
+      currentScore += waveBonus;
+      events.add(BoardClearedEvent(waveBonus));
+      final spawnedBoard = LevelGenerator.spawnEndlessWave(
+        width: currentBoard.width,
+        height: currentBoard.height,
+        waveNumber: endlessWave,
+        rng: Pcg32(currentScore + nextShotsRemaining * 31 + endlessWave * 7919),
       );
       currentBoard = spawnedBoard;
       nextShotsUntilRow = state.rowInterval;

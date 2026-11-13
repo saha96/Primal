@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:primal_core/primal_core.dart';
@@ -6,7 +7,6 @@ import '../../audio/sound_service.dart';
 import '../../state/game_controller.dart';
 import '../../state/settings_controller.dart';
 import '../../theme/primal_colors.dart';
-import '../animation/animation_queue.dart';
 import '../animation/board_vfx_manager.dart';
 import '../components/bottom_action_bar.dart';
 import '../components/cascade_score_card.dart';
@@ -14,6 +14,7 @@ import '../components/game_board_view.dart';
 import '../components/game_over_dialog.dart';
 import '../components/mode_selector_dialog.dart';
 import '../components/next_shots_panel.dart';
+import '../components/pause_dialog.dart';
 import '../components/settings_sheet.dart';
 import '../components/share_dialog.dart';
 import '../components/top_chrome_bar.dart';
@@ -22,7 +23,7 @@ import '../rendering/fantasy_landscape_painter.dart';
 
 /// Primary Game Screen: Hosts the 3D fantasy casual puzzle world,
 /// adaptive 3-column desktop/landscape layout and mobile portrait layout,
-/// sensory audio/haptic feedback, and live cascade score celebration.
+/// sensory audio/haptic feedback, sequential domino cascades, and live cascade score celebration.
 class PrimalGameScreen extends StatefulWidget {
   final GameController? controller;
   final SettingsController? settings;
@@ -52,6 +53,9 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
   late final BoardVfxManager _vfxManager;
   late final Ticker _vfxTicker;
 
+  late Board _displayBoard;
+  bool _isAnimating = false;
+
   final Set<String> _bloomingCellKeys = {};
   String? _softThunkCellKey;
   String _statusText = '';
@@ -70,6 +74,8 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
     _settings = widget.settings ?? SettingsController();
     _sound = widget.soundService ?? const SystemSoundService();
     _haptics = widget.hapticService ?? const HapticService();
+
+    _displayBoard = _controller.state.board;
 
     _pulseController = AnimationController(
       vsync: this,
@@ -92,11 +98,21 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
     })
       ..start();
 
+    _controller.addListener(_onControllerStateChanged);
     _updateStatusForStage();
+  }
+
+  void _onControllerStateChanged() {
+    if (!_isAnimating && mounted) {
+      setState(() {
+        _displayBoard = _controller.state.board;
+      });
+    }
   }
 
   @override
   void dispose() {
+    _controller.removeListener(_onControllerStateChanged);
     _vfxTicker.dispose();
     _vfxManager.dispose();
     _pulseController.dispose();
@@ -144,8 +160,17 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
     }
   }
 
-  void _handleCellTap(int x, int y) {
-    if (_controller.state.isWon || _controller.state.isGameOver) return;
+  /// Sequential Domino Cascade:
+  /// 1. Projectile travels across board to target tile
+  /// 2. Tile reacts upon impact (divides or explodes with diamond shards)
+  /// 3. Contagion beams radiate to 4-connected neighbors wave by wave
+  /// 4. Neighbors divide or explode in real-time
+  Future<void> _handleCellTap(int x, int y) async {
+    if (_isAnimating ||
+        _controller.state.isWon ||
+        _controller.state.isGameOver) {
+      return;
+    }
 
     final armedPrime = _controller.state.shotQueue.isNotEmpty
         ? _controller.state.currentShot
@@ -153,18 +178,36 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
 
     final stepResult = _controller.fire(x, y);
 
-    // Reset current cascade breakdown for the new shot
-    _activeWaveCount = 0;
-    _activeWaveHistory.clear();
-    _activeChordMultiplier = 1.0;
-    _activeChainScore = 0;
+    // If tap was rejected (e.g. non-matching factor / soft thunk)
+    if (stepResult.events.any((e) => e is ActionRejectedEvent)) {
+      setState(() {
+        _softThunkCellKey = '$x,$y';
+        _statusText = 'Soft Thunk: Tile lacks armed factor (0 shots wasted).';
+        _sound.onSoftThunk();
+        _haptics.onSoftThunk();
+      });
+      await Future.delayed(const Duration(milliseconds: 160));
+      if (mounted) {
+        setState(() {
+          _softThunkCellKey = null;
+        });
+      }
+      return;
+    }
 
-    int? lastPoppedX;
-    int? lastPoppedY;
+    // Valid hit: Lock interaction and play sequential domino reaction!
+    setState(() {
+      _isAnimating = true;
+      _activeWaveCount = 0;
+      _activeWaveHistory.clear();
+      _activeChordMultiplier = 1.0;
+      _activeChainScore = 0;
+    });
 
-    // Firing spark animation: fly from launcher to target tile
-    if (armedPrime != null &&
-        !stepResult.events.any((e) => e is ActionRejectedEvent)) {
+    // ─────────────────────────────────────────────────────────────
+    // STEP 1: Launch Projectile Animation (travels from dock to tile)
+    // ─────────────────────────────────────────────────────────────
+    if (armedPrime != null) {
       _sound.onShotFired(armedPrime);
       _vfxManager.spawnShotProjectile(
         targetX: x,
@@ -173,98 +216,199 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
       );
     }
 
-    final queue = AnimationQueue(
-      reducedMotion: _settings.reducedMotion,
-      onEvent: (event) {
-        if (!mounted) return;
-        setState(() {
-          if (event is ActionRejectedEvent) {
-            _softThunkCellKey = '$x,$y';
-            _statusText =
-                'Soft Thunk: Tile lacks armed factor (0 shots wasted).';
-            _sound.onSoftThunk();
-            _haptics.onSoftThunk();
-          } else if (event is TileDividedEvent) {
-            _sound.onTileDivided(event.removedPrimeIndex);
-            _haptics.onTileDivided();
+    // Wait for projectile to travel to target tile
+    await Future.delayed(const Duration(milliseconds: 240));
+    if (!mounted) return;
+
+    // ─────────────────────────────────────────────────────────────
+    // STEP 2: Initial Target Tile Impact (Wave 0 / Wave 1)
+    // ─────────────────────────────────────────────────────────────
+    final events = stepResult.events;
+
+    final initialEvents = events
+        .where((e) =>
+            (e is TileDividedEvent && e.wave == 0) ||
+            (e is CrystalPoppedEvent && e.wave == 1) ||
+            (e is CrystalBloomedEvent && e.wave == 1))
+        .toList();
+
+    var lastPoppedLocations = <({int x, int y, int primeIndex})>[];
+
+    for (final event in initialEvents) {
+      if (event is TileDividedEvent) {
+        _sound.onTileDivided(event.removedPrimeIndex);
+        _haptics.onTileDivided();
+        final currentTile = _displayBoard.get(event.x, event.y);
+        if (currentTile != null) {
+          final updatedTile = currentTile.removePrime(event.removedPrimeIndex);
+          setState(() {
+            _displayBoard = _displayBoard.set(event.x, event.y, updatedTile);
             _statusText =
                 'Divided factor ${PrimePool.getPrime(event.removedPrimeIndex)}';
+          });
+        }
+      } else if (event is CrystalPoppedEvent) {
+        _sound.onCrystalPopped(event.primeIndex, event.wave);
+        _haptics.onCrystalPopped(event.wave);
+        _vfxManager.spawnExplosion(
+          x: event.x,
+          y: event.y,
+          primeIndex: event.primeIndex,
+        );
+        lastPoppedLocations
+            .add((x: event.x, y: event.y, primeIndex: event.primeIndex));
 
-            // Contagion beam animation: energy spreads from exploded crystal to neighbor
-            if (event.wave > 0 && lastPoppedX != null && lastPoppedY != null) {
-              _vfxManager.spawnContagionBeam(
-                sourceX: lastPoppedX!,
-                sourceY: lastPoppedY!,
-                targetX: event.x,
-                targetY: event.y,
-                primeIndex: event.removedPrimeIndex,
-              );
-            }
-          } else if (event is CrystalPoppedEvent) {
-            _bloomingCellKeys.add('${event.x},${event.y}');
-            _sound.onCrystalPopped(event.primeIndex, event.wave);
-            _haptics.onCrystalPopped(event.wave);
-
-            // Explosion VFX animation: shockwave, starburst, flying diamond shards
-            _vfxManager.spawnExplosion(
-              x: event.x,
-              y: event.y,
-              primeIndex: event.primeIndex,
-            );
-            lastPoppedX = event.x;
-            lastPoppedY = event.y;
-
-            _activeWaveCount = event.wave;
-            final wavePoints = 10 * event.wave;
-            _activeChainScore += wavePoints;
-            _activeWaveHistory.add((
-              wave: event.wave,
-              primeIndex: event.primeIndex,
-              points: wavePoints,
-            ));
-            _statusText = 'Wave ${event.wave}: Crystal popped!';
-          } else if (event is ChordWaveEvent) {
-            _sound.onChordWave(event.distinctPrimeIndices, event.multiplier);
-            _haptics.onChordWave(event.distinctPrimeIndices.length);
-            _activeChordMultiplier = event.multiplier;
-            _statusText = '🎵 Chord Wave! ${event.multiplier}x Multiplier!';
-          } else if (event is OverdriveTriggeredEvent) {
-            _statusText = '⚡ OVERDRIVE! Countdown timer frozen!';
-            _haptics.onChordWave(3);
-          } else if (event is RowSpawnedEvent) {
-            _statusText = '⚠️ Pressure Shift: New row entered the board!';
-            _haptics.onSoftThunk();
-          }
-        });
-      },
-      onComplete: () {
-        if (!mounted) return;
         setState(() {
-          _bloomingCellKeys.clear();
-          _softThunkCellKey = null;
-
-          if (_controller.state.isWon) {
-            _sound.onVictory();
-            _haptics.onVictory();
-            _showVictoryDialog();
-          } else if (_controller.state.isGameOver) {
-            _sound.onGameOver();
-            _showGameOverDialog();
-          } else {
-            _updateStatusForStage();
-          }
+          _displayBoard = _displayBoard.set(event.x, event.y, null);
+          _activeWaveCount = event.wave;
+          final wavePoints = 10 * event.wave;
+          _activeChainScore += wavePoints;
+          _activeWaveHistory.add((
+            wave: event.wave,
+            primeIndex: event.primeIndex,
+            points: wavePoints,
+          ));
+          _statusText = 'Wave ${event.wave}: Crystal detonated!';
         });
-      },
-    );
+      }
+    }
 
-    queue.processEvents(stepResult.events);
+    // ─────────────────────────────────────────────────────────────
+    // STEP 3: Domino Cascades for Subsequent Waves (Wave 2, 3, ...)
+    // ─────────────────────────────────────────────────────────────
+    final remainingWaves = <int>{};
+    for (final e in events) {
+      if (e is TileDividedEvent && e.wave > 0) remainingWaves.add(e.wave);
+      if (e is CrystalPoppedEvent && e.wave > 1) remainingWaves.add(e.wave);
+    }
+    final sortedWaves = remainingWaves.toList()..sort();
+
+    for (final wave in sortedWaves) {
+      // Natural rhythmic pause between waves
+      await Future.delayed(const Duration(milliseconds: 140));
+      if (!mounted) return;
+
+      final waveDivides = events
+          .whereType<TileDividedEvent>()
+          .where((e) => e.wave == wave)
+          .toList();
+      final wavePops = events
+          .whereType<CrystalPoppedEvent>()
+          .where((e) => e.wave == wave)
+          .toList();
+
+      final chordList = events
+          .whereType<ChordWaveEvent>()
+          .where((e) => e.wave == wave)
+          .toList();
+      if (chordList.isNotEmpty) {
+        final chordEvent = chordList.first;
+        _sound.onChordWave(
+            chordEvent.distinctPrimeIndices, chordEvent.multiplier);
+        _haptics.onChordWave(chordEvent.distinctPrimeIndices.length);
+        setState(() {
+          _activeChordMultiplier = chordEvent.multiplier;
+          _statusText = '🎵 Chord Wave! ${chordEvent.multiplier}x Multiplier!';
+        });
+      }
+
+      // Spawn contagion energy beams from previous pop locations
+      for (final divide in waveDivides) {
+        final origin = lastPoppedLocations.isNotEmpty
+            ? lastPoppedLocations.first
+            : (x: x, y: y, primeIndex: divide.removedPrimeIndex);
+        _vfxManager.spawnContagionBeam(
+          sourceX: origin.x,
+          sourceY: origin.y,
+          targetX: divide.x,
+          targetY: divide.y,
+          primeIndex: divide.removedPrimeIndex,
+        );
+      }
+
+      // Wait for contagion beam travel
+      await Future.delayed(const Duration(milliseconds: 120));
+      if (!mounted) return;
+
+      // Apply divisions in this wave
+      for (final divide in waveDivides) {
+        _sound.onTileDivided(divide.removedPrimeIndex);
+        _haptics.onTileDivided();
+        final currentTile = _displayBoard.get(divide.x, divide.y);
+        if (currentTile != null) {
+          final updatedTile = currentTile.removePrime(divide.removedPrimeIndex);
+          setState(() {
+            _displayBoard = _displayBoard.set(divide.x, divide.y, updatedTile);
+          });
+        }
+      }
+
+      // Apply crystal pops in this wave
+      final nextPoppedLocations = <({int x, int y, int primeIndex})>[];
+      for (final pop in wavePops) {
+        _sound.onCrystalPopped(pop.primeIndex, pop.wave);
+        _haptics.onCrystalPopped(pop.wave);
+        _vfxManager.spawnExplosion(
+          x: pop.x,
+          y: pop.y,
+          primeIndex: pop.primeIndex,
+        );
+        nextPoppedLocations
+            .add((x: pop.x, y: pop.y, primeIndex: pop.primeIndex));
+
+        setState(() {
+          _displayBoard = _displayBoard.set(pop.x, pop.y, null);
+          _activeWaveCount = pop.wave;
+          final wavePoints = 10 * pop.wave;
+          _activeChainScore += wavePoints;
+          _activeWaveHistory.add((
+            wave: pop.wave,
+            primeIndex: pop.primeIndex,
+            points: wavePoints,
+          ));
+          _statusText = 'Wave ${pop.wave}: Cascade reaction!';
+        });
+      }
+
+      if (nextPoppedLocations.isNotEmpty) {
+        lastPoppedLocations = nextPoppedLocations;
+      }
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // STEP 4: Final State Sync & Game Over / Victory Check
+    // ─────────────────────────────────────────────────────────────
+    await Future.delayed(const Duration(milliseconds: 80));
+    if (!mounted) return;
+
+    if (events.any((e) => e is OverdriveTriggeredEvent)) {
+      _sound.onChordWave(const [0, 1, 2], 2.0);
+      _haptics.onChordWave(3);
+    }
+
+    setState(() {
+      _displayBoard = _controller.state.board;
+      _bloomingCellKeys.clear();
+      _softThunkCellKey = null;
+      _isAnimating = false;
+
+      if (_controller.state.isWon) {
+        _sound.onVictory();
+        _haptics.onVictory();
+        _showVictoryDialog();
+      } else if (_controller.state.isGameOver) {
+        _sound.onGameOver();
+        _showGameOverDialog();
+      } else {
+        _updateStatusForStage();
+      }
+    });
   }
 
   void _triggerHint() {
-    if (_hintCount <= 0) return;
+    if (_hintCount <= 0 || _isAnimating) return;
     setState(() {
       _hintCount--;
-      // Find a tile containing the armed shot
       final armedPrime = _controller.state.shotQueue.isNotEmpty
           ? _controller.state.currentShot
           : null;
@@ -283,6 +427,27 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
     });
   }
 
+  void _openPauseDialog() {
+    showDialog(
+      context: context,
+      barrierDismissible: true,
+      builder: (_) => PauseDialog(
+        mode: _controller.mode,
+        stage: _controller.currentStage,
+        score: _controller.state.score,
+        settings: _settings,
+        onResume: () {},
+        onRestart: () {
+          _controller.restart();
+          _displayBoard = _controller.state.board;
+          _updateStatusForStage();
+          setState(() {});
+        },
+        onSelectMode: _openModeSelector,
+      ),
+    );
+  }
+
   void _showVictoryDialog() {
     showDialog(
       context: context,
@@ -295,12 +460,14 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
         onReplay: () {
           Navigator.of(context).pop();
           _controller.restart();
+          _displayBoard = _controller.state.board;
           _updateStatusForStage();
           setState(() {});
         },
         onNextStage: () {
           Navigator.of(context).pop();
           _controller.nextStage();
+          _displayBoard = _controller.state.board;
           _updateStatusForStage();
           setState(() {});
         },
@@ -317,6 +484,7 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
         onRetry: () {
           Navigator.of(context).pop();
           _controller.restart();
+          _displayBoard = _controller.state.board;
           _updateStatusForStage();
           setState(() {});
         },
@@ -351,11 +519,13 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
         currentStage: _controller.currentStage,
         onSelectMode: (mode) {
           _controller.switchMode(mode);
+          _displayBoard = _controller.state.board;
           _updateStatusForStage();
           setState(() {});
         },
         onSelectStage: (stage) {
           _controller.loadStage(stage);
+          _displayBoard = _controller.state.board;
           _updateStatusForStage();
           setState(() {});
         },
@@ -388,6 +558,8 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
                 child: Image.asset(
                   'assets/images/fantasy_bg.jpg',
                   fit: BoxFit.cover,
+                  alignment: const Alignment(
+                      0.0, -0.2), // Frame scenic sky & floating islands
                   errorBuilder: (context, error, stackTrace) => CustomPaint(
                     painter: FantasyLandscapePainter(
                       animationPhase: _landscapeController.value,
@@ -395,20 +567,19 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
                   ),
                 ),
               ),
-              // Soft dark center vignette ensuring crisp contrast for the board
+              // Soft, luminous subtle dark vignette (lightened so artwork is vivid and visible)
               Positioned.fill(
                 child: Container(
                   decoration: const BoxDecoration(
                     gradient: RadialGradient(
                       center: Alignment.center,
-                      radius: 0.9,
+                      radius: 1.1,
                       colors: [
-                        Color(0xD90A1028),
-                        Color(0x990C1433),
-                        Color(0x33000000),
-                        Colors.transparent,
+                        Color(0x33080E24), // only 20% opacity at center!
+                        Color(0x55080E24), // 33% at edges
+                        Color(0x88040714), // deeper border frame
                       ],
-                      stops: [0.0, 0.55, 0.85, 1.0],
+                      stops: [0.0, 0.7, 1.0],
                     ),
                   ),
                 ),
@@ -432,16 +603,20 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
                       canUndo: _controller.canUndo,
                       onModeChanged: (newMode) {
                         _controller.switchMode(newMode);
+                        _displayBoard = _controller.state.board;
                         _updateStatusForStage();
                       },
                       onOpenModeSelector: _openModeSelector,
                       onUndo: () {
                         _controller.undo();
+                        _displayBoard = _controller.state.board;
                         _updateStatusForStage();
                       },
+                      onPause: _openPauseDialog,
                       onSettings: _openSettings,
                       onRestart: () {
                         _controller.restart();
+                        _displayBoard = _controller.state.board;
                         _updateStatusForStage();
                       },
                     ),
@@ -453,9 +628,9 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
                       padding: const EdgeInsets.symmetric(
                           horizontal: 16, vertical: 4),
                       decoration: BoxDecoration(
-                        color: const Color(0x66080E24),
+                        color: const Color(0xB3080E24),
                         borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: const Color(0x338CB4FF)),
+                        border: Border.all(color: const Color(0x668CB4FF)),
                       ),
                       child: Text(
                         _statusText,
@@ -479,7 +654,7 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
                           final isWide = constraints.maxWidth >= 720;
 
                           if (isWide) {
-                            // 3-COLUMN DESKTOP / TABLET / LANDSCAPE LAYOUT (Matching Mockup)
+                            // 3-COLUMN DESKTOP / TABLET / LANDSCAPE LAYOUT
                             return Padding(
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 24, vertical: 8),
@@ -497,7 +672,7 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
                                   Expanded(
                                     child: Center(
                                       child: GameBoardView(
-                                        board: _controller.state.board,
+                                        board: _displayBoard,
                                         activePrimeIndex: armedPrimeIdx,
                                         pulsePhase: _pulseController.value,
                                         bloomingCellKeys: _bloomingCellKeys,
@@ -539,7 +714,7 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
                                 // Board in center
                                 Expanded(
                                   child: GameBoardView(
-                                    board: _controller.state.board,
+                                    board: _displayBoard,
                                     activePrimeIndex: armedPrimeIdx,
                                     pulsePhase: _pulseController.value,
                                     bloomingCellKeys: _bloomingCellKeys,
@@ -557,25 +732,28 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
                       ),
                     ),
 
-                    // BOTTOM ACTION BAR (Score, Circular Badged Buttons, Continue CTA)
+                    // BOTTOM ACTION BAR (Score, Prominent Badged Buttons, Continue CTA)
                     BottomActionBar(
                       score: _controller.state.score,
                       undoCount: _controller.mode == GameMode.daily
                           ? (3 - _controller.state.undoCount).clamp(0, 3)
                           : 1,
-                      canUndo: _controller.canUndo,
+                      canUndo: _controller.canUndo && !_isAnimating,
                       hintCount: _hintCount,
                       onUndo: () {
-                        _controller.undo();
-                        _updateStatusForStage();
+                        if (!_isAnimating) {
+                          _controller.undo();
+                          _displayBoard = _controller.state.board;
+                          _updateStatusForStage();
+                        }
                       },
                       onHint: _triggerHint,
                       onSettings: _openSettings,
                       onContinue: () {
                         if (_controller.state.isWon) {
                           _controller.nextStage();
+                          _displayBoard = _controller.state.board;
                         } else {
-                          // Trigger strategic auto-aim or continue
                           _triggerHint();
                         }
                       },

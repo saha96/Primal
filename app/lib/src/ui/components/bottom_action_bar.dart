@@ -3,7 +3,7 @@ import '../../theme/primal_colors.dart';
 
 /// Overhauled Bottom Action Bar adhering to the 3D Fantasy Casual Game aesthetic:
 /// - Left: "Your Score" capsule with 3D gold star ⭐ & formatted tabular score
-/// - Center: Circular frosted glass action buttons with circular count badges (Undo, Hint, Settings)
+/// - Center: Prominent circular frosted glass action buttons with high-contrast count badges (Undo, Hint, Settings)
 /// - Right: Juicy magenta-to-violet "Continue ▶" CTA button
 class BottomActionBar extends StatelessWidget {
   final int score;
@@ -45,34 +45,36 @@ class BottomActionBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final isCompact = constraints.maxWidth < 580;
+          return SizedBox(
+            width: constraints.maxWidth,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.center,
+              child: SizedBox(
+                width: 540,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    // ─────────────────────────────────────────────────────────
+                    // LEFT: "Your Score" Capsule
+                    // ─────────────────────────────────────────────────────────
+                    _buildScoreCapsule(),
 
-          return FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.center,
-            child: SizedBox(
-              width: constraints.maxWidth < 500 ? 500 : constraints.maxWidth,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  // ─────────────────────────────────────────────────────────────
-                  // LEFT: "Your Score" Capsule
-                  // ─────────────────────────────────────────────────────────────
-                  _buildScoreCapsule(isCompact),
+                    // ─────────────────────────────────────────────────────────
+                    // CENTER: Prominent Circular Action Buttons (Undo, Hint, Settings)
+                    // ─────────────────────────────────────────────────────────
+                    _buildActionButtons(),
 
-                  // ─────────────────────────────────────────────────────────────
-                  // CENTER: Circular Badged Action Buttons (Undo, Hint, Settings)
-                  // ─────────────────────────────────────────────────────────────
-                  _buildActionButtons(isCompact),
-
-                  // ─────────────────────────────────────────────────────────────
-                  // RIGHT: Juicy "Continue ▶" CTA Button
-                  // ─────────────────────────────────────────────────────────────
-                  _buildContinueButton(isCompact),
-                ],
+                    // ─────────────────────────────────────────────────────────
+                    // RIGHT: Juicy "Continue ▶" CTA Button
+                    // ─────────────────────────────────────────────────────────
+                    _buildContinueButton(),
+                  ],
+                ),
               ),
             ),
           );
@@ -81,16 +83,13 @@ class BottomActionBar extends StatelessWidget {
     );
   }
 
-  Widget _buildScoreCapsule(bool isCompact) {
+  Widget _buildScoreCapsule() {
     return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: isCompact ? 10 : 14,
-        vertical: isCompact ? 6 : 8,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: PrimalColors.glassPanel,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: PrimalColors.glassBorder, width: 1.5),
+        color: const Color(0xE60E1538), // High-contrast deep navy glass
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: const Color(0x66B388FF), width: 1.5),
         boxShadow: const [
           BoxShadow(
             color: Color(0x44000000),
@@ -104,7 +103,7 @@ class BottomActionBar extends StatelessWidget {
         children: [
           // 3D Star Icon
           Container(
-            padding: const EdgeInsets.all(3),
+            padding: const EdgeInsets.all(2),
             decoration: const BoxDecoration(
               shape: BoxShape.circle,
               boxShadow: [
@@ -114,10 +113,10 @@ class BottomActionBar extends StatelessWidget {
                 ),
               ],
             ),
-            child: Icon(
+            child: const Icon(
               Icons.star_rounded,
-              size: isCompact ? 22 : 26,
-              color: const Color(0xFFFFCA28),
+              size: 22,
+              color: Color(0xFFFFCA28),
             ),
           ),
           const SizedBox(width: 6),
@@ -128,18 +127,18 @@ class BottomActionBar extends StatelessWidget {
               const Text(
                 'Your Score',
                 style: TextStyle(
-                  fontSize: 10,
+                  fontSize: 9,
                   fontWeight: FontWeight.w600,
                   color: PrimalColors.textSecondary,
                 ),
               ),
               Text(
                 _formatScore(score),
-                style: TextStyle(
-                  fontSize: isCompact ? 16 : 18,
+                style: const TextStyle(
+                  fontSize: 16,
                   fontWeight: FontWeight.w900,
                   color: Colors.white,
-                  fontFeatures: const [FontFeature.tabularFigures()],
+                  fontFeatures: [FontFeature.tabularFigures()],
                 ),
               ),
             ],
@@ -149,9 +148,9 @@ class BottomActionBar extends StatelessWidget {
     );
   }
 
-  Widget _buildActionButtons(bool isCompact) {
-    final btnSize = isCompact ? 40.0 : 46.0;
-    final spacing = isCompact ? 6.0 : 10.0;
+  Widget _buildActionButtons() {
+    const btnSize = 48.0;
+    const spacing = 10.0;
 
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -165,7 +164,7 @@ class BottomActionBar extends StatelessWidget {
           enabled: canUndo,
           size: btnSize,
         ),
-        SizedBox(width: spacing),
+        const SizedBox(width: spacing),
         // Hint Button
         _circularActionButton(
           icon: Icons.lightbulb_rounded,
@@ -175,7 +174,7 @@ class BottomActionBar extends StatelessWidget {
           enabled: true,
           size: btnSize,
         ),
-        SizedBox(width: spacing),
+        const SizedBox(width: spacing),
         // Settings Button
         _circularActionButton(
           icon: Icons.settings_rounded,
@@ -214,18 +213,18 @@ class BottomActionBar extends StatelessWidget {
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: enabled
-                        ? PrimalColors.glassPanel
-                        : PrimalColors.glassPanel.withAlpha(50),
+                        ? const Color(0xE60E1538)
+                        : const Color(0x660E1538),
                     border: Border.all(
                       color: enabled
-                          ? PrimalColors.glassBorder
-                          : PrimalColors.glassBorder.withAlpha(50),
-                      width: 1.5,
+                          ? const Color(0x80B388FF)
+                          : const Color(0x33B388FF),
+                      width: 1.8,
                     ),
                     boxShadow: [
                       if (enabled)
                         const BoxShadow(
-                          color: Color(0x33000000),
+                          color: Color(0x44000000),
                           blurRadius: 8,
                           offset: Offset(0, 3),
                         ),
@@ -234,7 +233,7 @@ class BottomActionBar extends StatelessWidget {
                   child: Center(
                     child: Icon(
                       icon,
-                      size: size * 0.48,
+                      size: size * 0.52,
                       color: enabled ? Colors.white : PrimalColors.textMuted,
                     ),
                   ),
@@ -247,15 +246,15 @@ class BottomActionBar extends StatelessWidget {
                 top: -3,
                 right: -3,
                 child: Container(
-                  width: 18,
-                  height: 18,
+                  width: 20,
+                  height: 20,
                   decoration: const BoxDecoration(
                     shape: BoxShape.circle,
-                    color: PrimalColors.badgeYellow,
+                    color: Color(0xFFFFD54F),
                     boxShadow: [
                       BoxShadow(
-                        color: Color(0x66FFB300),
-                        blurRadius: 4,
+                        color: Color(0x80FFB300),
+                        blurRadius: 6,
                       ),
                     ],
                   ),
@@ -263,9 +262,9 @@ class BottomActionBar extends StatelessWidget {
                     child: Text(
                       badgeText,
                       style: const TextStyle(
-                        fontSize: 10,
+                        fontSize: 11,
                         fontWeight: FontWeight.w900,
-                        color: PrimalColors.badgeText,
+                        color: Color(0xFF261E00),
                       ),
                     ),
                   ),
@@ -278,28 +277,24 @@ class BottomActionBar extends StatelessWidget {
           label,
           style: TextStyle(
             fontSize: 10,
-            fontWeight: FontWeight.w600,
-            color:
-                enabled ? PrimalColors.textSecondary : PrimalColors.textMuted,
+            fontWeight: FontWeight.w700,
+            color: enabled ? const Color(0xFFE0E0FF) : PrimalColors.textMuted,
           ),
         ),
       ],
     );
   }
 
-  Widget _buildContinueButton(bool isCompact) {
+  Widget _buildContinueButton() {
     return Material(
       color: Colors.transparent,
       child: InkWell(
         onTap: onContinue,
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: BorderRadius.circular(26),
         child: Container(
-          padding: EdgeInsets.symmetric(
-            horizontal: isCompact ? 14 : 20,
-            vertical: isCompact ? 10 : 12,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(28),
+            borderRadius: BorderRadius.circular(26),
             gradient: const LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
@@ -315,27 +310,27 @@ class BottomActionBar extends StatelessWidget {
             boxShadow: const [
               BoxShadow(
                 color: Color(0x80E01A8A),
-                blurRadius: 16,
+                blurRadius: 14,
                 offset: Offset(0, 4),
               ),
             ],
           ),
-          child: Row(
+          child: const Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
                 'Continue',
                 style: TextStyle(
-                  fontSize: isCompact ? 14 : 16,
+                  fontSize: 14,
                   fontWeight: FontWeight.w900,
                   color: Colors.white,
                   letterSpacing: 0.3,
                 ),
               ),
-              const SizedBox(width: 4),
+              SizedBox(width: 4),
               Icon(
                 Icons.play_arrow_rounded,
-                size: isCompact ? 18 : 22,
+                size: 20,
                 color: Colors.white,
               ),
             ],
