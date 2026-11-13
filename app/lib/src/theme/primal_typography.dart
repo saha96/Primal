@@ -61,4 +61,54 @@ abstract final class PrimalTypography {
       ),
     ],
   );
+
+  /// Celebratory pop-art header for chain reaction cascade card
+  static const TextStyle cascadeBanner = TextStyle(
+    fontSize: 22,
+    fontWeight: FontWeight.w900,
+    color: Color(0xFFFFE600), // Sunshine Yellow
+    letterSpacing: -0.5,
+    shadows: [
+      Shadow(
+        blurRadius: 0,
+        color: Color(0xFF4A0E4E), // Deep Violet outline drop
+        offset: Offset(2, 2.5),
+      ),
+      Shadow(
+        blurRadius: 8,
+        color: Color(0xAA9C27B0), // Purple aura
+        offset: Offset(0, 0),
+      ),
+    ],
+  );
+
+  /// Logo typography with bubbly 3D presence
+  static const TextStyle logoTitle = TextStyle(
+    fontSize: 26,
+    fontWeight: FontWeight.w900,
+    color: Colors.white,
+    letterSpacing: 0.5,
+    shadows: [
+      Shadow(
+        blurRadius: 6,
+        color: Color(0xFF4A148C),
+        offset: Offset(0, 3),
+      ),
+    ],
+  );
+
+  /// Juicy CTA button label
+  static const TextStyle ctaButton = TextStyle(
+    fontSize: 18,
+    fontWeight: FontWeight.w800,
+    color: Colors.white,
+    letterSpacing: 0.2,
+    shadows: [
+      Shadow(
+        blurRadius: 4,
+        color: Color(0x66000000),
+        offset: Offset(0, 1.5),
+      ),
+    ],
+  );
 }

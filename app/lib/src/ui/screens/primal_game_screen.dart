@@ -6,15 +6,20 @@ import '../../state/game_controller.dart';
 import '../../state/settings_controller.dart';
 import '../../theme/primal_colors.dart';
 import '../animation/animation_queue.dart';
+import '../components/bottom_action_bar.dart';
+import '../components/cascade_score_card.dart';
 import '../components/game_board_view.dart';
 import '../components/game_over_dialog.dart';
+import '../components/next_shots_panel.dart';
 import '../components/settings_sheet.dart';
 import '../components/share_dialog.dart';
-import '../components/shot_launcher_bar.dart';
 import '../components/top_chrome_bar.dart';
 import '../components/victory_dialog.dart';
+import '../rendering/fantasy_landscape_painter.dart';
 
-/// Primary Game Screen hosting sensory presentation, board, and launcher.
+/// Primary Game Screen: Hosts the 3D fantasy casual puzzle world,
+/// adaptive 3-column desktop/landscape layout and mobile portrait layout,
+/// sensory audio/haptic feedback, and live cascade score celebration.
 class PrimalGameScreen extends StatefulWidget {
   final GameController? controller;
   final SettingsController? settings;
@@ -34,16 +39,24 @@ class PrimalGameScreen extends StatefulWidget {
 }
 
 class _PrimalGameScreenState extends State<PrimalGameScreen>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final GameController _controller;
   late final SettingsController _settings;
   late final SoundService _sound;
   late final HapticService _haptics;
   late final AnimationController _pulseController;
+  late final AnimationController _landscapeController;
 
   final Set<String> _bloomingCellKeys = {};
   String? _softThunkCellKey;
   String _statusText = '';
+
+  // Cascade Live Breakdown state
+  int _activeWaveCount = 0;
+  final List<({int wave, int primeIndex, int points})> _activeWaveHistory = [];
+  double _activeChordMultiplier = 1.0;
+  int _activeChainScore = 0;
+  int _hintCount = 3;
 
   @override
   void initState() {
@@ -58,12 +71,18 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
       duration: const Duration(milliseconds: 1400),
     )..repeat();
 
+    _landscapeController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 8),
+    )..repeat();
+
     _updateStatusForStage();
   }
 
   @override
   void dispose() {
     _pulseController.dispose();
+    _landscapeController.dispose();
     super.dispose();
   }
 
@@ -116,6 +135,12 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
 
     final stepResult = _controller.fire(x, y);
 
+    // Reset current cascade breakdown for the new shot
+    _activeWaveCount = 0;
+    _activeWaveHistory.clear();
+    _activeChordMultiplier = 1.0;
+    _activeChainScore = 0;
+
     final queue = AnimationQueue(
       reducedMotion: _settings.reducedMotion,
       onEvent: (event) {
@@ -136,10 +161,19 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
             _bloomingCellKeys.add('${event.x},${event.y}');
             _sound.onCrystalPopped(event.primeIndex, event.wave);
             _haptics.onCrystalPopped(event.wave);
+            _activeWaveCount = event.wave;
+            final wavePoints = 10 * event.wave;
+            _activeChainScore += wavePoints;
+            _activeWaveHistory.add((
+              wave: event.wave,
+              primeIndex: event.primeIndex,
+              points: wavePoints,
+            ));
             _statusText = 'Wave ${event.wave}: Crystal popped!';
           } else if (event is ChordWaveEvent) {
             _sound.onChordWave(event.distinctPrimeIndices, event.multiplier);
             _haptics.onChordWave(event.distinctPrimeIndices.length);
+            _activeChordMultiplier = event.multiplier;
             _statusText = '🎵 Chord Wave! ${event.multiplier}x Multiplier!';
           } else if (event is OverdriveTriggeredEvent) {
             _statusText = '⚡ OVERDRIVE! Countdown timer frozen!';
@@ -174,6 +208,29 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
       _sound.onShotFired(armedPrime);
     }
     queue.processEvents(stepResult.events);
+  }
+
+  void _triggerHint() {
+    if (_hintCount <= 0) return;
+    setState(() {
+      _hintCount--;
+      // Find a tile containing the armed shot
+      final armedPrime = _controller.state.shotQueue.isNotEmpty
+          ? _controller.state.currentShot
+          : null;
+      if (armedPrime != null) {
+        for (int y = 0; y < _controller.state.board.height; y++) {
+          for (int x = 0; x < _controller.state.board.width; x++) {
+            final tile = _controller.state.board.get(x, y);
+            if (tile != null && tile.primeIndices.contains(armedPrime)) {
+              _bloomingCellKeys.add('$x,$y');
+              _statusText = '💡 Hint: Matching target highlighted!';
+              return;
+            }
+          }
+        }
+      }
+    });
   }
 
   void _showVictoryDialog() {
@@ -239,7 +296,12 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
-      animation: Listenable.merge([_controller, _settings, _pulseController]),
+      animation: Listenable.merge([
+        _controller,
+        _settings,
+        _pulseController,
+        _landscapeController,
+      ]),
       builder: (context, _) {
         final armedPrimeIdx = _controller.state.shotQueue.isNotEmpty
             ? _controller.state.currentShot
@@ -247,76 +309,181 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
 
         return Scaffold(
           backgroundColor: PrimalColors.backgroundBase,
-          body: SafeArea(
-            child: Column(
-              children: [
-                // Fixed-Height Top Chrome
-                TopChromeBar(
-                  mode: _controller.mode,
-                  stage: _controller.currentStage,
-                  score: _controller.state.score,
-                  shotsRemaining: _controller.state.shotsRemaining,
-                  shotsUntilRow: _controller.state.shotsUntilRow,
-                  maxChain: _controller.state.maxChain,
-                  overdriveActive: _controller.overdriveActive,
-                  canUndo: _controller.canUndo,
-                  onModeChanged: (newMode) {
-                    _controller.switchMode(newMode);
-                    _updateStatusForStage();
-                  },
-                  onUndo: () {
-                    _controller.undo();
-                    _updateStatusForStage();
-                  },
-                  onSettings: _openSettings,
-                  onRestart: () {
-                    _controller.restart();
-                    _updateStatusForStage();
-                  },
+          body: Stack(
+            children: [
+              // ─────────────────────────────────────────────────────────
+              // 1. FANTASY LANDSCAPE VECTOR BACKGROUND
+              // ─────────────────────────────────────────────────────────
+              Positioned.fill(
+                child: CustomPaint(
+                  painter: FantasyLandscapePainter(
+                    animationPhase: _landscapeController.value,
+                  ),
                 ),
+              ),
 
-                // Live Event / Pacing Banner
-                Container(
-                  width: double.infinity,
-                  height: 36,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  alignment: Alignment.center,
-                  color: PrimalColors.surfaceElevated.withAlpha(120),
-                  child: Text(
-                    _statusText,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: _controller.overdriveActive
-                          ? PrimalColors.error
-                          : PrimalColors.accent,
+              // ─────────────────────────────────────────────────────────
+              // 2. MAIN GAME INTERACTION LAYER
+              // ─────────────────────────────────────────────────────────
+              SafeArea(
+                child: Column(
+                  children: [
+                    // TOP CHROME BAR (Logo, Level Pill with Stars, Moves & Pause)
+                    TopChromeBar(
+                      mode: _controller.mode,
+                      stage: _controller.currentStage,
+                      score: _controller.state.score,
+                      shotsRemaining: _controller.state.shotsRemaining,
+                      shotsUntilRow: _controller.state.shotsUntilRow,
+                      maxChain: _controller.state.maxChain,
+                      overdriveActive: _controller.overdriveActive,
+                      canUndo: _controller.canUndo,
+                      onModeChanged: (newMode) {
+                        _controller.switchMode(newMode);
+                        _updateStatusForStage();
+                      },
+                      onUndo: () {
+                        _controller.undo();
+                        _updateStatusForStage();
+                      },
+                      onSettings: _openSettings,
+                      onRestart: () {
+                        _controller.restart();
+                        _updateStatusForStage();
+                      },
                     ),
-                  ),
-                ),
 
-                // Interactive Board Area
-                Expanded(
-                  child: GameBoardView(
-                    board: _controller.state.board,
-                    activePrimeIndex: armedPrimeIdx,
-                    pulsePhase: _pulseController.value,
-                    bloomingCellKeys: _bloomingCellKeys,
-                    softThunkCellKey: _softThunkCellKey,
-                    mathMode: _settings.mathMode,
-                    colorblindMode: _settings.colorblindMode,
-                    onCellTap: _handleCellTap,
-                  ),
-                ),
+                    // STATUS MESSAGE PILL
+                    Container(
+                      margin: const EdgeInsets.symmetric(horizontal: 24, vertical: 2),
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: const Color(0x66080E24),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: const Color(0x338CB4FF)),
+                      ),
+                      child: Text(
+                        _statusText,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: _controller.overdriveActive
+                              ? PrimalColors.error
+                              : PrimalColors.accent,
+                        ),
+                      ),
+                    ),
 
-                // Bottom Shot Launcher Bar
-                ShotLauncherBar(
-                  shotQueue: _controller.state.shotQueue,
-                  colorblindMode: _settings.colorblindMode,
+                    // ADAPTIVE BOARD & SIDE PANELS
+                    Expanded(
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          final isWide = constraints.maxWidth >= 720;
+
+                          if (isWide) {
+                            // 3-COLUMN DESKTOP / TABLET / LANDSCAPE LAYOUT (Matching Mockup)
+                            return Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.center,
+                                children: [
+                                  // LEFT: Next Shots Vertical Dock
+                                  NextShotsPanel(
+                                    shotQueue: _controller.state.shotQueue,
+                                    colorblindMode: _settings.colorblindMode,
+                                    isVertical: true,
+                                  ),
+
+                                  // CENTER: Game Board Grid
+                                  Expanded(
+                                    child: Center(
+                                      child: GameBoardView(
+                                        board: _controller.state.board,
+                                        activePrimeIndex: armedPrimeIdx,
+                                        pulsePhase: _pulseController.value,
+                                        bloomingCellKeys: _bloomingCellKeys,
+                                        softThunkCellKey: _softThunkCellKey,
+                                        mathMode: _settings.mathMode,
+                                        colorblindMode: _settings.colorblindMode,
+                                        onCellTap: _handleCellTap,
+                                      ),
+                                    ),
+                                  ),
+
+                                  // RIGHT: Cascade Score Card
+                                  CascadeScoreCard(
+                                    waveCount: _activeWaveCount,
+                                    waveHistory: _activeWaveHistory,
+                                    chordMultiplier: _activeChordMultiplier,
+                                    totalChainScore: _activeChainScore,
+                                    currentScore: _controller.state.score,
+                                  ),
+                                ],
+                              ),
+                            );
+                          } else {
+                            // MOBILE PORTRAIT LAYOUT
+                            return Column(
+                              children: [
+                                // Compact horizontal queue at top
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                                  child: NextShotsPanel(
+                                    shotQueue: _controller.state.shotQueue,
+                                    colorblindMode: _settings.colorblindMode,
+                                    isVertical: false,
+                                  ),
+                                ),
+                                // Board in center
+                                Expanded(
+                                  child: GameBoardView(
+                                    board: _controller.state.board,
+                                    activePrimeIndex: armedPrimeIdx,
+                                    pulsePhase: _pulseController.value,
+                                    bloomingCellKeys: _bloomingCellKeys,
+                                    softThunkCellKey: _softThunkCellKey,
+                                    mathMode: _settings.mathMode,
+                                    colorblindMode: _settings.colorblindMode,
+                                    onCellTap: _handleCellTap,
+                                  ),
+                                ),
+                              ],
+                            );
+                          }
+                        },
+                      ),
+                    ),
+
+                    // BOTTOM ACTION BAR (Score, Circular Badged Buttons, Continue CTA)
+                    BottomActionBar(
+                      score: _controller.state.score,
+                      undoCount: _controller.mode == GameMode.daily
+                          ? (3 - _controller.state.undoCount).clamp(0, 3)
+                          : 1,
+                      canUndo: _controller.canUndo,
+                      hintCount: _hintCount,
+                      onUndo: () {
+                        _controller.undo();
+                        _updateStatusForStage();
+                      },
+                      onHint: _triggerHint,
+                      onSettings: _openSettings,
+                      onContinue: () {
+                        if (_controller.state.isWon) {
+                          _controller.nextStage();
+                        } else {
+                          // Trigger strategic auto-aim or continue
+                          _triggerHint();
+                        }
+                      },
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         );
       },

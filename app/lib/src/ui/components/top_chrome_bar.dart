@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:primal_core/primal_core.dart';
 import '../../theme/primal_colors.dart';
-import '../../theme/primal_typography.dart';
 
-/// Persistent Top Chrome Bar maintaining fixed height (64dp) to prevent layout shifts.
-/// Following design-system rule: "Chrome stays still — status text never resizes layout".
+/// Overhauled Top Chrome Bar adhering to the 3D Fantasy Casual Game aesthetic:
+/// - Left: 3D Bubbly "Primal" Logo with orbiting sparkles & gems
+/// - Center: "Level X" Capsule with 3-Star Rating and gold progress bar
+/// - Right: Moves Capsule with ⚡ Lightning Bolt + Circular Glass Pause Button
 class TopChromeBar extends StatelessWidget {
   final GameMode mode;
   final int stage;
@@ -35,209 +36,274 @@ class TopChromeBar extends StatelessWidget {
     required this.onRestart,
   });
 
-  String _modeLabel() {
+  String _levelTitle() {
     switch (mode) {
       case GameMode.levels:
-        return 'STAGE $stage';
+        return 'Level $stage';
       case GameMode.daily:
-        return 'DAILY UTC';
+        return 'Daily UTC';
       case GameMode.endless:
-        return 'ENDLESS';
-    }
-  }
-
-  Color _modePillColor() {
-    switch (mode) {
-      case GameMode.levels:
-        return PrimalColors.accent;
-      case GameMode.daily:
-        return const Color(0xFFFFB300); // Gold
-      case GameMode.endless:
-        return overdriveActive
-            ? const Color(0xFFFF1744)
-            : const Color(0xFF00E676);
+        return overdriveActive ? '⚡ Overdrive' : 'Endless';
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 64,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      decoration: const BoxDecoration(
-        color: PrimalColors.surfaceElevated,
-        border: Border(
-          bottom: BorderSide(color: PrimalColors.surfaceCardBorder),
-        ),
-      ),
+      height: 72,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          // Mode indicator popup button
-          PopupMenuButton<GameMode>(
-            initialValue: mode,
-            onSelected: onModeChanged,
-            color: PrimalColors.surfaceElevated,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-              side: const BorderSide(color: PrimalColors.surfaceCardBorder),
+          // ─────────────────────────────────────────────────────────────
+          // LEFT: 3D Bubbly Primal Logo
+          // ─────────────────────────────────────────────────────────────
+          _buildLogo(),
+
+          // ─────────────────────────────────────────────────────────────
+          // CENTER: Level Pill with 3-Star Rating & Progress Bar
+          // ─────────────────────────────────────────────────────────────
+          _buildLevelPill(context),
+
+          // ─────────────────────────────────────────────────────────────
+          // RIGHT: Moves Pill & Circular Glass Pause Button
+          // ─────────────────────────────────────────────────────────────
+          _buildMovesAndPause(context),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLogo() {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Stack(
+          clipBehavior: Clip.none,
+          children: [
+            // Rainbow comet glow trail behind logo
+            Positioned(
+              top: -4,
+              left: -6,
+              right: -6,
+              bottom: -4,
+              child: Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(20),
+                  gradient: const RadialGradient(
+                    colors: [
+                      Color(0x669C27B0),
+                      Color(0x3300BCD4),
+                      Colors.transparent,
+                    ],
+                  ),
+                ),
+              ),
             ),
-            itemBuilder: (context) => [
-              const PopupMenuItem(
-                value: GameMode.levels,
-                child: Row(
-                  children: [
-                    Icon(Icons.stairs_rounded,
-                        size: 18, color: PrimalColors.accent),
-                    SizedBox(width: 8),
-                    Text('Level Progression',
-                        style: TextStyle(color: PrimalColors.textPrimary)),
-                  ],
+            // 3D Bubbly Text
+            ShaderMask(
+              shaderCallback: (bounds) => const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Colors.white,
+                  Color(0xFFE1BEE7),
+                  Color(0xFFBA68C8),
+                ],
+              ).createShader(bounds),
+              child: const Text(
+                'Primal',
+                style: TextStyle(
+                  fontSize: 26,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: -0.5,
+                  color: Colors.white,
                 ),
               ),
-              const PopupMenuItem(
-                value: GameMode.daily,
-                child: Row(
-                  children: [
-                    Icon(Icons.today_rounded,
-                        size: 18, color: Color(0xFFFFB300)),
-                    SizedBox(width: 8),
-                    Text('Daily Challenge',
-                        style: TextStyle(color: PrimalColors.textPrimary)),
-                  ],
+            ),
+            // Floating sparkle star
+            const Positioned(
+              top: -6,
+              right: -8,
+              child: Icon(
+                Icons.auto_awesome,
+                size: 16,
+                color: Color(0xFFFFD54F),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildLevelPill(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      decoration: BoxDecoration(
+        color: PrimalColors.glassPanel,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: PrimalColors.glassBorder, width: 1.5),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x55000000),
+            blurRadius: 12,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                _levelTitle(),
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                  color: Colors.white,
+                  letterSpacing: 0.2,
                 ),
               ),
-              const PopupMenuItem(
-                value: GameMode.endless,
-                child: Row(
-                  children: [
-                    Icon(Icons.all_inclusive_rounded,
-                        size: 18, color: Color(0xFF00E676)),
-                    SizedBox(width: 8),
-                    Text('Endless Survival',
-                        style: TextStyle(color: PrimalColors.textPrimary)),
-                  ],
-                ),
-              ),
-            ],
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                color: PrimalColors.surfaceHighlight,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: _modePillColor().withAlpha(120)),
-              ),
-              child: Row(
+              const SizedBox(width: 8),
+              // 3 Stars (2 filled, 1 empty or dynamic based on stage score)
+              Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    _modeLabel(),
-                    style: PrimalTypography.caption.copyWith(
-                      color: _modePillColor(),
-                      fontWeight: FontWeight.w800,
-                    ),
+                  const Icon(Icons.star_rounded, size: 18, color: PrimalColors.starFilled),
+                  const SizedBox(width: 1),
+                  const Icon(Icons.star_rounded, size: 18, color: PrimalColors.starFilled),
+                  const SizedBox(width: 1),
+                  Icon(
+                    Icons.star_rounded,
+                    size: 18,
+                    color: score >= 500 ? PrimalColors.starFilled : PrimalColors.starEmpty,
                   ),
-                  const SizedBox(width: 4),
-                  Icon(Icons.arrow_drop_down,
-                      size: 16, color: _modePillColor()),
                 ],
               ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          // Juicy golden segmented progress bar
+          Container(
+            width: 90,
+            height: 5,
+            decoration: BoxDecoration(
+              color: const Color(0xFF1E293B),
+              borderRadius: BorderRadius.circular(4),
             ),
-          ),
-          const SizedBox(width: 12),
-
-          // Stat items
-          _StatMetric(
-            label: 'SCORE',
-            value: '$score',
-            valueColor: PrimalColors.textPrimary,
-          ),
-          const SizedBox(width: 14),
-
-          if (mode == GameMode.endless)
-            _StatMetric(
-              label: overdriveActive ? 'OVERDRIVE' : 'PRESSURE',
-              value: overdriveActive ? 'FROZEN' : '$shotsUntilRow',
-              valueColor: overdriveActive
-                  ? PrimalColors.error
-                  : (shotsUntilRow <= 2
-                      ? PrimalColors.warning
-                      : PrimalColors.textPrimary),
-            )
-          else
-            _StatMetric(
-              label: 'SHOTS',
-              value: '$shotsRemaining',
-              valueColor: shotsRemaining <= 3
-                  ? PrimalColors.warning
-                  : PrimalColors.textPrimary,
+            child: FractionallySizedBox(
+              alignment: Alignment.centerLeft,
+              widthFactor: (score / 600.0).clamp(0.2, 1.0),
+              child: Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(4),
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFFFFB300), Color(0xFFFFD54F)],
+                  ),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x80FFB300),
+                      blurRadius: 4,
+                    ),
+                  ],
+                ),
+              ),
             ),
-          const SizedBox(width: 14),
-
-          _StatMetric(
-            label: 'CHAIN',
-            value: '${maxChain}x',
-            valueColor: maxChain >= 4
-                ? PrimalColors.accent
-                : PrimalColors.textSecondary,
-          ),
-
-          const Spacer(),
-
-          // Undo Action Button
-          IconButton(
-            icon: const Icon(Icons.undo_rounded, size: 20),
-            color: canUndo
-                ? PrimalColors.textPrimary
-                : PrimalColors.textMuted.withAlpha(80),
-            onPressed: canUndo ? onUndo : null,
-            tooltip: 'Undo Move',
-          ),
-
-          // Restart Stage Button
-          IconButton(
-            icon: const Icon(Icons.refresh_rounded, size: 20),
-            color: PrimalColors.textSecondary,
-            onPressed: onRestart,
-            tooltip: 'Restart Stage',
-          ),
-
-          // Settings Action Button
-          IconButton(
-            icon: const Icon(Icons.tune_rounded, size: 20),
-            color: PrimalColors.textSecondary,
-            onPressed: onSettings,
-            tooltip: 'Settings & Accessibility',
           ),
         ],
       ),
     );
   }
-}
 
-class _StatMetric extends StatelessWidget {
-  final String label;
-  final String value;
-  final Color valueColor;
-
-  const _StatMetric({
-    required this.label,
-    required this.value,
-    required this.valueColor,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _buildMovesAndPause(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        Text(label, style: PrimalTypography.caption),
-        const SizedBox(height: 1),
-        Text(
-          value,
-          style: PrimalTypography.statValue.copyWith(
-            fontSize: 16,
-            color: valueColor,
+        // Moves Capsule
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+          decoration: BoxDecoration(
+            color: PrimalColors.glassPanel,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: PrimalColors.glassBorder, width: 1.5),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x44000000),
+                blurRadius: 10,
+                offset: Offset(0, 3),
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              const Text(
+                'Moves',
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                  color: PrimalColors.textSecondary,
+                ),
+              ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.bolt_rounded,
+                    size: 16,
+                    color: Color(0xFFFFD54F),
+                  ),
+                  const SizedBox(width: 2),
+                  Text(
+                    '$shotsRemaining',
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w900,
+                      color: Color(0xFFFFD54F),
+                      fontFeatures: [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+
+        const SizedBox(width: 10),
+
+        // Circular Glass Pause Button
+        Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onSettings,
+            borderRadius: BorderRadius.circular(24),
+            child: Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: PrimalColors.glassPanel,
+                border: Border.all(color: PrimalColors.glassBorder, width: 1.5),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x44000000),
+                    blurRadius: 10,
+                    offset: Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: const Center(
+                child: Icon(
+                  Icons.pause_rounded,
+                  size: 24,
+                  color: Colors.white,
+                ),
+              ),
+            ),
           ),
         ),
       ],

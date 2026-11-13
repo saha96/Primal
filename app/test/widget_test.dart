@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:primal_app/main.dart';
+import 'package:primal_app/src/ui/components/bottom_action_bar.dart';
 import 'package:primal_app/src/ui/components/game_board_view.dart';
-import 'package:primal_app/src/ui/components/shot_launcher_bar.dart';
+import 'package:primal_app/src/ui/components/next_shots_panel.dart';
 import 'package:primal_app/src/ui/components/top_chrome_bar.dart';
 import 'package:primal_app/src/ui/components/victory_dialog.dart';
 
@@ -21,12 +22,13 @@ void main() {
     // Verify key UI chrome elements
     expect(find.byType(TopChromeBar), findsOneWidget);
     expect(find.byType(GameBoardView), findsOneWidget);
-    expect(find.byType(ShotLauncherBar), findsOneWidget);
+    expect(find.byType(NextShotsPanel), findsOneWidget);
+    expect(find.byType(BottomActionBar), findsOneWidget);
 
-    // Verify stage text
-    expect(find.text('STAGE 1'), findsOneWidget);
-    expect(find.text('ARMED SHOT'), findsOneWidget);
-    expect(find.text('NEXT QUEUE'), findsOneWidget);
+    // Verify stage text and action buttons
+    expect(find.text('Level 1'), findsOneWidget);
+    expect(find.text('Your Score'), findsOneWidget);
+    expect(find.text('Continue'), findsOneWidget);
   });
 
   testWidgets('Tapping Stage 1 target triggers domino reaction and victory',

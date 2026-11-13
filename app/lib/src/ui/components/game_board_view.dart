@@ -4,7 +4,7 @@ import '../../theme/primal_colors.dart';
 import '../rendering/tile_painter.dart';
 
 /// Interactive Game Board View rendering the NxM grid of tiles with holes.
-/// Coordinates synchrony pulse, bloom effects, and soft thunk wobble.
+/// Contained in a rounded square frosted glass panel with 3D depth and subtle grid dividers.
 class GameBoardView extends StatelessWidget {
   final Board board;
   final int? activePrimeIndex;
@@ -33,12 +33,22 @@ class GameBoardView extends StatelessWidget {
       child: AspectRatio(
         aspectRatio: board.width / board.height,
         child: Container(
-          margin: const EdgeInsets.all(16),
+          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: PrimalColors.surfaceElevated.withAlpha(160),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: PrimalColors.surfaceCardBorder),
+            color: PrimalColors.glassPanel,
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(
+              color: PrimalColors.glassBorder,
+              width: 1.5,
+            ),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x73000000),
+                blurRadius: 24,
+                offset: Offset(0, 10),
+              ),
+            ],
           ),
           child: LayoutBuilder(
             builder: (context, constraints) {
@@ -78,16 +88,15 @@ class GameBoardView extends StatelessWidget {
                           : Matrix4.identity(),
                       decoration: BoxDecoration(
                         color: tile == null
-                            ? PrimalColors.surfaceHighlight.withAlpha(25)
+                            ? const Color(0x240A1028)
                             : Colors.transparent,
-                        borderRadius: BorderRadius.circular(12),
-                        border: tile == null
-                            ? Border.all(
-                                color: PrimalColors.surfaceCardBorder
-                                    .withAlpha(40),
-                                width: 1,
-                              )
-                            : null,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: tile == null
+                              ? const Color(0x1A8CB4FF)
+                              : const Color(0x14FFFFFF),
+                          width: 1,
+                        ),
                       ),
                       child: tile == null
                           ? const SizedBox.shrink()
