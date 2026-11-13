@@ -16,6 +16,7 @@ class TopChromeBar extends StatelessWidget {
   final bool overdriveActive;
   final bool canUndo;
   final ValueChanged<GameMode> onModeChanged;
+  final VoidCallback? onOpenModeSelector;
   final VoidCallback onUndo;
   final VoidCallback onSettings;
   final VoidCallback onRestart;
@@ -31,6 +32,7 @@ class TopChromeBar extends StatelessWidget {
     required this.overdriveActive,
     required this.canUndo,
     required this.onModeChanged,
+    this.onOpenModeSelector,
     required this.onUndo,
     required this.onSettings,
     required this.onRestart,
@@ -138,82 +140,95 @@ class TopChromeBar extends StatelessWidget {
   }
 
   Widget _buildLevelPill(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      decoration: BoxDecoration(
-        color: PrimalColors.glassPanel,
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onOpenModeSelector,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: PrimalColors.glassBorder, width: 1.5),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x55000000),
-            blurRadius: 12,
-            offset: Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                _levelTitle(),
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w800,
-                  color: Colors.white,
-                  letterSpacing: 0.2,
-                ),
-              ),
-              const SizedBox(width: 8),
-              // 3 Stars (2 filled, 1 empty or dynamic based on stage score)
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.star_rounded, size: 18, color: PrimalColors.starFilled),
-                  const SizedBox(width: 1),
-                  const Icon(Icons.star_rounded, size: 18, color: PrimalColors.starFilled),
-                  const SizedBox(width: 1),
-                  Icon(
-                    Icons.star_rounded,
-                    size: 18,
-                    color: score >= 500 ? PrimalColors.starFilled : PrimalColors.starEmpty,
-                  ),
-                ],
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+          decoration: BoxDecoration(
+            color: PrimalColors.glassPanel,
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: PrimalColors.glassBorder, width: 1.5),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x55000000),
+                blurRadius: 12,
+                offset: Offset(0, 4),
               ),
             ],
           ),
-          const SizedBox(height: 4),
-          // Juicy golden segmented progress bar
-          Container(
-            width: 90,
-            height: 5,
-            decoration: BoxDecoration(
-              color: const Color(0xFF1E293B),
-              borderRadius: BorderRadius.circular(4),
-            ),
-            child: FractionallySizedBox(
-              alignment: Alignment.centerLeft,
-              widthFactor: (score / 600.0).clamp(0.2, 1.0),
-              child: Container(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(4),
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFFFFB300), Color(0xFFFFD54F)],
-                  ),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x80FFB300),
-                      blurRadius: 4,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    _levelTitle(),
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                      letterSpacing: 0.2,
                     ),
-                  ],
+                  ),
+                  const SizedBox(width: 4),
+                  const Icon(
+                    Icons.arrow_drop_down_rounded,
+                    size: 18,
+                    color: PrimalColors.accent,
+                  ),
+                  const SizedBox(width: 4),
+                  // 3 Stars (2 filled, 1 empty or dynamic based on stage score)
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.star_rounded, size: 18, color: PrimalColors.starFilled),
+                      const SizedBox(width: 1),
+                      const Icon(Icons.star_rounded, size: 18, color: PrimalColors.starFilled),
+                      const SizedBox(width: 1),
+                      Icon(
+                        Icons.star_rounded,
+                        size: 18,
+                        color: score >= 500 ? PrimalColors.starFilled : PrimalColors.starEmpty,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              // Juicy golden segmented progress bar
+              Container(
+                width: 90,
+                height: 5,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF1E293B),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: FractionallySizedBox(
+                  alignment: Alignment.centerLeft,
+                  widthFactor: (score / 600.0).clamp(0.2, 1.0),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(4),
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFFFFB300), Color(0xFFFFD54F)],
+                      ),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x80FFB300),
+                          blurRadius: 4,
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
-            ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

@@ -10,6 +10,7 @@ import '../components/bottom_action_bar.dart';
 import '../components/cascade_score_card.dart';
 import '../components/game_board_view.dart';
 import '../components/game_over_dialog.dart';
+import '../components/mode_selector_dialog.dart';
 import '../components/next_shots_panel.dart';
 import '../components/settings_sheet.dart';
 import '../components/share_dialog.dart';
@@ -293,6 +294,26 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
     );
   }
 
+  void _openModeSelector() {
+    showDialog(
+      context: context,
+      builder: (_) => ModeSelectorDialog(
+        currentMode: _controller.mode,
+        currentStage: _controller.currentStage,
+        onSelectMode: (mode) {
+          _controller.switchMode(mode);
+          _updateStatusForStage();
+          setState(() {});
+        },
+        onSelectStage: (stage) {
+          _controller.loadStage(stage);
+          _updateStatusForStage();
+          setState(() {});
+        },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
@@ -312,12 +333,34 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
           body: Stack(
             children: [
               // ─────────────────────────────────────────────────────────
-              // 1. FANTASY LANDSCAPE VECTOR BACKGROUND
+              // 1. FANTASY PARADISE ARTWORK & VECTOR BACKGROUND
               // ─────────────────────────────────────────────────────────
               Positioned.fill(
-                child: CustomPaint(
-                  painter: FantasyLandscapePainter(
-                    animationPhase: _landscapeController.value,
+                child: Image.asset(
+                  'assets/images/fantasy_bg.jpg',
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) => CustomPaint(
+                    painter: FantasyLandscapePainter(
+                      animationPhase: _landscapeController.value,
+                    ),
+                  ),
+                ),
+              ),
+              // Soft dark center vignette ensuring crisp contrast for the board
+              Positioned.fill(
+                child: Container(
+                  decoration: const BoxDecoration(
+                    gradient: RadialGradient(
+                      center: Alignment.center,
+                      radius: 0.9,
+                      colors: [
+                        Color(0xD90A1028),
+                        Color(0x990C1433),
+                        Color(0x33000000),
+                        Colors.transparent,
+                      ],
+                      stops: [0.0, 0.55, 0.85, 1.0],
+                    ),
                   ),
                 ),
               ),
@@ -342,6 +385,7 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
                         _controller.switchMode(newMode);
                         _updateStatusForStage();
                       },
+                      onOpenModeSelector: _openModeSelector,
                       onUndo: () {
                         _controller.undo();
                         _updateStatusForStage();

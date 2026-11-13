@@ -118,7 +118,17 @@ class LevelGenerator {
       final x = cols[i];
       final segCount = rng.nextIntInRange(2, 3);
       final factors = <int>[];
-      for (int s = 0; s < segCount; s++) {
+
+      // Connection heuristic: If the cell directly below (x, 1) has factors,
+      // share at least one factor to guarantee solvable domino links
+      final neighborBelow = updated.get(x, 1);
+      if (neighborBelow != null && neighborBelow.primeIndices.isNotEmpty) {
+        final sharedPrime = neighborBelow.primeIndices[
+            rng.nextInt(neighborBelow.primeIndices.length)];
+        factors.add(sharedPrime);
+      }
+
+      while (factors.length < segCount) {
         factors.add(activeKey[rng.nextInt(activeKey.length)]);
       }
       updated = updated.set(x, 0, Tile(factors));

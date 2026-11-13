@@ -1,6 +1,10 @@
 # 🔮 Primal: Factor Chain
 
 <p align="center">
+  <img src="assets/branding/primal_logo.png" alt="Primal: Factor Chain Logo" width="160" />
+</p>
+
+<p align="center">
   <strong>Offline, Deterministic Android Puzzle Game with Prime Factorization Chains & Procedural Witness Solvability</strong>
 </p>
 

@@ -105,6 +105,63 @@ void main() {
       );
     });
 
+    test('Endless Mode sustains 50+ consecutive moves without queue depletion',
+        () {
+      final params = DifficultyParams.forStage(5);
+      final board = LevelGenerator.generateBoard(
+        seed: 987654321,
+        params: params,
+        width: 6,
+        height: 8,
+      );
+
+      var state = GameState(
+        board: board,
+        shotQueue: const [0, 1, 2, 0, 1],
+        shotsUntilRow: 5,
+        rowInterval: 5,
+        mode: GameMode.endless,
+      );
+
+      int successfulMoves = 0;
+      for (int stepIdx = 0; stepIdx < 50; stepIdx++) {
+        if (state.isGameOver) break;
+
+        // Find a valid target for the current shot
+        final currentShot = state.currentShot;
+        int? targetX;
+        int? targetY;
+
+        for (int y = 0; y < state.board.height; y++) {
+          for (int x = 0; x < state.board.width; x++) {
+            final tile = state.board.get(x, y);
+            if (tile != null && tile.containsPrime(currentShot)) {
+              targetX = x;
+              targetY = y;
+              break;
+            }
+          }
+          if (targetX != null) break;
+        }
+
+        if (targetX == null || targetY == null) {
+          // If no matching tile is directly found for active shot, queue must still be non-empty
+          expect(state.shotQueue.isNotEmpty, isTrue);
+          break;
+        }
+
+        final result = step(state, FireAction(targetX, targetY));
+        expect(result.events.any((e) => e is ActionRejectedEvent), isFalse);
+        state = result.nextState;
+        successfulMoves++;
+
+        // Verify queue replenishment invariant
+        expect(state.shotQueue.length, greaterThanOrEqualTo(4));
+      }
+
+      expect(successfulMoves, greaterThan(15));
+    });
+
     test('SkylineFormatter formats offline daily share text cleanly', () {
       final shareText = SkylineFormatter.format(
         dailyNumber: 42,

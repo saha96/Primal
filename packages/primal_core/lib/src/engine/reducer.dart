@@ -2,6 +2,7 @@ import '../model/action.dart';
 import '../model/board.dart';
 import '../model/event.dart';
 import '../model/game_state.dart';
+import '../prng/fair_shot_generator.dart';
 import '../prng/pcg32.dart';
 import '../procedural/level_generator.dart';
 
@@ -243,6 +244,24 @@ StepResult _resolveFire(GameState state, int targetX, int targetY) {
         nextShotsUntilRow = state.rowInterval;
         events.add(const RowSpawnedEvent());
       }
+    }
+
+    // In Endless Mode: Maintain an endless, fair 5-shot queue dynamically
+    // Cleanse orphaned shots that no longer exist on the board so player never dead-ends
+    final activePrimes = currentBoard.activePrimesOnBoard;
+    if (activePrimes.isNotEmpty) {
+      shotQueue.removeWhere((prime) => !activePrimes.contains(prime));
+    }
+
+    while (shotQueue.length < 5) {
+      final shotRng = Pcg32((currentScore ^ (nextShotsRemaining + 1)) +
+          shotQueue.length * 7919 +
+          101);
+      shotQueue.add(FairShotGenerator.nextShot(
+        board: currentBoard,
+        activeKey: const [0, 1, 2, 3],
+        rng: shotRng,
+      ));
     }
   } else {
     if (currentBoard.isEmpty) {
