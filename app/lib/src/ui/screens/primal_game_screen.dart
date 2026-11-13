@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:primal_core/primal_core.dart';
 import '../../audio/haptic_service.dart';
 import '../../audio/sound_service.dart';
@@ -6,6 +7,7 @@ import '../../state/game_controller.dart';
 import '../../state/settings_controller.dart';
 import '../../theme/primal_colors.dart';
 import '../animation/animation_queue.dart';
+import '../animation/board_vfx_manager.dart';
 import '../components/bottom_action_bar.dart';
 import '../components/cascade_score_card.dart';
 import '../components/game_board_view.dart';
@@ -47,6 +49,8 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
   late final HapticService _haptics;
   late final AnimationController _pulseController;
   late final AnimationController _landscapeController;
+  late final BoardVfxManager _vfxManager;
+  late final Ticker _vfxTicker;
 
   final Set<String> _bloomingCellKeys = {};
   String? _softThunkCellKey;
@@ -77,11 +81,23 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
       duration: const Duration(seconds: 8),
     )..repeat();
 
+    _vfxManager = BoardVfxManager();
+    Duration lastElapsed = Duration.zero;
+    _vfxTicker = createTicker((elapsed) {
+      final dt = (elapsed - lastElapsed).inMicroseconds / 1000000.0;
+      lastElapsed = elapsed;
+      if (_vfxManager.hasActiveVfx) {
+        _vfxManager.update(dt.clamp(0.001, 0.05));
+      }
+    })..start();
+
     _updateStatusForStage();
   }
 
   @override
   void dispose() {
+    _vfxTicker.dispose();
+    _vfxManager.dispose();
     _pulseController.dispose();
     _landscapeController.dispose();
     super.dispose();
@@ -142,6 +158,19 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
     _activeChordMultiplier = 1.0;
     _activeChainScore = 0;
 
+    int? lastPoppedX;
+    int? lastPoppedY;
+
+    // Firing spark animation: fly from launcher to target tile
+    if (armedPrime != null && !stepResult.events.any((e) => e is ActionRejectedEvent)) {
+      _sound.onShotFired(armedPrime);
+      _vfxManager.spawnShotProjectile(
+        targetX: x,
+        targetY: y,
+        primeIndex: armedPrime,
+      );
+    }
+
     final queue = AnimationQueue(
       reducedMotion: _settings.reducedMotion,
       onEvent: (event) {
@@ -158,10 +187,31 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
             _haptics.onTileDivided();
             _statusText =
                 'Divided factor ${PrimePool.getPrime(event.removedPrimeIndex)}';
+
+            // Contagion beam animation: energy spreads from exploded crystal to neighbor
+            if (event.wave > 0 && lastPoppedX != null && lastPoppedY != null) {
+              _vfxManager.spawnContagionBeam(
+                sourceX: lastPoppedX!,
+                sourceY: lastPoppedY!,
+                targetX: event.x,
+                targetY: event.y,
+                primeIndex: event.removedPrimeIndex,
+              );
+            }
           } else if (event is CrystalPoppedEvent) {
             _bloomingCellKeys.add('${event.x},${event.y}');
             _sound.onCrystalPopped(event.primeIndex, event.wave);
             _haptics.onCrystalPopped(event.wave);
+
+            // Explosion VFX animation: shockwave, starburst, flying diamond shards
+            _vfxManager.spawnExplosion(
+              x: event.x,
+              y: event.y,
+              primeIndex: event.primeIndex,
+            );
+            lastPoppedX = event.x;
+            lastPoppedY = event.y;
+
             _activeWaveCount = event.wave;
             final wavePoints = 10 * event.wave;
             _activeChainScore += wavePoints;
@@ -205,9 +255,6 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
       },
     );
 
-    if (armedPrime != null) {
-      _sound.onShotFired(armedPrime);
-    }
     queue.processEvents(stepResult.events);
   }
 
@@ -452,6 +499,7 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
                                         softThunkCellKey: _softThunkCellKey,
                                         mathMode: _settings.mathMode,
                                         colorblindMode: _settings.colorblindMode,
+                                        vfxManager: _vfxManager,
                                         onCellTap: _handleCellTap,
                                       ),
                                     ),
@@ -491,6 +539,7 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
                                     softThunkCellKey: _softThunkCellKey,
                                     mathMode: _settings.mathMode,
                                     colorblindMode: _settings.colorblindMode,
+                                    vfxManager: _vfxManager,
                                     onCellTap: _handleCellTap,
                                   ),
                                 ),

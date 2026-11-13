@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:primal_app/src/ui/animation/board_vfx_manager.dart';
 import 'package:primal_app/src/ui/components/cascade_score_card.dart';
 import 'package:primal_app/src/ui/components/next_shots_panel.dart';
 import 'package:primal_app/src/ui/rendering/fantasy_landscape_painter.dart';
@@ -70,6 +71,31 @@ void main() {
             widget is CustomPaint && widget.painter is FantasyLandscapePainter,
       );
       expect(landscapeFinder, findsOneWidget);
+    });
+
+    test('BoardVfxManager manages projectiles, explosions, and contagion beams',
+        () {
+      final vfx = BoardVfxManager();
+      expect(vfx.hasActiveVfx, isFalse);
+
+      vfx.spawnShotProjectile(targetX: 2, targetY: 3, primeIndex: 0);
+      expect(vfx.hasActiveVfx, isTrue);
+      expect(vfx.projectiles.length, equals(1));
+
+      vfx.spawnExplosion(x: 2, y: 3, primeIndex: 0);
+      expect(vfx.explosions.length, equals(1));
+
+      vfx.spawnContagionBeam(
+          sourceX: 2, sourceY: 3, targetX: 3, targetY: 3, primeIndex: 1);
+      expect(vfx.contagionBeams.length, equals(1));
+
+      // Update simulation step
+      vfx.update(0.05);
+      expect(vfx.hasActiveVfx, isTrue);
+
+      // Fast forward past duration
+      vfx.update(0.5);
+      expect(vfx.hasActiveVfx, isFalse);
     });
   });
 }

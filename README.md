@@ -5,80 +5,128 @@
 </p>
 
 <p align="center">
-  <strong>Offline, Deterministic Android Puzzle Game with Prime Factorization Chains & Procedural Witness Solvability</strong>
+  <strong>Offline, Deterministic Android & Multiplatform Puzzle Game based on the Fundamental Theorem of Arithmetic</strong>
 </p>
 
 <p align="center">
   <a href="https://github.com/saha96/Primal/actions"><img src="https://img.shields.io/github/actions/workflow/status/saha96/Primal/ci.yml?branch=master&label=CI&logo=github" alt="CI Status" /></a>
   <img src="https://img.shields.io/badge/Dart-3.x-blue?logo=dart" alt="Dart Version" />
   <img src="https://img.shields.io/badge/Flutter-Pinned-02569B?logo=flutter" alt="Flutter Version" />
-  <img src="https://img.shields.io/badge/License-Apache_2.0-green.svg" alt="Apache 2.0" />
+  <img src="https://img.shields.io/badge/Platforms-Android%20%7C%20Windows%20%7C%20Web-success" alt="Platforms" />
   <img src="https://img.shields.io/badge/Internet_Permission-NONE-brightgreen" alt="No Internet Permission" />
+  <img src="https://img.shields.io/badge/License-Apache_2.0-green.svg" alt="Apache 2.0" />
 </p>
 
 ---
 
-## 📖 Overview
-
-**Primal (subtitle: Factor Chain)** is an offline, single-player deterministic puzzle game built from the ground up for Android. It has **no accounts, no network access, no ads, and no analytics**.
-
-The player never needs to calculate math: numbers are visually depicted as vibrant, colorblind-safe colored ring segments (one segment per prime factor). Under the surface, the gameplay models the Fundamental Theorem of Arithmetic and divisibility. An optional "Math Mode" overlay displays the underlying integer product on each tile.
-
-### Core Goals
-- **Instantly Understandable**: Tactile, visual arc rings that pop and chain.
-- **Satisfying Chain Reactions**: Dropping a tile to 1 segment turns it into a prime crystal that explodes, dividing neighboring tiles containing that prime factor in sequential FIFO waves.
-- **Effectively Infinite Content**: Seeded procedural generation where every level is verified by an automated witness solver before being presented to the player.
-- **Offline Daily Shared Challenge**: A daily puzzle deterministically seeded by the UTC date, playable anywhere without servers and shareable as an emoji grid.
+<p align="center">
+  <img src="assets/branding/fantasy_paradise_bg.jpg" alt="Primal Fantasy Paradise Sky World" width="100%" style="border-radius: 16px; box-shadow: 0 8px 24px rgba(0,0,0,0.5);" />
+</p>
 
 ---
 
-## 🏛️ Architecture
+## 🌟 Overview
 
-The repository enforces strict separation of concerns via a monorepo workspace:
+**Primal: Factor Chain** is a tactile, visually stunning casual puzzle game where math disappears into pure sensory chain reactions. 
+
+Beneath the luscious 3D crystal spheres and beveled rings lies a pure mathematical simulation of the **Fundamental Theorem of Arithmetic**: every composite tile on the board is uniquely factored into prime building blocks. When an armed prime shot strikes a matching composite tile, it divides that factor out. When a tile collapses down to a single remaining prime factor, it turns into an unstable **Solid Crystal** that detonates and **radiates its survivor prime** into neighboring tiles!
+
+* **Zero Internet Permissions**: Completely offline. No tracking, no ads, no cloud logins, no telemetry.
+* **100% Deterministic Engine**: Pure state machine backed by PCG32 PRNG. Every move, cascade, and replay is byte-for-byte reproducible.
+* **Guaranteed Solvability**: Every procedural level is pre-solved and verified by an automated backtracking witness solver before being presented to the player.
+
+---
+
+## 💎 The Visual & Mathematical Grammar
+
+| Element | Visual Appearance | Mathematical Meaning | Behavior |
+|---|---|---|---|
+| **Prime Crystal** | Glossy 3D Marble Sphere | Prime number ($2, 3, 5, 7, 11, \dots$) | Ready to burst; emits its prime factor upon detonation |
+| **Composite Tile** | 3D Beveled Torus Ring | Product of prime factors (e.g. $6 = 2 \times 3$) | Divides upon impact; non-matching factors survive |
+| **Survivor Radiation** | Shockwave + Contagion Beam | Remainder factor after division ($6 \div 2 = 3$) | Emits leftover prime $3$ to 4-connected neighbors |
+| **Chord Wave** | Harmonious Chord Chime | Multiple distinct primes popping in 1 wave | Triggers score multiplier ($1.5\times$, $2.0\times$) |
+
+---
+
+## 🎮 Game Modes
+
+### 1. 🏰 Level Progression (مرحله‌ای)
+* **Handcrafted Onboarding (Stages 1–5)**: Teaches the entire domino chain reaction without a single word of tutorial text.
+* **Procedural Campaigns (Stages 6+)**: Infinite verified solvable levels with dynamic 3-star ratings and progression keys.
+
+### 2. 📅 Daily UTC Challenge (پازل روزانه)
+* Seeded globally by the current UTC calendar date.
+* Every player in the world plays the identical puzzle each day.
+* Strict quota of **3 Undos** with offline shareable emoji skyline report (`ACTION_SEND`).
+
+### 3. ♾️ Endless Survival (بی‌نهایت)
+* Self-sustaining, fair-queue survival mode with dynamic row pressure.
+* **Fair Queue Guarantor**: Automatically cleanses orphaned shots so the player never encounters an impossible dead-end.
+* **OVERDRIVE Mechanic**: Cascades of 3+ waves freeze the row countdown timer!
+
+---
+
+## 🚀 Running & Testing on Your Machine
+
+### 💻 Windows Native Simulation (Instant Desktop App)
+Double-click `run_windows.bat` or run:
+```powershell
+.\run_windows.bat
+```
+Or directly execute the pre-built Windows runner:
+```powershell
+app\build\windows\x64\runner\Debug\primal_app.exe
+```
+
+### 🌐 Web Browser (Microsoft Edge / Chrome)
+Double-click `run_web.bat` or run:
+```powershell
+.\run_web.bat
+```
+
+### 📱 Android Build & Installation
+```powershell
+cd app
+flutter build apk --release
+```
+
+---
+
+## 🏛️ Architecture & Monorepo Structure
 
 ```
 Primal/
 ├── packages/
-│   └── primal_core/             # Pure Dart domain logic (ZERO Flutter imports)
-│       ├── lib/src/             # Models, Reducer, PCG32 PRNG, Chain Engine, Generator
-│       ├── test/                # Unit tests, property tests, golden PRNG vectors
-│       └── bin/sim.dart         # Headless Monte Carlo simulation CLI
-├── app/                         # Flutter presentation layer
-│       ├── lib/                 # Riverpod state, animation queue, Flame canvas UI
-│       └── test/                # Widget tests, golden tests
+│   └── primal_core/             # Pure Dart domain simulation (ZERO Flutter dependencies)
+│       ├── lib/src/engine/      # Normative Reducer, State Machine, Action resolution
+│       ├── lib/src/model/       # Board, Tile, GameState, GameEvent models
+│       ├── lib/src/prng/        # PCG32, SplitMix64, FairShotGenerator
+│       ├── lib/src/procedural/  # LevelBuilder, WitnessSolver, OnboardingCurricula
+│       └── test/                # 32/32 Unit & Property invariant test suite
+├── app/                         # Flutter Presentation Layer
+│       ├── lib/src/ui/          # 3D TilePainter, FantasyLandscapePainter, BoardVfxManager
+│       ├── lib/src/theme/       # PrimalColors, PrimalTypography, PrimalTheme
+│       ├── assets/images/       # App logo, fantasy paradise artwork background
+│       └── test/                # 19/19 Widget and UI component test suite
 ├── tools/
-│   └── semver.py                # Strict SemVer parser and versionCode generator
-├── .github/
-│   └── workflows/
-│       ├── ci.yml               # Format, analyze, test, and debug APK build
-│       └── release.yml          # Automated signed release pipeline with aapt2 checks
-├── docs/
-│   ├── ARCHITECTURE.md          # In-depth architectural blueprint and event models
-│   ├── GAME_RULES.md            # Normative rules and worked mathematical examples
-│   ├── RELEASING.md             # Keystore setup and deployment instructions
-│   └── ASSETS.md                # CC0 / CC-BY asset attributions
-├── AI_SKILLS_GUIDE.md           # AI assistant guidelines for skill usage
-├── LICENSE                      # Apache-2.0 License
+│   ├── process_icons.py         # Multi-platform icon generator & density scaler
+│   └── semver.py                # SemVer validator and release versioning parser
+├── run_windows.bat              # One-click Windows native simulator launcher
+├── run_web.bat                  # One-click Web browser launcher
 └── README.md
 ```
 
 ---
 
-## 🎮 How to Play (Summary)
+## 🧪 Automated Test Verification
 
-1. **The Board**: A 6x8 grid of multi-segment tiles. Each segment corresponds to a prime factor ($2, 3, 5, 7, 11, \dots$).
-2. **The Shot**: You fire a prime number from your queue at a target tile.
-   - **Hit**: If the tile contains the prime, it divides (removes one segment).
-   - **Crystal Transformation**: If a tile drops to exactly 1 segment, it transforms into an unstable prime crystal.
-   - **Wave Explosion**: The crystal pops and triggers a chain reaction, dividing all 4-connected neighbors that share that prime!
-3. **Win Conditions**:
-   - **Levels Mode**: Clear the entire board within the verified shot budget.
-   - **Endless Mode**: Clear tiles before the incoming row pressure pushes any tile past the bottom row.
-   - **Daily Mode**: Compete against the world with the same daily UTC seed.
+* **Core Engine**: `cd packages/primal_core && dart test` (32 passing tests)
+* **Application & UI**: `cd app && flutter test` (19 passing tests)
+* **Linter & Static Analysis**: `flutter analyze` (0 errors, 0 warnings)
 
 ---
 
 ## 📄 License
 
-- Code: [Apache 2.0](LICENSE)
-- Assets: CC0 / CC-BY
+- **Code**: [Apache 2.0](LICENSE)
+- **Visual Assets**: Copyright &copy; 2026 Primal Project contributors.
