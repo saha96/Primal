@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:primal_app/src/audio/adaptive_audio_engine.dart';
-import 'package:primal_app/src/audio/haptic_service.dart';
-import 'package:primal_app/src/audio/sound_service.dart';
 import 'package:primal_app/src/state/game_controller.dart';
 import 'package:primal_app/src/storage/player_profile.dart';
 import 'package:primal_app/src/storage/season_pass.dart';
