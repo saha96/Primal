@@ -134,7 +134,10 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
     _inactivityTimer?.cancel();
     _idleHintTarget = null;
     _inactivityTimer = Timer(const Duration(seconds: 7), () {
-      if (mounted && !_isAnimating && !_controller.state.isWon && !_controller.state.isGameOver) {
+      if (mounted &&
+          !_isAnimating &&
+          !_controller.state.isWon &&
+          !_controller.state.isGameOver) {
         final armed = _controller.state.currentShot;
         for (int y = 0; y < _controller.state.board.height; y++) {
           for (int x = 0; x < _controller.state.board.width; x++) {
@@ -330,7 +333,8 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
           final updatedTile = currentTile.crackIce();
           setState(() {
             _displayBoard = _displayBoard.set(event.x, event.y, updatedTile);
-            _statusText = '❄️ Ice cracked! (${event.remainingLayers} layers left)';
+            _statusText =
+                '❄️ Ice cracked! (${event.remainingLayers} layers left)';
           });
         }
       } else if (event is TileDividedEvent) {

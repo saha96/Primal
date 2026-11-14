@@ -165,7 +165,8 @@ StepResult _resolveFire(GameState state, int targetX, int targetY) {
     final nextHistory = [...state.history, state];
     final nextMoves = [...state.moveHistory, FireAction(targetX, targetY)];
     final nextShotsRemaining = state.shotsRemaining - 1;
-    final isGameOver = state.mode != GameMode.endless && nextShotsRemaining <= 0;
+    final isGameOver =
+        state.mode != GameMode.endless && nextShotsRemaining <= 0;
 
     final nextState = state.copyWith(
       board: updatedBoard,
@@ -292,7 +293,8 @@ StepResult _resolveFire(GameState state, int targetX, int targetY) {
         // Inert Stone Blockers are shattered by adjacent crystal shockwaves!
         if (snapshotNeighbor.isStoneBlocker) {
           currentBoard = currentBoard.set(nx, ny, null);
-          events.add(StoneBlockerDestroyedEvent(x: nx, y: ny, wave: waveNumber));
+          events
+              .add(StoneBlockerDestroyedEvent(x: nx, y: ny, wave: waveNumber));
           currentScore += 30;
           continue;
         }

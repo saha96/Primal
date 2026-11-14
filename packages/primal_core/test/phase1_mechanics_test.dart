@@ -36,10 +36,11 @@ void main() {
       expect(state.currentShot, 0);
     });
 
-    test('HammerAction obliterates any single tile without consuming shots', () {
+    test('HammerAction obliterates any single tile without consuming shots',
+        () {
       final board = Board(width: 3, height: 3, cells: [
         Tile([0, 1, 2]), // (0, 0)
-        Tile([1, 2]),    // (1, 0)
+        Tile([1, 2]), // (1, 0)
         null,
         null, null, null,
         null, null, null,
@@ -63,7 +64,8 @@ void main() {
       expect(result.events.whereType<HammerUsedEvent>().isNotEmpty, isTrue);
     });
 
-    test('Ice Shield absorbs hit and cracks layer before factors are divided', () {
+    test('Ice Shield absorbs hit and cracks layer before factors are divided',
+        () {
       final board = Board(width: 3, height: 3, cells: [
         Tile([0, 1], iceLayers: 2), // (0, 0) with 2 layers of ice
         null, null,
@@ -99,7 +101,9 @@ void main() {
       expect(state.isWon, isTrue);
     });
 
-    test('Stone Blocker is immune to direct shots but destroyed by adjacent crystal shockwaves', () {
+    test(
+        'Stone Blocker is immune to direct shots but destroyed by adjacent crystal shockwaves',
+        () {
       final board = Board(width: 3, height: 3, cells: [
         Tile([0, 1]), // (0, 0)
         Tile([], isStoneBlocker: true), // (1, 0) Stone blocker
@@ -115,7 +119,8 @@ void main() {
 
       // Direct shot at stone blocker is rejected (soft thunk)
       final rejectResult = step(state, const FireAction(1, 0));
-      expect(rejectResult.events.whereType<ActionRejectedEvent>().isNotEmpty, isTrue);
+      expect(rejectResult.events.whereType<ActionRejectedEvent>().isNotEmpty,
+          isTrue);
       expect(rejectResult.nextState.board.get(1, 0), isNotNull);
 
       // Shot at neighbor (0, 0) with 0 divides it, leaving 1 (crystal) which blooms and explodes into (1, 0)
@@ -123,8 +128,11 @@ void main() {
       final next = fireResult.nextState;
 
       expect(next.board.get(0, 0), isNull);
-      expect(next.board.get(1, 0), isNull); // Stone blocker destroyed by shockwave!
-      expect(fireResult.events.whereType<StoneBlockerDestroyedEvent>().isNotEmpty, isTrue);
+      expect(next.board.get(1, 0),
+          isNull); // Stone blocker destroyed by shockwave!
+      expect(
+          fireResult.events.whereType<StoneBlockerDestroyedEvent>().isNotEmpty,
+          isTrue);
       expect(next.isWon, isTrue);
     });
 

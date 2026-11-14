@@ -37,8 +37,8 @@ class TilePainter extends CustomPainter {
     final baseRadius = size.width / 2 - 3;
 
     // Check if tile contains the currently armed prime shot
-    final hasActivePrime = activePrimeIndex != null &&
-        tile.containsPrime(activePrimeIndex!);
+    final hasActivePrime =
+        activePrimeIndex != null && tile.containsPrime(activePrimeIndex!);
 
     // Synchrony dimming: non-matching tiles dim to 60%
     final baseOpacity =
@@ -217,9 +217,8 @@ class TilePainter extends CustomPainter {
           fontWeight: FontWeight.bold,
         ),
       );
-      final tp =
-          TextPainter(text: textSpan, textDirection: TextDirection.ltr)
-            ..layout();
+      final tp = TextPainter(text: textSpan, textDirection: TextDirection.ltr)
+        ..layout();
       tp.paint(
           canvas,
           Offset(

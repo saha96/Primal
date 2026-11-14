@@ -245,4 +245,3 @@ final class StoneBlockerDestroyedEvent extends GameEvent {
   @override
   String toString() => 'StoneBlockerDestroyedEvent(($x, $y), wave: $wave)';
 }
-

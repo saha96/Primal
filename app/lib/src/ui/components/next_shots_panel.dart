@@ -171,13 +171,11 @@ class NextShotsPanel extends StatelessWidget {
             height: compact ? 34 : 44,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: hasHeld
-                  ? const Color(0x33B388FF)
-                  : const Color(0x1AFFFFFF),
+              color:
+                  hasHeld ? const Color(0x33B388FF) : const Color(0x1AFFFFFF),
               border: Border.all(
-                color: hasHeld
-                    ? const Color(0xFFB388FF)
-                    : const Color(0x4DFFFFFF),
+                color:
+                    hasHeld ? const Color(0xFFB388FF) : const Color(0x4DFFFFFF),
                 width: 1.5,
               ),
               boxShadow: hasHeld

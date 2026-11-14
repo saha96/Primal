@@ -257,9 +257,8 @@ class SagaMapDialog extends StatelessWidget {
         color: const Color(0xE6182654),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: isClaimable
-              ? const Color(0xFFFFD54F)
-              : const Color(0x4D8CB4FF),
+          color:
+              isClaimable ? const Color(0xFFFFD54F) : const Color(0x4D8CB4FF),
           width: isClaimable ? 2 : 1.2,
         ),
         boxShadow: [

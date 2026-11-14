@@ -18,9 +18,8 @@ class Tile {
     Iterable<int> indices, {
     this.iceLayers = 0,
     this.isStoneBlocker = false,
-  }) : primeIndices = isStoneBlocker
-            ? const []
-            : List.unmodifiable([...indices]..sort());
+  }) : primeIndices =
+            isStoneBlocker ? const [] : List.unmodifiable([...indices]..sort());
 
   /// Number of segments in the tile's ring
   int get segmentCount => primeIndices.length;

@@ -179,8 +179,8 @@ class GameBoardView extends StatelessWidget {
                                 // Ghost Finger pointer on FTUE target
                                 if (isFtueTarget)
                                   Transform.translate(
-                                    offset: Offset(
-                                        0, 4.0 * math.sin(pulsePhase * math.pi)),
+                                    offset: Offset(0,
+                                        4.0 * math.sin(pulsePhase * math.pi)),
                                     child: const Column(
                                       mainAxisAlignment:
                                           MainAxisAlignment.center,
@@ -250,7 +250,8 @@ class GameBoardView extends StatelessWidget {
 
                   // Dynamic Floating 3D Text Overlay
                   for (final item in floatingTexts)
-                    _buildFloatingText(item, constraints, cellSize, cellSpacing),
+                    _buildFloatingText(
+                        item, constraints, cellSize, cellSpacing),
                 ],
               );
             },
