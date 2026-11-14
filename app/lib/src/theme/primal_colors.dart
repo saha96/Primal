@@ -17,6 +17,7 @@ abstract final class PrimalColors {
 
   // Surface elevation legacy aliases for compatibility
   static const Color surfaceElevated = Color(0xFF131D42);
+  static const Color surfaceDark = Color(0xFF131D42);
   static const Color surfaceCard = Color(0xFF182654);
   static const Color surfaceCardBorder = Color(0xFF283F7A);
   static const Color surfaceHighlight = Color(0xFF22356B);
@@ -33,8 +34,10 @@ abstract final class PrimalColors {
   static const Color warning = Color(0xFFFFB300);
   static const Color accent = Color(0xFF00E5FF);
   static const Color primaryCyan = Color(0xFF00E5FF);
+  static const Color neonCyan = Color(0xFF00E5FF);
   static const Color neonMagenta = Color(0xFFFF007F);
   static const Color solarGold = Color(0xFFFFD700);
+  static const Color neonAmber = Color(0xFFFFD700);
   static const Color primePurple = Color(0xFF9D4EDD);
 
   // Star & Rating tokens

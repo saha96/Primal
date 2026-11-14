@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:primal_core/primal_core.dart';
+import '../../audio/adaptive_audio_engine.dart';
 import '../../audio/haptic_service.dart';
 import '../../audio/sound_service.dart';
 import '../../state/game_controller.dart';
@@ -21,11 +22,15 @@ import '../components/mode_selector_dialog.dart';
 import '../components/next_shots_panel.dart';
 import '../components/pause_dialog.dart';
 import '../components/saga_map_dialog.dart';
+import '../components/season_pass_dialog.dart';
 import '../components/second_chance_dialog.dart';
 import '../components/settings_sheet.dart';
 import '../components/share_dialog.dart';
 import '../components/top_chrome_bar.dart';
 import '../components/victory_dialog.dart';
+import '../components/weekly_challenge_dialog.dart';
+import '../mascot/sparky_mascot.dart';
+import '../mascot/sparky_painter.dart';
 import '../rendering/fantasy_landscape_painter.dart';
 
 /// Primary Game Screen: Hosts the 3D fantasy casual puzzle world,
@@ -87,9 +92,10 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
   void initState() {
     super.initState();
     _controller = widget.controller ?? GameController(initialStage: 1);
-    _settings = widget.settings ?? SettingsController();
-    _sound = widget.soundService ?? const SystemSoundService();
     _haptics = widget.hapticService ?? const HapticService();
+    _settings = widget.settings ?? SettingsController();
+    _sound = widget.soundService ??
+        AdaptiveAudioEngine(enabled: _settings.soundEnabled, haptics: _haptics);
     _telemetry = widget.telemetryService ?? const LocalTelemetryService();
     _profile = PlayerProfile();
 
@@ -230,6 +236,22 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
         _statusText = 'Stage ${_controller.currentStage}: Clear the board!';
         break;
     }
+  }
+
+  SparkyMood get _currentSparkyMood {
+    if (_controller.state.isWon) return SparkyMood.victorious;
+    if (_controller.state.isFeverActive) return SparkyMood.fever;
+    if (_controller.state.mode != GameMode.endless &&
+        _controller.state.mode != GameMode.weekly &&
+        _controller.state.shotsRemaining <= 3) {
+      return SparkyMood.tense;
+    }
+    if ((_controller.state.mode == GameMode.endless ||
+            _controller.state.mode == GameMode.weekly) &&
+        _displayBoard.activeTileCount >= 18) {
+      return SparkyMood.tense;
+    }
+    return SparkyMood.happy;
   }
 
   /// Sequential Domino Cascade with Game Juice, Floating Numbers & Screen Shake
@@ -1036,20 +1058,34 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
                                 child: Row(
                                   crossAxisAlignment: CrossAxisAlignment.center,
                                   children: [
-                                    // LEFT: Next Shots Vertical Dock with HOLD pocket
-                                    NextShotsPanel(
-                                      shotQueue: _controller.state.shotQueue,
-                                      heldPrime: _controller.heldShot,
-                                      onHoldTap: () {
-                                        if (!_isAnimating) {
-                                          _controller.hold();
-                                          _sound.onShotFired(
-                                              _controller.state.currentShot);
-                                          _haptics.onTileDivided();
-                                        }
-                                      },
-                                      colorblindMode: _settings.colorblindMode,
-                                      isVertical: true,
+                                    // LEFT: Next Shots Vertical Dock with HOLD pocket & Sparky Mascot
+                                    Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        NextShotsPanel(
+                                          shotQueue:
+                                              _controller.state.shotQueue,
+                                          heldPrime: _controller.heldShot,
+                                          onHoldTap: () {
+                                            if (!_isAnimating) {
+                                              _controller.hold();
+                                              _sound.onShotFired(_controller
+                                                  .state.currentShot);
+                                              _haptics.onTileDivided();
+                                            }
+                                          },
+                                          colorblindMode:
+                                              _settings.colorblindMode,
+                                          isVertical: true,
+                                        ),
+                                        const SizedBox(height: 12),
+                                        SparkyMascot(
+                                          mood: _currentSparkyMood,
+                                          onTap: () {
+                                            _sound.onMascotCheer();
+                                          },
+                                        ),
+                                      ],
                                     ),
 
                                     // CENTER: Game Board Grid
@@ -1062,7 +1098,8 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
                                           bloomingCellKeys: _bloomingCellKeys,
                                           softThunkCellKey: _softThunkCellKey,
                                           ftueTarget: _ftueTarget,
-                                          idleHintTarget: _idleHintTarget,
+                                          idleHintTarget: _idleHintTarget ??
+                                              _controller.state.pityHint,
                                           floatingTexts: _floatingTexts,
                                           mathMode: _settings.mathMode,
                                           colorblindMode:
@@ -1088,23 +1125,38 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
                               // MOBILE PORTRAIT LAYOUT
                               return Column(
                                 children: [
-                                  // Compact horizontal queue at top with HOLD pocket
+                                  // Compact horizontal queue at top with HOLD pocket & Sparky
                                   Padding(
                                     padding: const EdgeInsets.symmetric(
                                         horizontal: 16, vertical: 4),
-                                    child: NextShotsPanel(
-                                      shotQueue: _controller.state.shotQueue,
-                                      heldPrime: _controller.heldShot,
-                                      onHoldTap: () {
-                                        if (!_isAnimating) {
-                                          _controller.hold();
-                                          _sound.onShotFired(
-                                              _controller.state.currentShot);
-                                          _haptics.onTileDivided();
-                                        }
-                                      },
-                                      colorblindMode: _settings.colorblindMode,
-                                      isVertical: false,
+                                    child: Row(
+                                      children: [
+                                        Expanded(
+                                          child: NextShotsPanel(
+                                            shotQueue:
+                                                _controller.state.shotQueue,
+                                            heldPrime: _controller.heldShot,
+                                            onHoldTap: () {
+                                              if (!_isAnimating) {
+                                                _controller.hold();
+                                                _sound.onShotFired(_controller
+                                                    .state.currentShot);
+                                                _haptics.onTileDivided();
+                                              }
+                                            },
+                                            colorblindMode:
+                                                _settings.colorblindMode,
+                                            isVertical: false,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        SparkyMascot(
+                                          mood: _currentSparkyMood,
+                                          onTap: () {
+                                            _sound.onMascotCheer();
+                                          },
+                                        ),
+                                      ],
                                     ),
                                   ),
                                   // Board in center
@@ -1116,7 +1168,8 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
                                       bloomingCellKeys: _bloomingCellKeys,
                                       softThunkCellKey: _softThunkCellKey,
                                       ftueTarget: _ftueTarget,
-                                      idleHintTarget: _idleHintTarget,
+                                      idleHintTarget: _idleHintTarget ??
+                                          _controller.state.pityHint,
                                       floatingTexts: _floatingTexts,
                                       mathMode: _settings.mathMode,
                                       colorblindMode: _settings.colorblindMode,
@@ -1157,6 +1210,18 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
                       onHint: _triggerHint,
                       onSettings: _openSettings,
                       onCodex: _openCodexDialog,
+                      onSeasonPass: () =>
+                          SeasonPassDialog.show(context, _profile),
+                      onWeeklyChallenge: () => WeeklyChallengeDialog.show(
+                        context,
+                        profile: _profile,
+                        onStartWeeklyRun: () {
+                          _controller.loadWeeklyChallenge();
+                          _displayBoard = _controller.state.board;
+                          _sound.onWeeklyChallengeComplete();
+                          _updateStatusForStage();
+                        },
+                      ),
                       onContinue: () {
                         if (_controller.state.isWon) {
                           _controller.nextStage();

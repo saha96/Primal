@@ -50,6 +50,8 @@ class TopChromeBar extends StatelessWidget {
         return 'Daily UTC';
       case GameMode.endless:
         return overdriveActive ? '⚡ Overdrive' : 'Endless';
+      case GameMode.weekly:
+        return '⚡ Weekly';
     }
   }
 

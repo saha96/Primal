@@ -1,7 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:primal_core/primal_core.dart';
+import 'season_pass.dart';
 
-/// Player profile data managing persistent coins, levels, stars, codex discoveries, and streak.
+/// Player profile data managing persistent coins, levels, stars, codex discoveries,
+/// streak, Season Pass stardust, themes, and weekly challenge scores.
 /// Pure Dart/Flutter zero-dependency implementation.
 class PlayerProfile extends ChangeNotifier {
   static PlayerProfile? _instance;
@@ -16,6 +18,16 @@ class PlayerProfile extends ChangeNotifier {
   final Set<int> discoveredCodexValues;
   final Set<int> claimedCodexRewards;
 
+  // Phase 3: Season Pass & Themes
+  int seasonStardust;
+  final Set<int> claimedFreeTiers;
+  final Set<int> claimedSkyTiers;
+  bool isSkyPassUnlocked;
+  String activeCosmeticTheme;
+
+  // Phase 3: Weekly Mutation Challenges
+  final Map<String, int> weeklyBestScores; // weekId -> score
+
   PlayerProfile({
     this.coins = 150,
     this.lives = 5,
@@ -25,9 +37,18 @@ class PlayerProfile extends ChangeNotifier {
     this.hammers = 3,
     Set<int>? discoveredCodexValues,
     Set<int>? claimedCodexRewards,
+    this.seasonStardust = 0,
+    Set<int>? claimedFreeTiers,
+    Set<int>? claimedSkyTiers,
+    this.isSkyPassUnlocked = false,
+    this.activeCosmeticTheme = 'standard',
+    Map<String, int>? weeklyBestScores,
   })  : stageStars = stageStars ?? {},
         discoveredCodexValues = discoveredCodexValues ?? {2, 3, 5, 7, 6, 10},
-        claimedCodexRewards = claimedCodexRewards ?? {} {
+        claimedCodexRewards = claimedCodexRewards ?? {},
+        claimedFreeTiers = claimedFreeTiers ?? {},
+        claimedSkyTiers = claimedSkyTiers ?? {},
+        weeklyBestScores = weeklyBestScores ?? {} {
     _instance = this;
   }
 
@@ -41,6 +62,12 @@ class PlayerProfile extends ChangeNotifier {
         'hammers': hammers,
         'discoveredCodex': discoveredCodexValues.toList(),
         'claimedRewards': claimedCodexRewards.toList(),
+        'seasonStardust': seasonStardust,
+        'claimedFreeTiers': claimedFreeTiers.toList(),
+        'claimedSkyTiers': claimedSkyTiers.toList(),
+        'isSkyPassUnlocked': isSkyPassUnlocked,
+        'activeCosmeticTheme': activeCosmeticTheme,
+        'weeklyBestScores': weeklyBestScores,
       };
 
   /// Restore profile from JSON map
@@ -59,6 +86,20 @@ class PlayerProfile extends ChangeNotifier {
             ?.map((e) => e as int)
             .toSet() ??
         {};
+    final freeTiers = (data['claimedFreeTiers'] as List<dynamic>?)
+            ?.map((e) => e as int)
+            .toSet() ??
+        {};
+    final skyTiers = (data['claimedSkyTiers'] as List<dynamic>?)
+            ?.map((e) => e as int)
+            .toSet() ??
+        {};
+    final weeklyScores = <String, int>{};
+    if (data['weeklyBestScores'] is Map) {
+      (data['weeklyBestScores'] as Map).forEach((k, v) {
+        weeklyScores[k.toString()] = v as int;
+      });
+    }
 
     return PlayerProfile(
       coins: data['coins'] as int? ?? 150,
@@ -69,6 +110,12 @@ class PlayerProfile extends ChangeNotifier {
       hammers: data['hammers'] as int? ?? 3,
       discoveredCodexValues: discovered,
       claimedCodexRewards: claimed,
+      seasonStardust: data['seasonStardust'] as int? ?? 0,
+      claimedFreeTiers: freeTiers,
+      claimedSkyTiers: skyTiers,
+      isSkyPassUnlocked: data['isSkyPassUnlocked'] as bool? ?? false,
+      activeCosmeticTheme: data['activeCosmeticTheme'] as String? ?? 'standard',
+      weeklyBestScores: weeklyScores,
     );
   }
 
@@ -77,7 +124,7 @@ class PlayerProfile extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Records a stage victory, updates stars, unlocked stage, and win-streak
+  /// Records a stage victory, updates stars, unlocked stage, win-streak, and Stardust
   void recordWin({required int stage, required int stars}) {
     final currentBest = stageStars[stage] ?? 0;
     if (stars > currentBest) {
@@ -89,12 +136,76 @@ class PlayerProfile extends ChangeNotifier {
     winStreak += 1;
     // Win streak bonus reward: +25 coins per streak win
     coins += 25 + (winStreak * 10);
+    // Award Stardust for Season Pass (+15 per stage win)
+    addStardust(15 + (stars * 5));
     save();
   }
 
   /// Records a loss or restart, resetting streak
   void recordLoss() {
     winStreak = 0;
+    save();
+  }
+
+  /// Adds Season Pass Stardust (✦)
+  void addStardust(int amount) {
+    seasonStardust += amount;
+    save();
+  }
+
+  /// Unlocks the Sky Pass track using coins
+  bool unlockSkyPass({int cost = 500}) {
+    if (coins >= cost && !isSkyPassUnlocked) {
+      coins -= cost;
+      isSkyPassUnlocked = true;
+      save();
+      return true;
+    }
+    return false;
+  }
+
+  /// Claims reward for a Season Pass tier
+  bool claimTierReward(int tier, {required bool isSkyTrack}) {
+    final currentUnlockedTier = SeasonPass.currentTier(seasonStardust);
+    if (tier > currentUnlockedTier) return false;
+
+    final tierDef = SeasonPass.tiers.firstWhere((t) => t.tier == tier);
+
+    if (isSkyTrack) {
+      if (!isSkyPassUnlocked || claimedSkyTiers.contains(tier)) return false;
+      if (tierDef.skyCosmeticTheme != null) {
+        activeCosmeticTheme = tierDef.skyCosmeticTheme!;
+      }
+      addCoins(tierDef.freeRewardCoins * 2);
+      claimedSkyTiers.add(tier);
+      save();
+      return true;
+    } else {
+      if (claimedFreeTiers.contains(tier)) return false;
+      addCoins(tierDef.freeRewardCoins);
+      if (tierDef.freeRewardHammers > 0) {
+        addHammer(tierDef.freeRewardHammers);
+      }
+      claimedFreeTiers.add(tier);
+      save();
+      return true;
+    }
+  }
+
+  /// Sets active cosmetic theme
+  void setActiveTheme(String theme) {
+    activeCosmeticTheme = theme;
+    save();
+  }
+
+  /// Records high score in a weekly mutation run and awards bonus Stardust
+  void recordWeeklyScore(String weekId, int score) {
+    final currentBest = weeklyBestScores[weekId] ?? 0;
+    if (score > currentBest) {
+      weeklyBestScores[weekId] = score;
+    }
+    // Award stardust for participating in weekly challenge
+    addStardust(25 + (score ~/ 100));
     save();
   }
 

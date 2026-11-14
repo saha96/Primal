@@ -25,6 +25,20 @@ abstract final class PrimalTypography {
     color: PrimalColors.textPrimary,
   );
 
+  static const TextStyle headline1 = displayLarge;
+  static const TextStyle headline3 = titleMedium;
+  static const TextStyle body = bodyMedium;
+  static const TextStyle bodyBold = TextStyle(
+    fontSize: 14,
+    fontWeight: FontWeight.w700,
+    color: PrimalColors.textPrimary,
+  );
+  static const TextStyle button = TextStyle(
+    fontSize: 13,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 0.5,
+  );
+
   static const TextStyle bodyMedium = TextStyle(
     fontSize: 14,
     fontWeight: FontWeight.w400,

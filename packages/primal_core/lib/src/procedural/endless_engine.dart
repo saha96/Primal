@@ -1,6 +1,7 @@
 import '../model/board.dart';
 import '../model/prime_pool.dart';
 import '../model/tile.dart';
+import '../model/weekly_challenge.dart';
 import '../prng/pcg32.dart';
 
 /// Endless 2.0 Fair-Row & Demand-Weighted Bag Engine
@@ -18,6 +19,7 @@ class EndlessEngine {
     required Board board,
     required List<int> activeKey,
     required Pcg32 rng,
+    WeeklyMutation? mutation,
   }) {
     final activePrimes = board.activePrimesOnBoard;
 
@@ -37,7 +39,9 @@ class EndlessEngine {
     // Every prime on the board gets at least 1 ticket + frequency weight
     for (final prime in activePrimes) {
       final count = freqs[prime] ?? 1;
-      final weight = 1 + count;
+      final mult =
+          (mutation == WeeklyMutation.prime7Rush && prime == 3) ? 3 : 1;
+      final weight = (1 + count) * mult;
       for (int i = 0; i < weight; i++) {
         weightedPool.add(prime);
       }
@@ -59,6 +63,7 @@ class EndlessEngine {
     required Board board,
     required List<int> activeKey,
     required Pcg32 rng,
+    WeeklyMutation? mutation,
     int targetQueueLength = 5,
   }) {
     final queue = List<int>.from(currentQueue);
@@ -75,6 +80,7 @@ class EndlessEngine {
         board: board,
         activeKey: activeKey,
         rng: rng,
+        mutation: mutation,
       ));
     }
 
@@ -88,6 +94,7 @@ class EndlessEngine {
     required List<int> activeKey,
     required List<int> shotQueue,
     required Pcg32 rng,
+    WeeklyMutation? mutation,
     int maxRerolls = 12,
   }) {
     // 1. Check if any tile exists in the bottom row (y == height - 1)
@@ -155,7 +162,10 @@ class EndlessEngine {
           factors.add(activeKey[rng.nextInt(activeKey.length)]);
         }
 
-        candidate = candidate.set(x, 0, Tile(factors));
+        final isFrozen =
+            mutation == WeeklyMutation.glacialFrost && rng.nextDouble() < 0.30;
+        candidate =
+            candidate.set(x, 0, Tile(factors, iceLayers: isFrozen ? 1 : 0));
       }
 
       // Check if at least one visible shot in the shotQueue can hit any tile on the candidate board

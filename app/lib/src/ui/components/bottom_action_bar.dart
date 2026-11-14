@@ -17,6 +17,8 @@ class BottomActionBar extends StatelessWidget {
   final VoidCallback onHint;
   final VoidCallback onSettings;
   final VoidCallback? onCodex;
+  final VoidCallback? onSeasonPass;
+  final VoidCallback? onWeeklyChallenge;
   final VoidCallback onContinue;
 
   const BottomActionBar({
@@ -32,6 +34,8 @@ class BottomActionBar extends StatelessWidget {
     required this.onHint,
     required this.onSettings,
     this.onCodex,
+    this.onSeasonPass,
+    this.onWeeklyChallenge,
     required this.onContinue,
   });
 
@@ -62,7 +66,7 @@ class BottomActionBar extends StatelessWidget {
               fit: BoxFit.scaleDown,
               alignment: Alignment.center,
               child: SizedBox(
-                width: 680,
+                width: 790,
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   crossAxisAlignment: CrossAxisAlignment.center,
@@ -212,6 +216,30 @@ class BottomActionBar extends StatelessWidget {
             label: 'Codex',
             badgeText: null,
             onTap: onCodex,
+            enabled: true,
+            size: btnSize,
+          ),
+        ],
+        if (onSeasonPass != null) ...[
+          const SizedBox(width: spacing),
+          // Sky Journey Season Pass Button
+          _circularActionButton(
+            icon: Icons.stars_rounded,
+            label: 'Pass',
+            badgeText: null,
+            onTap: onSeasonPass,
+            enabled: true,
+            size: btnSize,
+          ),
+        ],
+        if (onWeeklyChallenge != null) ...[
+          const SizedBox(width: spacing),
+          // Weekly Mutation Challenge Button
+          _circularActionButton(
+            icon: Icons.bolt_rounded,
+            label: 'Weekly',
+            badgeText: null,
+            onTap: onWeeklyChallenge,
             enabled: true,
             size: btnSize,
           ),

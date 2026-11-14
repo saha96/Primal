@@ -10,6 +10,12 @@ abstract class SoundService {
   void onChordWave(List<int> primeIndices, double multiplier);
   void onVictory();
   void onGameOver();
+
+  // Phase 3 additions: Adaptive Audio & Mascot
+  void onPityAssistGranted();
+  void onFeverOverdriveStarted();
+  void onMascotCheer();
+  void onWeeklyChallengeComplete();
 }
 
 /// Offline sound service implementation leveraging system sound cues.
@@ -57,6 +63,30 @@ class SystemSoundService implements SoundService {
 
   @override
   void onGameOver() {
+    if (!enabled) return;
+    SystemSound.play(SystemSoundType.click);
+  }
+
+  @override
+  void onPityAssistGranted() {
+    if (!enabled) return;
+    SystemSound.play(SystemSoundType.click);
+  }
+
+  @override
+  void onFeverOverdriveStarted() {
+    if (!enabled) return;
+    SystemSound.play(SystemSoundType.click);
+  }
+
+  @override
+  void onMascotCheer() {
+    if (!enabled) return;
+    SystemSound.play(SystemSoundType.click);
+  }
+
+  @override
+  void onWeeklyChallengeComplete() {
     if (!enabled) return;
     SystemSound.play(SystemSoundType.click);
   }

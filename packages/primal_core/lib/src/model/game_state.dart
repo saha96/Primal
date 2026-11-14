@@ -2,8 +2,9 @@ import 'package:meta/meta.dart';
 import 'action.dart';
 import 'board.dart';
 import 'event.dart';
+import 'weekly_challenge.dart';
 
-enum GameMode { levels, endless, daily }
+enum GameMode { levels, endless, daily, weekly }
 
 /// Immutable snapshot of the entire game simulation state.
 @immutable
@@ -24,6 +25,11 @@ class GameState {
   final double feverMeter; // Neon Fever Overdrive charge (0.0 to 1.0)
   final bool isFeverActive; // Whether 2x scoring Fever is active
   final int feverRemainingMoves; // Number of fever moves remaining
+  final WeeklyMutation? activeMutation; // Modifier for Weekly Challenge
+  final (
+    int,
+    int
+  )? pityHint; // Soft hint coordinate (r, c) granted by Pity Engine
   final GameMode mode;
   final bool isWon;
   final bool isGameOver;
@@ -48,6 +54,8 @@ class GameState {
     this.feverMeter = 0.0,
     this.isFeverActive = false,
     this.feverRemainingMoves = 0,
+    this.activeMutation,
+    this.pityHint,
     this.mode = GameMode.levels,
     this.isWon = false,
     this.isGameOver = false,
@@ -95,6 +103,9 @@ class GameState {
     double? feverMeter,
     bool? isFeverActive,
     int? feverRemainingMoves,
+    WeeklyMutation? activeMutation,
+    (int, int)? pityHint,
+    bool clearPityHint = false,
     GameMode? mode,
     bool? isWon,
     bool? isGameOver,
@@ -119,6 +130,8 @@ class GameState {
       feverMeter: feverMeter ?? this.feverMeter,
       isFeverActive: isFeverActive ?? this.isFeverActive,
       feverRemainingMoves: feverRemainingMoves ?? this.feverRemainingMoves,
+      activeMutation: activeMutation ?? this.activeMutation,
+      pityHint: clearPityHint ? null : (pityHint ?? this.pityHint),
       mode: mode ?? this.mode,
       isWon: isWon ?? this.isWon,
       isGameOver: isGameOver ?? this.isGameOver,

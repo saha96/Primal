@@ -3,6 +3,7 @@ import '../model/board.dart';
 import '../model/event.dart';
 import '../model/game_state.dart';
 import '../model/prime_pool.dart';
+import '../model/weekly_challenge.dart';
 import '../prng/fair_shot_generator.dart';
 import '../prng/pcg32.dart';
 import '../procedural/endless_engine.dart';
@@ -166,8 +167,9 @@ StepResult _resolveFire(GameState state, int targetX, int targetY) {
     final nextHistory = [...state.history, state];
     final nextMoves = [...state.moveHistory, FireAction(targetX, targetY)];
     final nextShotsRemaining = state.shotsRemaining - 1;
-    final isGameOver =
-        state.mode != GameMode.endless && nextShotsRemaining <= 0;
+    final isGameOver = state.mode != GameMode.endless &&
+        state.mode != GameMode.weekly &&
+        nextShotsRemaining <= 0;
 
     final nextState = state.copyWith(
       board: updatedBoard,
@@ -323,7 +325,11 @@ StepResult _resolveFire(GameState state, int targetX, int targetY) {
           final liveNeighbor = currentBoard.get(nx, ny);
           if (liveNeighbor != null &&
               liveNeighbor.containsPrime(crystalPrime)) {
-            final neighborDivided = liveNeighbor.removePrime(crystalPrime);
+            var neighborDivided = liveNeighbor.removePrime(crystalPrime);
+            if (state.activeMutation == WeeklyMutation.echoChamber &&
+                neighborDivided.containsPrime(crystalPrime)) {
+              neighborDivided = neighborDivided.removePrime(crystalPrime);
+            }
             events.add(TileDividedEvent(
               x: nx,
               y: ny,
@@ -344,7 +350,11 @@ StepResult _resolveFire(GameState state, int targetX, int targetY) {
               ));
               currentBoard = currentBoard.set(nx, ny, neighborDivided);
             } else {
-              currentBoard = currentBoard.set(nx, ny, neighborDivided);
+              currentBoard = currentBoard.set(
+                nx,
+                ny,
+                neighborDivided.segmentCount == 0 ? null : neighborDivided,
+              );
             }
           }
         }
@@ -371,13 +381,17 @@ StepResult _resolveFire(GameState state, int targetX, int targetY) {
       nextFeverMeter = (nextFeverRemainingMoves / 5.0).clamp(0.0, 1.0);
     }
   } else if (maxWaveReached > 0) {
-    final chargeGain = 0.15 * maxWaveReached;
+    final chargeRate =
+        state.activeMutation == WeeklyMutation.overdriveFrenzy ? 0.30 : 0.15;
+    final chargeGain = chargeRate * maxWaveReached;
     nextFeverMeter = (nextFeverMeter + chargeGain).clamp(0.0, 1.0);
     if (nextFeverMeter >= 1.0) {
       nextIsFeverActive = true;
-      nextFeverRemainingMoves = 5;
+      final moves =
+          state.activeMutation == WeeklyMutation.overdriveFrenzy ? 8 : 5;
+      nextFeverRemainingMoves = moves;
       nextFeverMeter = 1.0;
-      events.add(const FeverActivatedEvent(durationMoves: 5));
+      events.add(FeverActivatedEvent(durationMoves: moves));
     } else {
       events.add(FeverChargedEvent(nextFeverMeter));
     }
@@ -392,7 +406,7 @@ StepResult _resolveFire(GameState state, int targetX, int targetY) {
   bool isWon = false;
   bool isGameOver = false;
 
-  if (state.mode == GameMode.endless) {
+  if (state.mode == GameMode.endless || state.mode == GameMode.weekly) {
     if (maxWaveReached >= 3) {
       // Overdrive: cascades of 3+ waves freeze pressure countdown!
       events.add(OverdriveTriggeredEvent(maxWaveReached));
@@ -421,6 +435,7 @@ StepResult _resolveFire(GameState state, int targetX, int targetY) {
         activeKey: const [0, 1, 2, 3],
         shotQueue: shotQueue,
         rng: Pcg32(currentScore + nextShotsRemaining * 17 + 907),
+        mutation: state.activeMutation,
       );
       if (crossed) {
         isGameOver = true;
@@ -441,6 +456,7 @@ StepResult _resolveFire(GameState state, int targetX, int targetY) {
       board: currentBoard,
       activeKey: const [0, 1, 2, 3],
       rng: refillRng,
+      mutation: state.activeMutation,
       targetQueueLength: 5,
     );
     shotQueue

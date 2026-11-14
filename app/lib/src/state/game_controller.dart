@@ -6,6 +6,8 @@ class GameController extends ChangeNotifier {
   GameMode _mode = GameMode.levels;
   int _currentStage = 1;
   int _dailySeed = 0;
+  WeeklyChallenge? _weeklyChallenge;
+  final PityEngine _pityEngine = PityEngine();
   late GameState _state;
   late GameState _initialStageState;
   final List<GameState> _history = [];
@@ -17,6 +19,8 @@ class GameController extends ChangeNotifier {
   GameMode get mode => _mode;
   int get currentStage => _currentStage;
   int get dailySeed => _dailySeed;
+  WeeklyChallenge? get weeklyChallenge => _weeklyChallenge;
+  PityEngine get pityEngine => _pityEngine;
   GameState get state => _state;
   StepResult? get lastStepResult => _lastStepResult;
   bool get canUndo => _state.canUndo;
@@ -86,11 +90,65 @@ class GameController extends ChangeNotifier {
       startingMoves += 2;
     }
 
+    // Apply Sawtooth Pity Assist Engine
+    (int, int)? pityHint;
+    final pityTier = _pityEngine.getPityTier(stage);
+    if (pityTier == PityTier.bonusAmmo) {
+      startingMoves += 2; // +2 Pity Assist Ammo
+    } else if (pityTier == PityTier.hint && startingQueue.isNotEmpty) {
+      pityHint = _pityEngine.findBestOpeningMove(
+          _initialStageState.board, startingQueue.first);
+    }
+
     _state = _initialStageState.copyWith(
       shotQueue: startingQueue,
       shotsRemaining: startingMoves,
       consecutiveWins: winStreak,
+      pityHint: pityHint,
     );
+    notifyListeners();
+  }
+
+  /// Load Weekly Mutation Challenge
+  void loadWeeklyChallenge([WeeklyChallenge? challenge]) {
+    final weekly = challenge ?? WeeklyChallenge.forDate(DateTime.now());
+    _mode = GameMode.weekly;
+    _weeklyChallenge = weekly;
+    _history.clear();
+    _waveDepths.clear();
+    _lastStepResult = null;
+    _overdriveActive = false;
+    _isHammerArmed = false;
+
+    final params = DifficultyParams.forStage(6);
+    final board = LevelGenerator.generateBoard(
+      seed: weekly.seed,
+      params: params,
+      width: 6,
+      height: 8,
+    );
+
+    final sm = SplitMix64(weekly.seed);
+    final shotRng = Pcg32(sm.nextUint64());
+    final queue = List.generate(
+      15,
+      (_) => FairShotGenerator.nextShot(
+        board: board,
+        activeKey: params.activeKey,
+        rng: shotRng,
+      ),
+    );
+
+    _initialStageState = GameState(
+      board: board,
+      shotQueue: queue,
+      mode: GameMode.weekly,
+      activeMutation: weekly.mutation,
+      shotsUntilRow: 5,
+      rowInterval: 5,
+    );
+
+    _state = _initialStageState;
     notifyListeners();
   }
 
@@ -177,6 +235,9 @@ class GameController extends ChangeNotifier {
   void nextStage() {
     if (_mode == GameMode.levels) {
       final wasWon = _state.isWon;
+      if (wasWon) {
+        _pityEngine.recordWin(_currentStage);
+      }
       final streak = wasWon ? _state.consecutiveWins + 1 : 0;
       loadStage(_currentStage + 1, winStreak: streak);
     } else {
@@ -263,6 +324,12 @@ class GameController extends ChangeNotifier {
     if (!wasRejected) {
       _history.add(_state);
       _state = result.nextState;
+
+      if (_state.isWon) {
+        _pityEngine.recordWin(_currentStage);
+      } else if (_state.isGameOver) {
+        _pityEngine.recordLoss(_currentStage);
+      }
 
       // Track max wave depth for this shot (for skyline bar generation)
       final pops = result.events.whereType<CrystalPoppedEvent>().toList();

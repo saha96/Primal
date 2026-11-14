@@ -121,6 +121,21 @@ class ModeSelectorDialog extends StatelessWidget {
                       badge: 'Self-Sustaining',
                       extraContent: null,
                     ),
+                    const SizedBox(height: 12),
+
+                    // 4. WEEKLY MUTATION CHALLENGE
+                    _buildModeCard(
+                      context,
+                      mode: GameMode.weekly,
+                      icon: Icons.bolt_rounded,
+                      iconColor: const Color(0xFFFFB300),
+                      title: 'Weekly Mutation',
+                      subtitle:
+                          'Special gameplay modifiers and endless procedural challenges resetting every Monday.',
+                      isSelected: currentMode == GameMode.weekly,
+                      badge: 'Weekly LiveOps',
+                      extraContent: null,
+                    ),
                   ],
                 ),
               ),
