@@ -1,7 +1,7 @@
 # 🤖 AI Agent Engineering Manual & Repository Guide for Primal
 
 > **Repository**: `saha96/Primal` (Private)  
-> **Status**: v0.2.0 (Phase 1 Soft-Launch MVP Complete)  
+> **Status**: v0.3.0 (Phase 2 Retention & Endless 2.0 Complete)  
 > **Primary Technology**: Pure Dart (`primal_core`) + Flutter (`app`)  
 > **Core Genre**: Deterministic Bubble Shooter / 2048 hybrid with Prime Factorization Chains.
 
@@ -156,23 +156,24 @@ The commercial product strategy is detailed in `PRODUCT_ROADMAP.md` and `docs/ro
 - [x] Second Chance Dialog (+5 moves) & 5-lives pacing system.
 - [x] Offline Funnel Telemetry service.
 
-### 🟡 Phase 2: Retention, Endless 2.0 & Solver (CURRENT FOCUS)
-1. **Endless 2.0 Fair-Row Engine**:
-   - Demand-weighted prime bags: $\text{Weight}(p) = \sum_{\text{tiles}} \text{count}(p)$.
-   - Horizontal synergy generation ($\text{synergy} = 0.50$).
-   - Bounded lookahead (depth 3) to guarantee solvable chains and prevent soft stalls.
-2. **Neon Fever Overdrive (Scoring Rush)**:
-   - Combo meter charging during chains; at 100% triggers 10s neon rush with $2\times$ score multiplier (zero contagion rule distortion).
-3. **The Prime Codex (Lore & Collectibles)**:
-   - Discovery handbook unlocking mathematical factor decompositions and artistic rune lore as composite tiles are cleared.
-4. **Win-Streak Fire Bonus**:
-   - Consecutive stage victories grant starting boosters (free Prism orb or extra moves).
-5. **Animated 3-Second Cascade GIF/Replay**:
-   - Deterministic move log replay for high-combo moments.
-6. **Headless CI Solver Certification**:
-   - Dart solver tool certifying 100% winnability and calculating par moves for campaign levels.
-7. **Local Profile & Progression Sync**:
-   - Robust offline serialization, level unlock states, and star ratings.
+### ✅ Phase 2: Retention, Endless 2.0 & Solver (Completed in v0.3.0)
+- [x] **Endless 2.0 Fair-Row Engine**:
+  - Demand-weighted prime bags: $\text{Weight}(p) = \sum_{\text{tiles}} \text{count}(p)$.
+  - Horizontal & vertical synergy generation ($\text{synergy} = 0.50 \to 0.60$).
+  - Bounded lookahead (depth 3) with up to 12 rerolls to guarantee solvable chains and prevent stalls.
+- [x] **Neon Fever Overdrive (Scoring Rush)**:
+  - Combo meter charging during chains; at 100% triggers neon night rush with $2\times$ score multiplier (zero contagion rule distortion).
+  - Visuals: Electrified neon pulsing banner, charge meter, and haptic crescendo.
+- [x] **The Prime Codex (Lore & Collectibles)**:
+  - Discovery handbook (`CodexDialog`) unlocking 25 mathematical factor decompositions, geometric pip artwork, lore quotes, and coin rewards.
+- [x] **Win-Streak Fire Bonus**:
+  - Consecutive stage victories grant starting boosters (🔥 Streak x2: +2 moves, 🔥 Streak x3+: free starting Prism Wildcard orb).
+- [x] **Cascade Domino Highlight & Replay Card**:
+  - `CascadeReplayDialog` visualizing peak cascade waves, domino skyline breakdown, and shareable highlights.
+- [x] **Headless CI Solver Certification Tool (`bin/solver.dart`)**:
+  - Standalone Dart CLI certifying 100% campaign level winnability and calculating par moves (50/50 stages verified in 979ms).
+- [x] **Robust Offline Player Profile & Persistence**:
+  - `PlayerProfile` managing local progression, coins, star ratings, codex discoveries, and streak without external dependencies.
 
 ### 🟣 Phase 3: Scale & LiveOps
 - Weekly Mutation Challenges, Sparky Mascot Companion, Sky Journey Season Pass, Sawtooth Pity Assist, 2-Stem Interactive Audio.

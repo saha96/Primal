@@ -13,6 +13,7 @@ class TopChromeBar extends StatelessWidget {
   final int shotsRemaining;
   final int shotsUntilRow;
   final int maxChain;
+  final int winStreak;
   final bool overdriveActive;
   final bool canUndo;
   final ValueChanged<GameMode> onModeChanged;
@@ -30,6 +31,7 @@ class TopChromeBar extends StatelessWidget {
     required this.shotsRemaining,
     required this.shotsUntilRow,
     required this.maxChain,
+    this.winStreak = 0,
     required this.overdriveActive,
     required this.canUndo,
     required this.onModeChanged,
@@ -64,7 +66,7 @@ class TopChromeBar extends StatelessWidget {
               fit: BoxFit.scaleDown,
               alignment: Alignment.center,
               child: SizedBox(
-                width: 540,
+                width: 620,
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -207,6 +209,34 @@ class TopChromeBar extends StatelessWidget {
                       letterSpacing: 0.2,
                     ),
                   ),
+                  if (winStreak > 0) ...[
+                    const SizedBox(width: 5),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 5, vertical: 1),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFFFF9100), Color(0xFFFF3D00)],
+                        ),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.local_fire_department,
+                              size: 11, color: Colors.white),
+                          Text(
+                            '$winStreak',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                   const SizedBox(width: 4),
                   const Icon(
                     Icons.arrow_drop_down_rounded,

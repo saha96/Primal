@@ -54,7 +54,7 @@ class GameController extends ChangeNotifier {
   }
 
   /// Load a specific level mode stage
-  void loadStage(int stage) {
+  void loadStage(int stage, {int winStreak = 0}) {
     _mode = GameMode.levels;
     _currentStage = stage;
     _history.clear();
@@ -74,7 +74,23 @@ class GameController extends ChangeNotifier {
       _initialStageState = levelData.initialState;
     }
 
-    _state = _initialStageState;
+    // Apply Win-Streak Fire Bonuses
+    var startingQueue = List<int>.from(_initialStageState.shotQueue);
+    var startingMoves = _initialStageState.shotsRemaining;
+
+    if (winStreak >= 3) {
+      // Free Prism Wildcard Orb preloaded in shot queue!
+      startingQueue.insert(0, PrimePool.prismWildcardIndex);
+    } else if (winStreak == 2) {
+      // +2 Extra moves starting bonus
+      startingMoves += 2;
+    }
+
+    _state = _initialStageState.copyWith(
+      shotQueue: startingQueue,
+      shotsRemaining: startingMoves,
+      consecutiveWins: winStreak,
+    );
     notifyListeners();
   }
 
@@ -160,7 +176,9 @@ class GameController extends ChangeNotifier {
   /// Advance to the next level (Levels mode only)
   void nextStage() {
     if (_mode == GameMode.levels) {
-      loadStage(_currentStage + 1);
+      final wasWon = _state.isWon;
+      final streak = wasWon ? _state.consecutiveWins + 1 : 0;
+      loadStage(_currentStage + 1, winStreak: streak);
     } else {
       restart();
     }
@@ -194,6 +212,16 @@ class GameController extends ChangeNotifier {
       notifyListeners();
     }
     return result;
+  }
+
+  /// Trigger Neon Fever Overdrive (for power-ups and testing)
+  void triggerFever({int durationMoves = 5}) {
+    _state = _state.copyWith(
+      isFeverActive: true,
+      feverRemainingMoves: durationMoves,
+      feverMeter: 1.0,
+    );
+    notifyListeners();
   }
 
   /// Grant extra shots (for Second Chance video/coins offer)

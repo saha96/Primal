@@ -245,3 +245,29 @@ final class StoneBlockerDestroyedEvent extends GameEvent {
   @override
   String toString() => 'StoneBlockerDestroyedEvent(($x, $y), wave: $wave)';
 }
+
+/// Neon Fever Overdrive mode activated (2x multiplier)
+final class FeverActivatedEvent extends GameEvent {
+  final int durationMoves;
+  const FeverActivatedEvent({this.durationMoves = 5});
+
+  @override
+  String toString() => 'FeverActivatedEvent(moves: $durationMoves)';
+}
+
+/// Neon Fever Overdrive expired
+final class FeverExpiredEvent extends GameEvent {
+  const FeverExpiredEvent();
+
+  @override
+  String toString() => 'FeverExpiredEvent()';
+}
+
+/// Fever meter charged
+final class FeverChargedEvent extends GameEvent {
+  final double meter;
+  const FeverChargedEvent(this.meter);
+
+  @override
+  String toString() => 'FeverChargedEvent(meter: $meter)';
+}

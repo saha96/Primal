@@ -21,6 +21,9 @@ class GameState {
   final int rowInterval;
   final int missPenalty;
   final int maxChain; // Peak cascade wave length reached
+  final double feverMeter; // Neon Fever Overdrive charge (0.0 to 1.0)
+  final bool isFeverActive; // Whether 2x scoring Fever is active
+  final int feverRemainingMoves; // Number of fever moves remaining
   final GameMode mode;
   final bool isWon;
   final bool isGameOver;
@@ -42,6 +45,9 @@ class GameState {
     this.rowInterval = 5,
     this.missPenalty = 1,
     this.maxChain = 0,
+    this.feverMeter = 0.0,
+    this.isFeverActive = false,
+    this.feverRemainingMoves = 0,
     this.mode = GameMode.levels,
     this.isWon = false,
     this.isGameOver = false,
@@ -86,6 +92,9 @@ class GameState {
     int? rowInterval,
     int? missPenalty,
     int? maxChain,
+    double? feverMeter,
+    bool? isFeverActive,
+    int? feverRemainingMoves,
     GameMode? mode,
     bool? isWon,
     bool? isGameOver,
@@ -107,6 +116,9 @@ class GameState {
       rowInterval: rowInterval ?? this.rowInterval,
       missPenalty: missPenalty ?? this.missPenalty,
       maxChain: maxChain ?? this.maxChain,
+      feverMeter: feverMeter ?? this.feverMeter,
+      isFeverActive: isFeverActive ?? this.isFeverActive,
+      feverRemainingMoves: feverRemainingMoves ?? this.feverRemainingMoves,
       mode: mode ?? this.mode,
       isWon: isWon ?? this.isWon,
       isGameOver: isGameOver ?? this.isGameOver,

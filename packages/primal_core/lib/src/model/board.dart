@@ -46,6 +46,10 @@ class Board {
   /// Total count of occupied cells on the board
   int get activeTileCount => _cells.where((c) => c != null).length;
 
+  int get tileCount => activeTileCount;
+
+  Iterable<Tile> get activeTiles => _cells.whereType<Tile>();
+
   bool get isEmpty => activeTileCount == 0;
 
   /// Set of all prime indices currently present across all active tiles on the board

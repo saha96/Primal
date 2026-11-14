@@ -32,6 +32,10 @@ abstract final class PrimalColors {
   static const Color error = Color(0xFFFF3366);
   static const Color warning = Color(0xFFFFB300);
   static const Color accent = Color(0xFF00E5FF);
+  static const Color primaryCyan = Color(0xFF00E5FF);
+  static const Color neonMagenta = Color(0xFFFF007F);
+  static const Color solarGold = Color(0xFFFFD700);
+  static const Color primePurple = Color(0xFF9D4EDD);
 
   // Star & Rating tokens
   static const Color starFilled = Color(0xFFFFCA28);

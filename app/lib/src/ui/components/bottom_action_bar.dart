@@ -16,6 +16,7 @@ class BottomActionBar extends StatelessWidget {
   final VoidCallback onUndo;
   final VoidCallback onHint;
   final VoidCallback onSettings;
+  final VoidCallback? onCodex;
   final VoidCallback onContinue;
 
   const BottomActionBar({
@@ -30,6 +31,7 @@ class BottomActionBar extends StatelessWidget {
     required this.onUndo,
     required this.onHint,
     required this.onSettings,
+    this.onCodex,
     required this.onContinue,
   });
 
@@ -60,7 +62,7 @@ class BottomActionBar extends StatelessWidget {
               fit: BoxFit.scaleDown,
               alignment: Alignment.center,
               child: SizedBox(
-                width: 620,
+                width: 680,
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   crossAxisAlignment: CrossAxisAlignment.center,
@@ -202,6 +204,18 @@ class BottomActionBar extends StatelessWidget {
           enabled: true,
           size: btnSize,
         ),
+        if (onCodex != null) ...[
+          const SizedBox(width: spacing),
+          // Prime Codex Button
+          _circularActionButton(
+            icon: Icons.auto_stories_rounded,
+            label: 'Codex',
+            badgeText: null,
+            onTap: onCodex,
+            enabled: true,
+            size: btnSize,
+          ),
+        ],
       ],
     );
   }

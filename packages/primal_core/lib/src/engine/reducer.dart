@@ -5,6 +5,7 @@ import '../model/game_state.dart';
 import '../model/prime_pool.dart';
 import '../prng/fair_shot_generator.dart';
 import '../prng/pcg32.dart';
+import '../procedural/endless_engine.dart';
 import '../procedural/level_generator.dart';
 
 /// Pure state machine reducer implementing normative Prime Dominoes resolution
@@ -272,7 +273,9 @@ StepResult _resolveFire(GameState state, int targetX, int targetY) {
     for (final (cx, cy, crystalPrime) in currentWaveCrystals) {
       currentBoard = currentBoard.set(cx, cy, null);
       final baseScore = 10 * (crystalPrime + 1) * waveNumber;
-      final scoreAwarded = (baseScore * chordMultiplier).round();
+      final feverMultiplier = state.isFeverActive ? 2.0 : 1.0;
+      final scoreAwarded =
+          (baseScore * chordMultiplier * feverMultiplier).round();
       currentScore += scoreAwarded;
 
       events.add(CrystalPoppedEvent(
@@ -353,6 +356,33 @@ StepResult _resolveFire(GameState state, int targetX, int targetY) {
     waveNumber++;
   }
 
+  // Fever Overdrive Logic
+  double nextFeverMeter = state.feverMeter;
+  bool nextIsFeverActive = state.isFeverActive;
+  int nextFeverRemainingMoves = state.feverRemainingMoves;
+
+  if (state.isFeverActive) {
+    nextFeverRemainingMoves = state.feverRemainingMoves - 1;
+    if (nextFeverRemainingMoves <= 0) {
+      nextIsFeverActive = false;
+      nextFeverMeter = 0.0;
+      events.add(const FeverExpiredEvent());
+    } else {
+      nextFeverMeter = (nextFeverRemainingMoves / 5.0).clamp(0.0, 1.0);
+    }
+  } else if (maxWaveReached > 0) {
+    final chargeGain = 0.15 * maxWaveReached;
+    nextFeverMeter = (nextFeverMeter + chargeGain).clamp(0.0, 1.0);
+    if (nextFeverMeter >= 1.0) {
+      nextIsFeverActive = true;
+      nextFeverRemainingMoves = 5;
+      nextFeverMeter = 1.0;
+      events.add(const FeverActivatedEvent(durationMoves: 5));
+    } else {
+      events.add(FeverChargedEvent(nextFeverMeter));
+    }
+  }
+
   // Counters & Endless Overdrive
   final nextShotsRemaining = state.shotsRemaining - 1;
   final nextMaxChain =
@@ -385,10 +415,12 @@ StepResult _resolveFire(GameState state, int targetX, int targetY) {
       nextShotsUntilRow = state.rowInterval;
       events.add(const RowSpawnedEvent());
     } else if (nextShotsUntilRow <= 0) {
-      final (shiftedBoard, crossed) = LevelGenerator.shiftAndSpawnRow(
+      // Endless 2.0: Synergistic Row with Bounded Depth-3 Lookahead solver
+      final (shiftedBoard, crossed) = EndlessEngine.shiftAndSpawnSynergisticRow(
         board: currentBoard,
         activeKey: const [0, 1, 2, 3],
-        rng: Pcg32(currentScore + nextShotsRemaining),
+        shotQueue: shotQueue,
+        rng: Pcg32(currentScore + nextShotsRemaining * 17 + 907),
       );
       if (crossed) {
         isGameOver = true;
@@ -400,22 +432,20 @@ StepResult _resolveFire(GameState state, int targetX, int targetY) {
       }
     }
 
-    // In Endless Mode: Maintain an endless, fair 5-shot queue dynamically
-    final activePrimes = currentBoard.activePrimesOnBoard;
-    if (activePrimes.isNotEmpty) {
-      shotQueue.removeWhere((prime) => !activePrimes.contains(prime));
-    }
-
-    while (shotQueue.length < 5) {
-      final shotRng = Pcg32((currentScore ^ (nextShotsRemaining + 1)) +
-          shotQueue.length * 7919 +
-          101);
-      shotQueue.add(FairShotGenerator.nextShot(
-        board: currentBoard,
-        activeKey: const [0, 1, 2, 3],
-        rng: shotRng,
-      ));
-    }
+    // Endless 2.0: Refill shot queue using Demand-Weighted Bag
+    final refillRng = Pcg32((currentScore ^ (nextShotsRemaining + 1)) +
+        shotQueue.length * 7919 +
+        101);
+    final refilled = EndlessEngine.refillQueue(
+      currentQueue: shotQueue,
+      board: currentBoard,
+      activeKey: const [0, 1, 2, 3],
+      rng: refillRng,
+      targetQueueLength: 5,
+    );
+    shotQueue
+      ..clear()
+      ..addAll(refilled);
   } else {
     if (currentBoard.isEmpty) {
       isWon = true;
@@ -433,6 +463,9 @@ StepResult _resolveFire(GameState state, int targetX, int targetY) {
     shotsRemaining: nextShotsRemaining,
     shotsUntilRow: nextShotsUntilRow,
     maxChain: nextMaxChain,
+    feverMeter: nextFeverMeter,
+    isFeverActive: nextIsFeverActive,
+    feverRemainingMoves: nextFeverRemainingMoves,
     isWon: isWon,
     isGameOver: isGameOver,
     moveHistory: nextMoves,

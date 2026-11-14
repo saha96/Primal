@@ -7,11 +7,14 @@ import '../../audio/haptic_service.dart';
 import '../../audio/sound_service.dart';
 import '../../state/game_controller.dart';
 import '../../state/settings_controller.dart';
+import '../../storage/player_profile.dart';
 import '../../telemetry/telemetry_service.dart';
 import '../../theme/primal_colors.dart';
 import '../animation/board_vfx_manager.dart';
 import '../components/bottom_action_bar.dart';
+import '../components/cascade_replay_dialog.dart';
 import '../components/cascade_score_card.dart';
+import '../components/codex_dialog.dart';
 import '../components/game_board_view.dart';
 import '../components/game_over_dialog.dart';
 import '../components/mode_selector_dialog.dart';
@@ -55,6 +58,7 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
   late final SoundService _sound;
   late final HapticService _haptics;
   late final TelemetryService _telemetry;
+  late final PlayerProfile _profile;
   late final AnimationController _pulseController;
   late final AnimationController _landscapeController;
   late final AnimationController _shakeAnimationController;
@@ -87,6 +91,7 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
     _sound = widget.soundService ?? const SystemSoundService();
     _haptics = widget.hapticService ?? const HapticService();
     _telemetry = widget.telemetryService ?? const LocalTelemetryService();
+    _profile = PlayerProfile();
 
     _displayBoard = _controller.state.board;
 
@@ -539,7 +544,14 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
         maxChain: _controller.state.maxChain,
       );
       await _runPrimalRushFinale();
-      _showVictoryDialog();
+      if (_controller.state.maxChain >= 3) {
+        _openCascadeReplayDialog(
+          _controller.state.maxChain,
+          _controller.state.score,
+        );
+      } else {
+        _showVictoryDialog();
+      }
     } else if (_controller.state.isGameOver) {
       _sound.onGameOver();
       _telemetry.logLevelFail(
@@ -696,6 +708,11 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
   }
 
   void _showVictoryDialog() {
+    final stars = _controller.state.shotsRemaining >= 15
+        ? 3
+        : (_controller.state.shotsRemaining >= 8 ? 2 : 1);
+    _profile.recordWin(stage: _controller.currentStage, stars: stars);
+
     showDialog(
       context: context,
       barrierDismissible: false,
@@ -723,6 +740,7 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
   }
 
   void _showGameOverDialog() {
+    _profile.recordLoss();
     showDialog(
       context: context,
       barrierDismissible: false,
@@ -755,6 +773,32 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
       context: context,
       backgroundColor: Colors.transparent,
       builder: (_) => SettingsSheet(settings: _settings),
+    );
+  }
+
+  void _openCodexDialog() {
+    showDialog(
+      context: context,
+      builder: (_) => CodexDialog(
+        profile: _profile,
+        onClose: () => Navigator.of(context).pop(),
+      ),
+    );
+  }
+
+  void _openCascadeReplayDialog(int peakWave, int totalScore) {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => CascadeReplayDialog(
+        peakWave: peakWave,
+        totalScore: totalScore,
+        waveDepths: _controller.waveDepths,
+        onContinue: () {
+          Navigator.of(context).pop();
+          _showVictoryDialog();
+        },
+      ),
     );
   }
 
@@ -854,6 +898,7 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
                       shotsRemaining: _controller.state.shotsRemaining,
                       shotsUntilRow: _controller.state.shotsUntilRow,
                       maxChain: _controller.state.maxChain,
+                      winStreak: _controller.state.consecutiveWins,
                       overdriveActive: _controller.overdriveActive,
                       canUndo: _controller.canUndo,
                       onModeChanged: (newMode) {
@@ -875,6 +920,77 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
                         _updateStatusForStage();
                       },
                     ),
+
+                    // NEON FEVER OVERDRIVE BANNER / CHARGE METER
+                    if (_controller.state.isFeverActive)
+                      Container(
+                        margin: const EdgeInsets.symmetric(
+                            horizontal: 24, vertical: 3),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 16, vertical: 5),
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [
+                              PrimalColors.neonMagenta,
+                              PrimalColors.primaryCyan
+                            ],
+                          ),
+                          borderRadius: BorderRadius.circular(18),
+                          boxShadow: [
+                            BoxShadow(
+                              color: PrimalColors.neonMagenta
+                                  .withValues(alpha: 0.55),
+                              blurRadius: 16,
+                            ),
+                          ],
+                        ),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.flash_on,
+                                  color: Colors.white, size: 16),
+                              const SizedBox(width: 6),
+                              Text(
+                                '⚡ NEON FEVER OVERDRIVE (2X PTS) ⚡  Moves: ${_controller.state.feverRemainingMoves}',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: 0.8,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
+                    else if (_controller.state.feverMeter > 0)
+                      Container(
+                        width: 160,
+                        height: 5,
+                        margin: const EdgeInsets.symmetric(vertical: 2),
+                        decoration: BoxDecoration(
+                          color: Colors.black38,
+                          borderRadius: BorderRadius.circular(3),
+                        ),
+                        child: FractionallySizedBox(
+                          alignment: Alignment.centerLeft,
+                          widthFactor:
+                              _controller.state.feverMeter.clamp(0.0, 1.0),
+                          child: Container(
+                            decoration: BoxDecoration(
+                              gradient: const LinearGradient(
+                                colors: [
+                                  PrimalColors.primaryCyan,
+                                  PrimalColors.neonMagenta
+                                ],
+                              ),
+                              borderRadius: BorderRadius.circular(3),
+                            ),
+                          ),
+                        ),
+                      ),
 
                     // STATUS MESSAGE PILL
                     Container(
@@ -1040,6 +1156,7 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
                       },
                       onHint: _triggerHint,
                       onSettings: _openSettings,
+                      onCodex: _openCodexDialog,
                       onContinue: () {
                         if (_controller.state.isWon) {
                           _controller.nextStage();
