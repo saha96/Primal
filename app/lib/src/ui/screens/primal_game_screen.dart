@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:primal_core/primal_core.dart';
@@ -6,6 +7,7 @@ import '../../audio/haptic_service.dart';
 import '../../audio/sound_service.dart';
 import '../../state/game_controller.dart';
 import '../../state/settings_controller.dart';
+import '../../telemetry/telemetry_service.dart';
 import '../../theme/primal_colors.dart';
 import '../animation/board_vfx_manager.dart';
 import '../components/bottom_action_bar.dart';
@@ -15,6 +17,8 @@ import '../components/game_over_dialog.dart';
 import '../components/mode_selector_dialog.dart';
 import '../components/next_shots_panel.dart';
 import '../components/pause_dialog.dart';
+import '../components/saga_map_dialog.dart';
+import '../components/second_chance_dialog.dart';
 import '../components/settings_sheet.dart';
 import '../components/share_dialog.dart';
 import '../components/top_chrome_bar.dart';
@@ -29,6 +33,7 @@ class PrimalGameScreen extends StatefulWidget {
   final SettingsController? settings;
   final SoundService? soundService;
   final HapticService? hapticService;
+  final TelemetryService? telemetryService;
 
   const PrimalGameScreen({
     super.key,
@@ -36,6 +41,7 @@ class PrimalGameScreen extends StatefulWidget {
     this.settings,
     this.soundService,
     this.hapticService,
+    this.telemetryService,
   });
 
   @override
@@ -48,17 +54,23 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
   late final SettingsController _settings;
   late final SoundService _sound;
   late final HapticService _haptics;
+  late final TelemetryService _telemetry;
   late final AnimationController _pulseController;
   late final AnimationController _landscapeController;
+  late final AnimationController _shakeAnimationController;
   late final BoardVfxManager _vfxManager;
   late final Ticker _vfxTicker;
 
   late Board _displayBoard;
   bool _isAnimating = false;
+  double _shakeIntensity = 0.0;
 
   final Set<String> _bloomingCellKeys = {};
   String? _softThunkCellKey;
+  (int, int)? _idleHintTarget;
+  final List<FloatingPointText> _floatingTexts = [];
   String _statusText = '';
+  Timer? _inactivityTimer;
 
   // Cascade Live Breakdown state
   int _activeWaveCount = 0;
@@ -74,6 +86,7 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
     _settings = widget.settings ?? SettingsController();
     _sound = widget.soundService ?? const SystemSoundService();
     _haptics = widget.hapticService ?? const HapticService();
+    _telemetry = widget.telemetryService ?? const LocalTelemetryService();
 
     _displayBoard = _controller.state.board;
 
@@ -87,6 +100,11 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
       duration: const Duration(seconds: 8),
     )..repeat();
 
+    _shakeAnimationController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 220),
+    );
+
     _vfxManager = BoardVfxManager();
     Duration lastElapsed = Duration.zero;
     _vfxTicker = createTicker((elapsed) {
@@ -99,7 +117,9 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
       ..start();
 
     _controller.addListener(_onControllerStateChanged);
+    _telemetry.logLevelStart(_controller.currentStage, _controller.mode);
     _updateStatusForStage();
+    _resetInactivityTimer();
   }
 
   void _onControllerStateChanged() {
@@ -110,17 +130,61 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
     }
   }
 
+  void _resetInactivityTimer() {
+    _inactivityTimer?.cancel();
+    _idleHintTarget = null;
+    _inactivityTimer = Timer(const Duration(seconds: 7), () {
+      if (mounted && !_isAnimating && !_controller.state.isWon && !_controller.state.isGameOver) {
+        final armed = _controller.state.currentShot;
+        for (int y = 0; y < _controller.state.board.height; y++) {
+          for (int x = 0; x < _controller.state.board.width; x++) {
+            final t = _controller.state.board.get(x, y);
+            if (t != null && t.containsPrime(armed)) {
+              setState(() {
+                _idleHintTarget = (x, y);
+              });
+              return;
+            }
+          }
+        }
+      }
+    });
+  }
+
+  void _triggerScreenShake(int wave) {
+    if (wave < 2) return;
+    _shakeIntensity = (wave * 2.6).clamp(3.0, 9.0);
+    _shakeAnimationController.forward(from: 0.0);
+  }
+
+  (int, int)? get _ftueTarget {
+    if (_controller.mode != GameMode.levels) return null;
+    return switch (_controller.currentStage) {
+      1 => (2, 3),
+      2 => (1, 3),
+      3 => (3, 2),
+      _ => null,
+    };
+  }
+
   @override
   void dispose() {
+    _inactivityTimer?.cancel();
     _controller.removeListener(_onControllerStateChanged);
     _vfxTicker.dispose();
     _vfxManager.dispose();
     _pulseController.dispose();
     _landscapeController.dispose();
+    _shakeAnimationController.dispose();
     super.dispose();
   }
 
   void _updateStatusForStage() {
+    if (_controller.isHammerArmed) {
+      _statusText = '🔨 HAMMER ARMED: Tap any tile to obliterate it!';
+      return;
+    }
+
     if (_controller.mode == GameMode.daily) {
       final undosLeft = 3 - _controller.state.undoCount;
       _statusText = 'Daily UTC Challenge · Undos: $undosLeft/3 remaining';
@@ -140,7 +204,7 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
     // Levels mode
     switch (_controller.currentStage) {
       case 1:
-        _statusText = 'Tap the matching color to ignite the domino reaction!';
+        _statusText = 'Tap the indicated tile to ignite your first cascade!';
         break;
       case 2:
         _statusText = 'Domino chain: 1 shot clears 4 waves!';
@@ -160,15 +224,37 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
     }
   }
 
-  /// Sequential Domino Cascade:
-  /// 1. Projectile travels across board to target tile
-  /// 2. Tile reacts upon impact (divides or explodes with diamond shards)
-  /// 3. Contagion beams radiate to 4-connected neighbors wave by wave
-  /// 4. Neighbors divide or explode in real-time
+  /// Sequential Domino Cascade with Game Juice, Floating Numbers & Screen Shake
   Future<void> _handleCellTap(int x, int y) async {
+    _resetInactivityTimer();
+
     if (_isAnimating ||
         _controller.state.isWon ||
         _controller.state.isGameOver) {
+      return;
+    }
+
+    // If Hammer booster is armed: smash the tile directly!
+    if (_controller.isHammerArmed) {
+      final hammerTile = _displayBoard.get(x, y);
+      if (hammerTile == null) return;
+
+      _sound.onCrystalPopped(0, 2);
+      _haptics.onCrystalPopped(2);
+      _vfxManager.spawnExplosion(x: x, y: y, primeIndex: 0);
+      _triggerScreenShake(3);
+
+      final hammerResult = _controller.hammer(x, y);
+      setState(() {
+        _displayBoard = _controller.state.board;
+        _updateStatusForStage();
+      });
+      _telemetry.logBoosterUsed('Sledgehammer');
+
+      if (hammerResult.nextState.isWon) {
+        await _runPrimalRushFinale();
+        _showVictoryDialog();
+      }
       return;
     }
 
@@ -180,6 +266,7 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
     if (targetTile == null ||
         armedPrime == null ||
         !targetTile.containsPrime(armedPrime)) {
+      _telemetry.logMisfire(x, y, armedPrime ?? 0);
       setState(() {
         _softThunkCellKey = '$x,$y';
         _statusText = 'Soft Thunk: Tile lacks armed factor (0 shots wasted).';
@@ -195,13 +282,13 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
       return;
     }
 
-    // Set _isAnimating = true BEFORE firing the engine so listeners do not overwrite _displayBoard!
     setState(() {
       _isAnimating = true;
       _activeWaveCount = 0;
       _activeWaveHistory.clear();
       _activeChordMultiplier = 1.0;
       _activeChainScore = 0;
+      _floatingTexts.clear();
     });
 
     final stepResult = _controller.fire(x, y);
@@ -216,7 +303,6 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
       primeIndex: armedPrime,
     );
 
-    // Wait for projectile to travel to target tile
     await Future.delayed(const Duration(milliseconds: 240));
     if (!mounted) return;
 
@@ -228,6 +314,7 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
     final initialEvents = events
         .where((e) =>
             (e is TileDividedEvent && e.wave == 0) ||
+            (e is IceCrackedEvent) ||
             (e is CrystalPoppedEvent && e.wave == 1) ||
             (e is CrystalBloomedEvent && e.wave == 1))
         .toList();
@@ -235,7 +322,18 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
     var lastPoppedLocations = <({int x, int y, int primeIndex})>[];
 
     for (final event in initialEvents) {
-      if (event is TileDividedEvent) {
+      if (event is IceCrackedEvent) {
+        _sound.onTileDivided(0);
+        _haptics.onTileDivided();
+        final currentTile = _displayBoard.get(event.x, event.y);
+        if (currentTile != null) {
+          final updatedTile = currentTile.crackIce();
+          setState(() {
+            _displayBoard = _displayBoard.set(event.x, event.y, updatedTile);
+            _statusText = '❄️ Ice cracked! (${event.remainingLayers} layers left)';
+          });
+        }
+      } else if (event is TileDividedEvent) {
         _sound.onTileDivided(event.removedPrimeIndex);
         _haptics.onTileDivided();
         final currentTile = _displayBoard.get(event.x, event.y);
@@ -244,7 +342,7 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
           setState(() {
             _displayBoard = _displayBoard.set(event.x, event.y, updatedTile);
             _statusText =
-                'Divided factor ${PrimePool.getPrime(event.removedPrimeIndex)}';
+                'Divided factor ${PrimePool.isWildcard(event.removedPrimeIndex) ? "Wildcard" : PrimePool.getPrime(event.removedPrimeIndex)}';
           });
         }
       } else if (event is CrystalPoppedEvent) {
@@ -268,6 +366,13 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
             primeIndex: event.primeIndex,
             points: wavePoints,
           ));
+          _floatingTexts.add(FloatingPointText(
+            text: '+$wavePoints',
+            color: PrimalColors.getPrimeColor(event.primeIndex),
+            gridX: event.x,
+            gridY: event.y,
+            createdAtSeconds: 0,
+          ));
           _statusText = 'Wave ${event.wave}: Crystal detonated!';
         });
       }
@@ -284,7 +389,6 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
     final sortedWaves = remainingWaves.toList()..sort();
 
     for (final wave in sortedWaves) {
-      // Natural rhythmic pause between waves
       await Future.delayed(const Duration(milliseconds: 140));
       if (!mounted) return;
 
@@ -294,6 +398,10 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
           .toList();
       final wavePops = events
           .whereType<CrystalPoppedEvent>()
+          .where((e) => e.wave == wave)
+          .toList();
+      final stoneDestructions = events
+          .whereType<StoneBlockerDestroyedEvent>()
           .where((e) => e.wave == wave)
           .toList();
 
@@ -312,6 +420,22 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
         });
       }
 
+      // Stone blocker destruction
+      for (final stone in stoneDestructions) {
+        _sound.onCrystalPopped(0, wave);
+        _vfxManager.spawnExplosion(x: stone.x, y: stone.y, primeIndex: 0);
+        setState(() {
+          _displayBoard = _displayBoard.set(stone.x, stone.y, null);
+          _floatingTexts.add(FloatingPointText(
+            text: '+30 Stone Smashed',
+            color: const Color(0xFF94A3B8),
+            gridX: stone.x,
+            gridY: stone.y,
+            createdAtSeconds: 0,
+          ));
+        });
+      }
+
       // Spawn contagion energy beams from previous pop locations
       for (final divide in waveDivides) {
         final origin = lastPoppedLocations.isNotEmpty
@@ -326,7 +450,6 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
         );
       }
 
-      // Wait for contagion beam travel
       await Future.delayed(const Duration(milliseconds: 120));
       if (!mounted) return;
 
@@ -343,11 +466,13 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
         }
       }
 
-      // Apply crystal pops in this wave
+      // Apply crystal pops in this wave with screen shake & floating callouts
       final nextPoppedLocations = <({int x, int y, int primeIndex})>[];
       for (final pop in wavePops) {
         _sound.onCrystalPopped(pop.primeIndex, pop.wave);
         _haptics.onCrystalPopped(pop.wave);
+        _triggerScreenShake(pop.wave);
+
         _vfxManager.spawnExplosion(
           x: pop.x,
           y: pop.y,
@@ -365,6 +490,13 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
             wave: pop.wave,
             primeIndex: pop.primeIndex,
             points: wavePoints,
+          ));
+          _floatingTexts.add(FloatingPointText(
+            text: pop.wave >= 3 ? 'CASCADE +$wavePoints!' : '+$wavePoints',
+            color: PrimalColors.getPrimeColor(pop.primeIndex),
+            gridX: pop.x,
+            gridY: pop.y,
+            createdAtSeconds: 0,
           ));
           _statusText = 'Wave ${pop.wave}: Cascade reaction!';
         });
@@ -391,18 +523,73 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
       _bloomingCellKeys.clear();
       _softThunkCellKey = null;
       _isAnimating = false;
-
-      if (_controller.state.isWon) {
-        _sound.onVictory();
-        _haptics.onVictory();
-        _showVictoryDialog();
-      } else if (_controller.state.isGameOver) {
-        _sound.onGameOver();
-        _showGameOverDialog();
-      } else {
-        _updateStatusForStage();
-      }
     });
+
+    if (_controller.state.isWon) {
+      _sound.onVictory();
+      _haptics.onVictory();
+      _telemetry.logLevelComplete(
+        stage: _controller.currentStage,
+        score: _controller.state.score,
+        shotsUsed: 30 - _controller.state.shotsRemaining,
+        maxChain: _controller.state.maxChain,
+      );
+      await _runPrimalRushFinale();
+      _showVictoryDialog();
+    } else if (_controller.state.isGameOver) {
+      _sound.onGameOver();
+      _telemetry.logLevelFail(
+        stage: _controller.currentStage,
+        reason: 'Shot budget exhausted',
+        movesRemaining: 0,
+      );
+      if (_controller.mode == GameMode.levels) {
+        _showSecondChanceDialog();
+      } else {
+        _showGameOverDialog();
+      }
+    } else {
+      _updateStatusForStage();
+    }
+  }
+
+  /// Sugar Crush / Primal Rush Finale: remaining moves fire into empty cells showering coins
+  Future<void> _runPrimalRushFinale() async {
+    final remaining = _controller.state.shotsRemaining;
+    if (remaining <= 0) return;
+
+    setState(() {
+      _statusText = '🌟 PRIMAL RUSH: Extra shots converting into bonus gold!';
+    });
+
+    for (int i = 0; i < remaining && i < 8; i++) {
+      await Future.delayed(const Duration(milliseconds: 110));
+      if (!mounted) return;
+
+      final targetX = (i * 2 + 1) % _controller.state.board.width;
+      final targetY = (i * 3 + 2) % _controller.state.board.height;
+
+      _vfxManager.spawnExplosion(
+        x: targetX,
+        y: targetY,
+        primeIndex: i % 4,
+      );
+      _sound.onCrystalPopped(i % 4, 1);
+      _haptics.onTileDivided();
+      _controller.addCoins(10);
+
+      setState(() {
+        _floatingTexts.add(FloatingPointText(
+          text: '+100 GOLD',
+          color: const Color(0xFFFFD54F),
+          gridX: targetX,
+          gridY: targetY,
+          createdAtSeconds: 0,
+        ));
+      });
+    }
+
+    await Future.delayed(const Duration(milliseconds: 250));
   }
 
   void _triggerHint() {
@@ -416,7 +603,7 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
         for (int y = 0; y < _controller.state.board.height; y++) {
           for (int x = 0; x < _controller.state.board.width; x++) {
             final tile = _controller.state.board.get(x, y);
-            if (tile != null && tile.primeIndices.contains(armedPrime)) {
+            if (tile != null && tile.containsPrime(armedPrime)) {
               _bloomingCellKeys.add('$x,$y');
               _statusText = '💡 Hint: Matching target highlighted!';
               return;
@@ -444,6 +631,62 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
           setState(() {});
         },
         onSelectMode: _openModeSelector,
+      ),
+    );
+  }
+
+  void _openSagaMap() {
+    showDialog(
+      context: context,
+      builder: (_) => SagaMapDialog(
+        currentStage: _controller.currentStage,
+        maxUnlockedStage: (_controller.currentStage + 2).clamp(1, 150),
+        totalStars: _controller.currentStage * 3 - 2,
+        coins: _controller.coins,
+        lives: _controller.lives,
+        onSelectStage: (stage) {
+          _controller.loadStage(stage);
+          _displayBoard = _controller.state.board;
+          _updateStatusForStage();
+          setState(() {});
+        },
+        onClaimStarChest: () {
+          _controller.addCoins(250);
+          setState(() {});
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('🎉 Star Vault unlocked! +250 Coins & +1 Hammer!'),
+              backgroundColor: Color(0xFF00E676),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  void _showSecondChanceDialog() {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => SecondChanceDialog(
+        playerCoins: _controller.coins,
+        onWatchAd: () {
+          _telemetry.logSecondChanceAccepted('rewarded_ad');
+          _controller.addExtraMoves(5);
+          _updateStatusForStage();
+          setState(() {});
+        },
+        onUseCoins: () {
+          _telemetry.logSecondChanceAccepted('coins');
+          _controller.addCoins(-100);
+          _controller.addExtraMoves(5);
+          _updateStatusForStage();
+          setState(() {});
+        },
+        onGiveUp: () {
+          _controller.consumeLife();
+          _showGameOverDialog();
+        },
       ),
     );
   }
@@ -541,6 +784,7 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
         _settings,
         _pulseController,
         _landscapeController,
+        _shakeAnimationController,
       ]),
       builder: (context, _) {
         final armedPrimeIdx = _controller.state.shotQueue.isNotEmpty
@@ -553,13 +797,17 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
             ? 'assets/images/fantasy_bg_portrait.jpg'
             : 'assets/images/fantasy_bg.jpg';
 
+        final shakeProgress = _shakeAnimationController.value;
+        final shakeOffset = Offset(
+          _shakeIntensity * math.sin(shakeProgress * math.pi * 6),
+          _shakeIntensity * 0.4 * math.cos(shakeProgress * math.pi * 6),
+        );
+
         return Scaffold(
           backgroundColor: PrimalColors.backgroundBase,
           body: Stack(
             children: [
-              // ─────────────────────────────────────────────────────────
-              // 1. FANTASY PARADISE ARTWORK & VECTOR BACKGROUND
-              // ─────────────────────────────────────────────────────────
+              // 1. FANTASY PARADISE ARTWORK BACKGROUND
               Positioned.fill(
                 child: Image.asset(
                   bgAsset,
@@ -572,7 +820,7 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
                   ),
                 ),
               ),
-              // Ultra-light ethereal gradient so the sky, floating castle and waterfalls pop vividly!
+              // Ethereal gradient framing
               Positioned.fill(
                 child: Container(
                   decoration: const BoxDecoration(
@@ -580,10 +828,9 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
                       center: Alignment.center,
                       radius: 1.2,
                       colors: [
-                        Color(
-                            0x14080E24), // only 8% opacity in center - crystal clear artwork!
-                        Color(0x33080E24), // 20% opacity mid
-                        Color(0x66040714), // subtle border framing
+                        Color(0x14080E24),
+                        Color(0x33080E24),
+                        Color(0x66040714),
                       ],
                       stops: [0.0, 0.7, 1.0],
                     ),
@@ -591,13 +838,11 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
                 ),
               ),
 
-              // ─────────────────────────────────────────────────────────
               // 2. MAIN GAME INTERACTION LAYER
-              // ─────────────────────────────────────────────────────────
               SafeArea(
                 child: Column(
                   children: [
-                    // TOP CHROME BAR (Logo, Level Pill with Stars, Moves & Pause)
+                    // TOP CHROME BAR
                     TopChromeBar(
                       mode: _controller.mode,
                       stage: _controller.currentStage,
@@ -612,7 +857,7 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
                         _displayBoard = _controller.state.board;
                         _updateStatusForStage();
                       },
-                      onOpenModeSelector: _openModeSelector,
+                      onOpenModeSelector: _openSagaMap,
                       onUndo: () {
                         _controller.undo();
                         _displayBoard = _controller.state.board;
@@ -646,99 +891,128 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
-                          color: _controller.overdriveActive
-                              ? PrimalColors.error
-                              : PrimalColors.accent,
+                          color: _controller.isHammerArmed
+                              ? const Color(0xFFFFD54F)
+                              : (_controller.overdriveActive
+                                  ? PrimalColors.error
+                                  : PrimalColors.accent),
                         ),
                       ),
                     ),
 
-                    // ADAPTIVE BOARD & SIDE PANELS
+                    // ADAPTIVE BOARD & SIDE PANELS (Wrapped in Screen Shake)
                     Expanded(
-                      child: LayoutBuilder(
-                        builder: (context, constraints) {
-                          final isWide = constraints.maxWidth >= 720;
+                      child: Transform.translate(
+                        offset: shakeOffset,
+                        child: LayoutBuilder(
+                          builder: (context, constraints) {
+                            final isWide = constraints.maxWidth >= 720;
 
-                          if (isWide) {
-                            // 3-COLUMN DESKTOP / TABLET / LANDSCAPE LAYOUT
-                            return Padding(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 24, vertical: 8),
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.center,
-                                children: [
-                                  // LEFT: Next Shots Vertical Dock
-                                  NextShotsPanel(
-                                    shotQueue: _controller.state.shotQueue,
-                                    colorblindMode: _settings.colorblindMode,
-                                    isVertical: true,
-                                  ),
+                            if (isWide) {
+                              // 3-COLUMN DESKTOP / TABLET / LANDSCAPE LAYOUT
+                              return Padding(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 24, vertical: 8),
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.center,
+                                  children: [
+                                    // LEFT: Next Shots Vertical Dock with HOLD pocket
+                                    NextShotsPanel(
+                                      shotQueue: _controller.state.shotQueue,
+                                      heldPrime: _controller.heldShot,
+                                      onHoldTap: () {
+                                        if (!_isAnimating) {
+                                          _controller.hold();
+                                          _sound.onShotFired(
+                                              _controller.state.currentShot);
+                                          _haptics.onTileDivided();
+                                        }
+                                      },
+                                      colorblindMode: _settings.colorblindMode,
+                                      isVertical: true,
+                                    ),
 
-                                  // CENTER: Game Board Grid
-                                  Expanded(
-                                    child: Center(
-                                      child: GameBoardView(
-                                        board: _displayBoard,
-                                        activePrimeIndex: armedPrimeIdx,
-                                        pulsePhase: _pulseController.value,
-                                        bloomingCellKeys: _bloomingCellKeys,
-                                        softThunkCellKey: _softThunkCellKey,
-                                        mathMode: _settings.mathMode,
-                                        colorblindMode:
-                                            _settings.colorblindMode,
-                                        vfxManager: _vfxManager,
-                                        onCellTap: _handleCellTap,
+                                    // CENTER: Game Board Grid
+                                    Expanded(
+                                      child: Center(
+                                        child: GameBoardView(
+                                          board: _displayBoard,
+                                          activePrimeIndex: armedPrimeIdx,
+                                          pulsePhase: _pulseController.value,
+                                          bloomingCellKeys: _bloomingCellKeys,
+                                          softThunkCellKey: _softThunkCellKey,
+                                          ftueTarget: _ftueTarget,
+                                          idleHintTarget: _idleHintTarget,
+                                          floatingTexts: _floatingTexts,
+                                          mathMode: _settings.mathMode,
+                                          colorblindMode:
+                                              _settings.colorblindMode,
+                                          vfxManager: _vfxManager,
+                                          onCellTap: _handleCellTap,
+                                        ),
                                       ),
                                     ),
-                                  ),
 
-                                  // RIGHT: Cascade Score Card
-                                  CascadeScoreCard(
-                                    waveCount: _activeWaveCount,
-                                    waveHistory: _activeWaveHistory,
-                                    chordMultiplier: _activeChordMultiplier,
-                                    totalChainScore: _activeChainScore,
-                                    currentScore: _controller.state.score,
+                                    // RIGHT: Cascade Score Card
+                                    CascadeScoreCard(
+                                      waveCount: _activeWaveCount,
+                                      waveHistory: _activeWaveHistory,
+                                      chordMultiplier: _activeChordMultiplier,
+                                      totalChainScore: _activeChainScore,
+                                      currentScore: _controller.state.score,
+                                    ),
+                                  ],
+                                ),
+                              );
+                            } else {
+                              // MOBILE PORTRAIT LAYOUT
+                              return Column(
+                                children: [
+                                  // Compact horizontal queue at top with HOLD pocket
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 16, vertical: 4),
+                                    child: NextShotsPanel(
+                                      shotQueue: _controller.state.shotQueue,
+                                      heldPrime: _controller.heldShot,
+                                      onHoldTap: () {
+                                        if (!_isAnimating) {
+                                          _controller.hold();
+                                          _sound.onShotFired(
+                                              _controller.state.currentShot);
+                                          _haptics.onTileDivided();
+                                        }
+                                      },
+                                      colorblindMode: _settings.colorblindMode,
+                                      isVertical: false,
+                                    ),
+                                  ),
+                                  // Board in center
+                                  Expanded(
+                                    child: GameBoardView(
+                                      board: _displayBoard,
+                                      activePrimeIndex: armedPrimeIdx,
+                                      pulsePhase: _pulseController.value,
+                                      bloomingCellKeys: _bloomingCellKeys,
+                                      softThunkCellKey: _softThunkCellKey,
+                                      ftueTarget: _ftueTarget,
+                                      idleHintTarget: _idleHintTarget,
+                                      floatingTexts: _floatingTexts,
+                                      mathMode: _settings.mathMode,
+                                      colorblindMode: _settings.colorblindMode,
+                                      vfxManager: _vfxManager,
+                                      onCellTap: _handleCellTap,
+                                    ),
                                   ),
                                 ],
-                              ),
-                            );
-                          } else {
-                            // MOBILE PORTRAIT LAYOUT
-                            return Column(
-                              children: [
-                                // Compact horizontal queue at top
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 16, vertical: 4),
-                                  child: NextShotsPanel(
-                                    shotQueue: _controller.state.shotQueue,
-                                    colorblindMode: _settings.colorblindMode,
-                                    isVertical: false,
-                                  ),
-                                ),
-                                // Board in center
-                                Expanded(
-                                  child: GameBoardView(
-                                    board: _displayBoard,
-                                    activePrimeIndex: armedPrimeIdx,
-                                    pulsePhase: _pulseController.value,
-                                    bloomingCellKeys: _bloomingCellKeys,
-                                    softThunkCellKey: _softThunkCellKey,
-                                    mathMode: _settings.mathMode,
-                                    colorblindMode: _settings.colorblindMode,
-                                    vfxManager: _vfxManager,
-                                    onCellTap: _handleCellTap,
-                                  ),
-                                ),
-                              ],
-                            );
-                          }
-                        },
+                              );
+                            }
+                          },
+                        ),
                       ),
                     ),
 
-                    // BOTTOM ACTION BAR (Score, Prominent Badged Buttons, Continue CTA)
+                    // BOTTOM ACTION BAR
                     BottomActionBar(
                       score: _controller.state.score,
                       undoCount: _controller.mode == GameMode.daily
@@ -746,6 +1020,13 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
                           : 1,
                       canUndo: _controller.canUndo && !_isAnimating,
                       hintCount: _hintCount,
+                      hammerCount: _controller.hammerCount,
+                      isHammerArmed: _controller.isHammerArmed,
+                      onHammer: () {
+                        _controller.toggleHammer();
+                        _haptics.onTileDivided();
+                        _updateStatusForStage();
+                      },
                       onUndo: () {
                         if (!_isAnimating) {
                           _controller.undo();

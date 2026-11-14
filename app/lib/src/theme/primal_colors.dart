@@ -97,20 +97,27 @@ abstract final class PrimalColors {
     Color(0xFF99F6E4), // 29
   ];
 
+  static const Color wildcardColor = Color(0xFFFFD700); // Radiant Gold
+  static const Color wildcardLightTint = Color(0xFFFFFBEB);
+  static const Color wildcardDarkShade = Color(0xFFB45309);
+
   /// Get the theme color associated with a prime index
   static Color getPrimeColor(int primeIndex) {
+    if (primeIndex == -1) return wildcardColor;
     if (primeIndex < 0) return textMuted;
     return primePalette[primeIndex % primePalette.length];
   }
 
   /// Get the darker 3D shade for sphere ambient occlusion
   static Color getPrimeDarkShade(int primeIndex) {
+    if (primeIndex == -1) return wildcardDarkShade;
     if (primeIndex < 0) return const Color(0xFF1E293B);
     return primeDarkShades[primeIndex % primeDarkShades.length];
   }
 
   /// Get the lighter 3D tint for sphere highlight
   static Color getPrimeLightTint(int primeIndex) {
+    if (primeIndex == -1) return wildcardLightTint;
     if (primeIndex < 0) return Colors.white;
     return primeLightTints[primeIndex % primeLightTints.length];
   }

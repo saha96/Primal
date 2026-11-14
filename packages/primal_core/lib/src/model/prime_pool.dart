@@ -33,6 +33,11 @@ class PrimePool {
     113,
   ];
 
+  /// Special index representing a Prism Wildcard shot
+  static const int prismWildcardIndex = -1;
+
+  static bool isWildcard(int index) => index == prismWildcardIndex;
+
   static int getPrime(int index) {
     if (index < 0 || index >= primes.length) {
       throw RangeError.index(index, primes, 'prime index out of range');

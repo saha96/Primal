@@ -2,6 +2,7 @@ import '../model/action.dart';
 import '../model/board.dart';
 import '../model/event.dart';
 import '../model/game_state.dart';
+import '../model/prime_pool.dart';
 import '../prng/fair_shot_generator.dart';
 import '../prng/pcg32.dart';
 import '../procedural/level_generator.dart';
@@ -15,6 +16,8 @@ StepResult step(GameState state, GameAction action) {
   return switch (action) {
     FireAction(:final x, :final y) => _resolveFire(state, x, y),
     UndoAction() => _resolveUndo(state),
+    HoldAction() => _resolveHold(state),
+    HammerAction(:final x, :final y) => _resolveHammer(state, x, y),
   };
 }
 
@@ -31,6 +34,91 @@ StepResult _resolveUndo(GameState state) {
   );
 
   return StepResult(nextState, const [UndoPerformedEvent()]);
+}
+
+StepResult _resolveHold(GameState state) {
+  if (state.shotQueue.isEmpty) {
+    return StepResult(state, const []);
+  }
+
+  final currentActive = state.currentShot;
+  final queue = List<int>.from(state.shotQueue);
+
+  if (state.heldShot == null) {
+    queue.removeAt(0);
+    if (queue.isEmpty) {
+      final shotRng = Pcg32(state.stateHash + 77);
+      queue.add(FairShotGenerator.nextShot(
+        board: state.board,
+        activeKey: const [0, 1, 2, 3],
+        rng: shotRng,
+      ));
+    }
+    final nextState = state.copyWith(
+      heldShot: currentActive,
+      shotQueue: queue,
+    );
+    return StepResult(nextState, [
+      ShotHeldEvent(
+        activePrime: nextState.currentShot,
+        previousHeldPrime: null,
+      ),
+    ]);
+  } else {
+    final prevHeld = state.heldShot!;
+    queue[0] = prevHeld;
+    final nextState = state.copyWith(
+      heldShot: currentActive,
+      shotQueue: queue,
+    );
+    return StepResult(nextState, [
+      ShotHeldEvent(
+        activePrime: prevHeld,
+        previousHeldPrime: currentActive,
+      ),
+    ]);
+  }
+}
+
+StepResult _resolveHammer(GameState state, int targetX, int targetY) {
+  final targetTile = state.board.get(targetX, targetY);
+  if (targetTile == null) {
+    return StepResult(state, [
+      ActionRejectedEvent(
+        targetX: targetX,
+        targetY: targetY,
+        reason: 'empty_cell',
+      ),
+    ]);
+  }
+
+  if (state.hammerCount <= 0) {
+    return StepResult(state, [
+      ActionRejectedEvent(
+        targetX: targetX,
+        targetY: targetY,
+        reason: 'no_hammers_remaining',
+      ),
+    ]);
+  }
+
+  final nextBoard = state.board.set(targetX, targetY, null);
+  final isWon = nextBoard.isEmpty;
+  final nextScore = state.score + 50;
+
+  final nextState = state.copyWith(
+    board: nextBoard,
+    score: nextScore,
+    hammerCount: (state.hammerCount - 1).clamp(0, 999),
+    isWon: isWon,
+    history: [...state.history, state],
+    moveHistory: [...state.moveHistory, FireAction(targetX, targetY)],
+  );
+
+  return StepResult(nextState, [
+    HammerUsedEvent(targetX: targetX, targetY: targetY),
+    if (isWon) WinEvent(nextScore),
+  ]);
 }
 
 StepResult _resolveFire(GameState state, int targetX, int targetY) {
@@ -69,6 +157,36 @@ StepResult _resolveFire(GameState state, int targetX, int targetY) {
     ]);
   }
 
+  // Ice Shield Rule: An ice layer absorbs the hit and cracks first
+  if (targetTile.isFrozen) {
+    final crackedTile = targetTile.crackIce();
+    final updatedBoard = state.board.set(targetX, targetY, crackedTile);
+    final shotQueue = List<int>.from(state.shotQueue)..removeAt(0);
+    final nextHistory = [...state.history, state];
+    final nextMoves = [...state.moveHistory, FireAction(targetX, targetY)];
+    final nextShotsRemaining = state.shotsRemaining - 1;
+    final isGameOver = state.mode != GameMode.endless && nextShotsRemaining <= 0;
+
+    final nextState = state.copyWith(
+      board: updatedBoard,
+      shotQueue: shotQueue,
+      shotsRemaining: nextShotsRemaining,
+      isGameOver: isGameOver,
+      history: nextHistory,
+      moveHistory: nextMoves,
+    );
+
+    return StepResult(nextState, [
+      ShotFiredEvent(primeIndex: shotPrime, targetX: targetX, targetY: targetY),
+      IceCrackedEvent(
+        x: targetX,
+        y: targetY,
+        remainingLayers: crackedTile.iceLayers,
+      ),
+      if (isGameOver) const GameOverEvent('Shot budget exhausted'),
+    ]);
+  }
+
   // Valid Hit: Save history for Undo
   final nextHistory = [...state.history, state];
   final nextMoves = [...state.moveHistory, FireAction(targetX, targetY)];
@@ -87,12 +205,17 @@ StepResult _resolveFire(GameState state, int targetX, int targetY) {
   int currentScore = state.score;
   int maxWaveReached = 0;
 
+  // Determine actual removed prime index (wildcard takes the first factor)
+  final removedPrime = PrimePool.isWildcard(shotPrime)
+      ? targetTile.primeIndices.first
+      : shotPrime;
+
   // Consume matching prime from target tile
   final dividedTile = targetTile.removePrime(shotPrime);
   events.add(TileDividedEvent(
     x: targetX,
     y: targetY,
-    removedPrimeIndex: shotPrime,
+    removedPrimeIndex: removedPrime,
     remainingSegments: dividedTile.segmentCount,
     wave: 0,
   ));
@@ -164,8 +287,34 @@ StepResult _resolveFire(GameState state, int targetX, int targetY) {
     for (final (cx, cy, crystalPrime) in currentWaveCrystals) {
       for (final (nx, ny) in boardSnapshot.neighbors(cx, cy)) {
         final snapshotNeighbor = boardSnapshot.get(nx, ny);
-        if (snapshotNeighbor != null &&
-            snapshotNeighbor.containsPrime(crystalPrime)) {
+        if (snapshotNeighbor == null) continue;
+
+        // Inert Stone Blockers are shattered by adjacent crystal shockwaves!
+        if (snapshotNeighbor.isStoneBlocker) {
+          currentBoard = currentBoard.set(nx, ny, null);
+          events.add(StoneBlockerDestroyedEvent(x: nx, y: ny, wave: waveNumber));
+          currentScore += 30;
+          continue;
+        }
+
+        // Frozen ice shield absorbs the shockwave and cracks
+        if (snapshotNeighbor.isFrozen) {
+          if (snapshotNeighbor.containsPrime(crystalPrime)) {
+            final liveNeighbor = currentBoard.get(nx, ny);
+            if (liveNeighbor != null && liveNeighbor.isFrozen) {
+              final cracked = liveNeighbor.crackIce();
+              currentBoard = currentBoard.set(nx, ny, cracked);
+              events.add(IceCrackedEvent(
+                x: nx,
+                y: ny,
+                remainingLayers: cracked.iceLayers,
+              ));
+            }
+          }
+          continue;
+        }
+
+        if (snapshotNeighbor.containsPrime(crystalPrime)) {
           final liveNeighbor = currentBoard.get(nx, ny);
           if (liveNeighbor != null &&
               liveNeighbor.containsPrime(crystalPrime)) {
@@ -250,7 +399,6 @@ StepResult _resolveFire(GameState state, int targetX, int targetY) {
     }
 
     // In Endless Mode: Maintain an endless, fair 5-shot queue dynamically
-    // Cleanse orphaned shots that no longer exist on the board so player never dead-ends
     final activePrimes = currentBoard.activePrimesOnBoard;
     if (activePrimes.isNotEmpty) {
       shotQueue.removeWhere((prime) => !activePrimes.contains(prime));

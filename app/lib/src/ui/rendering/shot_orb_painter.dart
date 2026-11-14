@@ -91,13 +91,14 @@ class ShotOrbPainter extends CustomPainter {
       ..strokeWidth = isArmed ? 2.2 : 1.2;
     canvas.drawCircle(center, radius, rimPaint);
 
-    // 6. Numeric value text with drop shadow
+    // 6. Numeric value text or Wildcard star with drop shadow
+    final isWildcard = primeIndex == -1;
     final textSpan = TextSpan(
-      text: '$primeValue',
+      text: isWildcard ? '✦' : '$primeValue',
       style: PrimalTypography.statValue.copyWith(
-        fontSize: (radius * 0.72).clamp(11.0, 20.0),
+        fontSize: (radius * (isWildcard ? 0.95 : 0.72)).clamp(11.0, 24.0),
         fontWeight: FontWeight.w900,
-        color: Colors.white,
+        color: isWildcard ? const Color(0xFFFFF9C4) : Colors.white,
         shadows: const [
           Shadow(blurRadius: 4, color: Colors.black87, offset: Offset(0, 1.5)),
         ],

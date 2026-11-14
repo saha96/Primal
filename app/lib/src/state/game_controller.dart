@@ -12,6 +12,7 @@ class GameController extends ChangeNotifier {
   final List<int> _waveDepths = [];
   StepResult? _lastStepResult;
   bool _overdriveActive = false;
+  bool _isHammerArmed = false;
 
   GameMode get mode => _mode;
   int get currentStage => _currentStage;
@@ -20,6 +21,11 @@ class GameController extends ChangeNotifier {
   StepResult? get lastStepResult => _lastStepResult;
   bool get canUndo => _state.canUndo;
   bool get overdriveActive => _overdriveActive;
+  bool get isHammerArmed => _isHammerArmed;
+  int? get heldShot => _state.heldShot;
+  int get hammerCount => _state.hammerCount;
+  int get coins => _state.coins;
+  int get lives => _state.lives;
   List<int> get waveDepths => List.unmodifiable(_waveDepths);
 
   GameController(
@@ -55,6 +61,7 @@ class GameController extends ChangeNotifier {
     _waveDepths.clear();
     _lastStepResult = null;
     _overdriveActive = false;
+    _isHammerArmed = false;
 
     if (stage <= 5) {
       _initialStageState = OnboardingCurricula.getStage(stage) ??
@@ -80,6 +87,7 @@ class GameController extends ChangeNotifier {
     _waveDepths.clear();
     _lastStepResult = null;
     _overdriveActive = false;
+    _isHammerArmed = false;
 
     final stageOffset = 10 + (now.day % 12);
     final levelData = LevelBuilder.buildLevel(
@@ -105,6 +113,7 @@ class GameController extends ChangeNotifier {
     _waveDepths.clear();
     _lastStepResult = null;
     _overdriveActive = false;
+    _isHammerArmed = false;
 
     final params = DifficultyParams.forStage(5);
     final board = LevelGenerator.generateBoard(
@@ -143,6 +152,7 @@ class GameController extends ChangeNotifier {
     _waveDepths.clear();
     _lastStepResult = null;
     _overdriveActive = false;
+    _isHammerArmed = false;
     _state = _initialStageState;
     notifyListeners();
   }
@@ -156,8 +166,65 @@ class GameController extends ChangeNotifier {
     }
   }
 
+  /// Toggle Sledgehammer targeting mode
+  void toggleHammer() {
+    if (_state.hammerCount <= 0 && !_isHammerArmed) return;
+    _isHammerArmed = !_isHammerArmed;
+    notifyListeners();
+  }
+
+  /// Hold or swap the active shot into the Hold pocket
+  StepResult hold() {
+    if (_state.isWon || _state.isGameOver) return StepResult(_state, const []);
+    final result = step(_state, const HoldAction());
+    _state = result.nextState;
+    _lastStepResult = result;
+    notifyListeners();
+    return result;
+  }
+
+  /// Execute a hammer smash at cell (x, y)
+  StepResult hammer(int x, int y) {
+    _isHammerArmed = false;
+    final result = step(_state, HammerAction(x, y));
+    if (!result.events.any((e) => e is ActionRejectedEvent)) {
+      _history.add(_state);
+      _state = result.nextState;
+      _lastStepResult = result;
+      notifyListeners();
+    }
+    return result;
+  }
+
+  /// Grant extra shots (for Second Chance video/coins offer)
+  void addExtraMoves(int count) {
+    _state = _state.copyWith(
+      shotsRemaining: _state.shotsRemaining + count,
+      isGameOver: false,
+    );
+    notifyListeners();
+  }
+
+  /// Add coins to player balance
+  void addCoins(int amount) {
+    _state = _state.copyWith(coins: _state.coins + amount);
+    notifyListeners();
+  }
+
+  /// Deduct 1 life if beyond stage 20
+  void consumeLife() {
+    if (_currentStage > 20) {
+      _state = _state.copyWith(lives: (_state.lives - 1).clamp(0, 5));
+      notifyListeners();
+    }
+  }
+
   /// Execute a fire action at target cell (x, y)
   StepResult fire(int x, int y) {
+    if (_isHammerArmed) {
+      return hammer(x, y);
+    }
+
     if (_state.isWon || _state.isGameOver) {
       return StepResult(_state, const []);
     }

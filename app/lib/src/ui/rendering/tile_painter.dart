@@ -7,7 +7,9 @@ import 'prime_glyph_painter.dart';
 
 /// Elite CustomPainter implementing the 3D Fantasy Visual Grammar:
 /// - Single Factor Prime = Glossy 3D Crystal Sphere/Marble with specular highlight & bounce light.
-/// - Multi-Factor Composite = 3D Beveled Segmented Donut Ring with dark hollow core.
+/// - Multi-Factor Composite = 3D Beveled Segmented Donut Ring with geometric Pip shape indicators.
+/// - Stone Blocker = Runic Slate Monolith with glowing fissures.
+/// - Ice Shield = Glacial crystalline coating with dynamic crack patterns.
 /// - Synchrony Affordance: Matching armed segments pulse with intense neon aura; non-matching dim to 60%.
 /// - Detonation & Bloom VFX: Starburst flare, radiant rays, and faceted diamond crystal shards.
 class TilePainter extends CustomPainter {
@@ -31,14 +33,12 @@ class TilePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (tile.segmentCount == 0) return;
-
     final center = Offset(size.width / 2, size.height / 2);
     final baseRadius = size.width / 2 - 3;
 
     // Check if tile contains the currently armed prime shot
     final hasActivePrime = activePrimeIndex != null &&
-        tile.primeIndices.contains(activePrimeIndex!);
+        tile.containsPrime(activePrimeIndex!);
 
     // Synchrony dimming: non-matching tiles dim to 60%
     final baseOpacity =
@@ -53,6 +53,17 @@ class TilePainter extends CustomPainter {
       canvas.translate(-center.dx, -center.dy);
     }
 
+    if (tile.isStoneBlocker) {
+      _drawStoneBlocker(canvas, center, baseRadius, baseOpacity, size);
+      canvas.restore();
+      return;
+    }
+
+    if (tile.segmentCount == 0) {
+      canvas.restore();
+      return;
+    }
+
     if (tile.segmentCount == 1) {
       // ─────────────────────────────────────────────────────────────
       // 3D GLOSSY SPHERE (Prime Crystal)
@@ -63,6 +74,13 @@ class TilePainter extends CustomPainter {
       // 3D BEVELED TORUS RING (Composite Tile)
       // ─────────────────────────────────────────────────────────────
       _drawCompositeRing(canvas, center, baseRadius, baseOpacity, size);
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // ICE SHIELD: Glacial Frost & Crack Layer
+    // ─────────────────────────────────────────────────────────────
+    if (tile.isFrozen) {
+      _drawIceShield(canvas, center, baseRadius, tile.iceLayers);
     }
 
     // ─────────────────────────────────────────────────────────────
@@ -80,6 +98,133 @@ class TilePainter extends CustomPainter {
     }
 
     canvas.restore();
+  }
+
+  void _drawStoneBlocker(
+    Canvas canvas,
+    Offset center,
+    double baseRadius,
+    double baseOpacity,
+    Size size,
+  ) {
+    final rect = Rect.fromCircle(center: center, radius: baseRadius * 0.88);
+    final rrect = RRect.fromRectAndRadius(rect, const Radius.circular(10));
+
+    // Stone drop shadow
+    final shadowPaint = Paint()
+      ..color = Colors.black.withAlpha((180 * baseOpacity).toInt())
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6);
+    canvas.drawRRect(rrect.shift(const Offset(0, 3)), shadowPaint);
+
+    // Stone body gradient (dark slate runic block)
+    final stonePaint = Paint()
+      ..shader = const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [Color(0xFF334155), Color(0xFF1E293B), Color(0xFF0F172A)],
+      ).createShader(rect);
+    canvas.drawRRect(rrect, stonePaint);
+
+    // 3D Stone beveled rim
+    final rimPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.0
+      ..color = const Color(0xFF64748B).withAlpha((180 * baseOpacity).toInt());
+    canvas.drawRRect(rrect, rimPaint);
+
+    // Ancient runic fissure (cracked stone symbol)
+    final runePaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.4
+      ..strokeCap = StrokeCap.round
+      ..color = const Color(0xFF94A3B8).withAlpha((190 * baseOpacity).toInt());
+
+    final path = Path()
+      ..moveTo(center.dx - baseRadius * 0.35, center.dy - baseRadius * 0.35)
+      ..lineTo(center.dx, center.dy - baseRadius * 0.1)
+      ..lineTo(center.dx - baseRadius * 0.1, center.dy + baseRadius * 0.2)
+      ..lineTo(center.dx + baseRadius * 0.35, center.dy + baseRadius * 0.35);
+    canvas.drawPath(path, runePaint);
+
+    // Center rune diamond
+    final runeDot = Paint()
+      ..color = const Color(0xFF38BDF8).withAlpha((200 * baseOpacity).toInt())
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2);
+    canvas.drawCircle(center, 3.5, runeDot);
+  }
+
+  void _drawIceShield(
+    Canvas canvas,
+    Offset center,
+    double baseRadius,
+    int iceLayers,
+  ) {
+    final radius = baseRadius * 0.94;
+
+    // Translucent glacial aura
+    final frostGlow = Paint()
+      ..color = const Color(0xFF7DD3FC).withAlpha(120)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8);
+    canvas.drawCircle(center, radius + 2, frostGlow);
+
+    // Crystalline frost glaze
+    final icePaint = Paint()
+      ..shader = RadialGradient(
+        center: const Alignment(-0.2, -0.2),
+        radius: 0.9,
+        colors: [
+          const Color(0xFFBAE6FD).withAlpha(160),
+          const Color(0xFF38BDF8).withAlpha(110),
+          const Color(0xFF0284C7).withAlpha(80),
+        ],
+      ).createShader(Rect.fromCircle(center: center, radius: radius));
+    canvas.drawCircle(center, radius, icePaint);
+
+    // Sharp ice crack lines
+    final crackPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.8
+      ..strokeCap = StrokeCap.round
+      ..color = Colors.white.withAlpha(220);
+
+    final crackPath = Path()
+      ..moveTo(center.dx - radius * 0.5, center.dy - radius * 0.3)
+      ..lineTo(center.dx - radius * 0.1, center.dy - radius * 0.1)
+      ..lineTo(center.dx + radius * 0.1, center.dy + radius * 0.2)
+      ..lineTo(center.dx + radius * 0.6, center.dy + radius * 0.4)
+      ..moveTo(center.dx - radius * 0.1, center.dy - radius * 0.1)
+      ..lineTo(center.dx + radius * 0.3, center.dy - radius * 0.5);
+    canvas.drawPath(crackPath, crackPaint);
+
+    // Frost rim
+    final rimPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.0
+      ..color = const Color(0xFFE0F2FE).withAlpha(200);
+    canvas.drawCircle(center, radius, rimPaint);
+
+    // If multiple layers, draw frost indicator badge
+    if (iceLayers > 1) {
+      final badgeCenter =
+          Offset(center.dx + radius * 0.55, center.dy - radius * 0.55);
+      final badgePaint = Paint()..color = const Color(0xFF0369A1);
+      canvas.drawCircle(badgeCenter, 8, badgePaint);
+      final textSpan = TextSpan(
+        text: '$iceLayers',
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 10,
+          fontWeight: FontWeight.bold,
+        ),
+      );
+      final tp =
+          TextPainter(text: textSpan, textDirection: TextDirection.ltr)
+            ..layout();
+      tp.paint(
+          canvas,
+          Offset(
+              badgeCenter.dx - tp.width / 2, badgeCenter.dy - tp.height / 2));
+    }
   }
 
   void _drawPrimeSphere(
@@ -161,16 +306,14 @@ class TilePainter extends CustomPainter {
       ..strokeWidth = 1.4;
     canvas.drawCircle(center, radius, rimPaint);
 
-    // Colorblind glyph indicator
-    if (colorblindMode) {
-      PrimeGlyphPainter.drawGlyph(
-        canvas,
-        center,
-        4.5,
-        primeIdx,
-        Colors.white.withAlpha((220 * baseOpacity).toInt()),
-      );
-    }
+    // Pip Shape indicator in center of crystal
+    PrimeGlyphPainter.drawGlyph(
+      canvas,
+      center,
+      radius * 0.34,
+      primeIdx,
+      Colors.white.withAlpha((220 * baseOpacity).toInt()),
+    );
   }
 
   void _drawCompositeRing(
@@ -210,7 +353,8 @@ class TilePainter extends CustomPainter {
 
     for (int i = 0; i < segmentCount; i++) {
       final primeIdx = tile.primeIndices[i];
-      final isMatchingArmed = activePrimeIndex == primeIdx;
+      final isMatchingArmed = activePrimeIndex == primeIdx ||
+          (activePrimeIndex != null && activePrimeIndex == -1);
       final primeColor = PrimalColors.getPrimeColor(primeIdx);
       final lightTint = PrimalColors.getPrimeLightTint(primeIdx);
       final darkShade = PrimalColors.getPrimeDarkShade(primeIdx);
@@ -281,21 +425,19 @@ class TilePainter extends CustomPainter {
         highlightPaint,
       );
 
-      // Colorblind accessibility glyph along the arc
-      if (colorblindMode) {
-        final midAngle = currentAngle + sweepPerSegment / 2;
-        final glyphCenter = Offset(
-          center.dx + ringRadius * math.cos(midAngle),
-          center.dy + ringRadius * math.sin(midAngle),
-        );
-        PrimeGlyphPainter.drawGlyph(
-          canvas,
-          glyphCenter,
-          3.8,
-          primeIdx,
-          Colors.white,
-        );
-      }
+      // Pip & Shape indicator along the arc (circle, triangle, square, diamond)
+      final midAngle = currentAngle + sweepPerSegment / 2;
+      final glyphCenter = Offset(
+        center.dx + ringRadius * math.cos(midAngle),
+        center.dy + ringRadius * math.sin(midAngle),
+      );
+      PrimeGlyphPainter.drawGlyph(
+        canvas,
+        glyphCenter,
+        3.8,
+        primeIdx,
+        Colors.white.withAlpha((230 * baseOpacity).toInt()),
+      );
 
       currentAngle += sweepPerSegment + gapAngle;
     }
@@ -320,12 +462,11 @@ class TilePainter extends CustomPainter {
     final shardRimPaint = Paint()
       ..color = Colors.white
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.2;
+      ..strokeWidth = 1.0;
 
-    final random = math.Random(center.dx.toInt() ^ center.dy.toInt());
-    for (int i = 0; i < 7; i++) {
-      final angle = (i * 2 * math.pi / 7) + random.nextDouble() * 0.3;
-      final dist = baseRadius * (0.8 + random.nextDouble() * 0.5);
+    for (int i = 0; i < 8; i++) {
+      final angle = (i * math.pi / 4) + (pulsePhase * 0.5);
+      final dist = baseRadius * (0.85 + 0.35 * pulsePhase);
       final shardCenter = Offset(
         center.dx + dist * math.cos(angle),
         center.dy + dist * math.sin(angle),

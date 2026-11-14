@@ -186,3 +186,63 @@ final class GameOverEvent extends GameEvent {
   @override
   String toString() => 'GameOverEvent(reason: $reason)';
 }
+
+/// A shot was held or swapped into the hold pocket
+final class ShotHeldEvent extends GameEvent {
+  final int activePrime;
+  final int? previousHeldPrime;
+
+  const ShotHeldEvent({
+    required this.activePrime,
+    this.previousHeldPrime,
+  });
+
+  @override
+  String toString() =>
+      'ShotHeldEvent(active: $activePrime, prevHeld: $previousHeldPrime)';
+}
+
+/// Sledgehammer smashed a tile
+final class HammerUsedEvent extends GameEvent {
+  final int targetX;
+  final int targetY;
+
+  const HammerUsedEvent({required this.targetX, required this.targetY});
+
+  @override
+  String toString() => 'HammerUsedEvent(($targetX, $targetY))';
+}
+
+/// An ice layer on a tile cracked
+final class IceCrackedEvent extends GameEvent {
+  final int x;
+  final int y;
+  final int remainingLayers;
+
+  const IceCrackedEvent({
+    required this.x,
+    required this.y,
+    required this.remainingLayers,
+  });
+
+  @override
+  String toString() =>
+      'IceCrackedEvent(($x, $y), remainingLayers: $remainingLayers)';
+}
+
+/// A stone blocker was destroyed by an adjacent shockwave
+final class StoneBlockerDestroyedEvent extends GameEvent {
+  final int x;
+  final int y;
+  final int wave;
+
+  const StoneBlockerDestroyedEvent({
+    required this.x,
+    required this.y,
+    required this.wave,
+  });
+
+  @override
+  String toString() => 'StoneBlockerDestroyedEvent(($x, $y), wave: $wave)';
+}
+

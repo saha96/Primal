@@ -4,15 +4,19 @@ import '../../theme/primal_colors.dart';
 import '../rendering/shot_orb_painter.dart';
 
 /// Next Shots Panel: Frosted glass panel displaying the vertical queue
-/// of upcoming prime shot marble orbs.
+/// of upcoming prime shot marble orbs, plus the tactical HOLD/SWAP pocket.
 class NextShotsPanel extends StatelessWidget {
   final List<int> shotQueue;
+  final int? heldPrime;
+  final VoidCallback? onHoldTap;
   final bool colorblindMode;
   final bool isVertical;
 
   const NextShotsPanel({
     super.key,
     required this.shotQueue,
+    this.heldPrime,
+    this.onHoldTap,
     this.colorblindMode = false,
     this.isVertical = true,
   });
@@ -21,14 +25,18 @@ class NextShotsPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final hasShot = shotQueue.isNotEmpty;
     final armedPrimeIdx = hasShot ? shotQueue.first : null;
-    final armedPrimeVal = hasShot ? PrimePool.getPrime(shotQueue.first) : null;
+    final armedPrimeVal = hasShot
+        ? (PrimePool.isWildcard(shotQueue.first)
+            ? 0
+            : PrimePool.getPrime(shotQueue.first))
+        : null;
 
     final queuedIndices = shotQueue.length > 1
         ? shotQueue.sublist(1, shotQueue.length.clamp(1, 4))
         : <int>[];
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       decoration: BoxDecoration(
         color: PrimalColors.glassPanel,
         borderRadius: BorderRadius.circular(22),
@@ -57,12 +65,12 @@ class NextShotsPanel extends StatelessWidget {
                     color: PrimalColors.textPrimary,
                   ),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 12),
                 // Armed Active Shot (Top)
                 if (hasShot)
                   SizedBox(
-                    width: 52,
-                    height: 52,
+                    width: 50,
+                    height: 50,
                     child: CustomPaint(
                       painter: ShotOrbPainter(
                         primeIndex: armedPrimeIdx!,
@@ -73,24 +81,30 @@ class NextShotsPanel extends StatelessWidget {
                     ),
                   )
                 else
-                  _emptyOrb(52),
-                const SizedBox(height: 12),
+                  _emptyOrb(50),
+                const SizedBox(height: 10),
                 // Upcoming Queue Orbs (Below)
                 for (final primeIdx in queuedIndices) ...[
                   SizedBox(
-                    width: 42,
-                    height: 42,
+                    width: 38,
+                    height: 38,
                     child: CustomPaint(
                       painter: ShotOrbPainter(
                         primeIndex: primeIdx,
-                        primeValue: PrimePool.getPrime(primeIdx),
+                        primeValue: PrimePool.isWildcard(primeIdx)
+                            ? 0
+                            : PrimePool.getPrime(primeIdx),
                         isArmed: false,
                         colorblindMode: colorblindMode,
                       ),
                     ),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 8),
                 ],
+                const SizedBox(height: 6),
+                const Divider(color: Color(0x33FFFFFF), height: 12),
+                // Hold / Swap Pocket
+                _buildHoldPocket(),
               ],
             )
           : Row(
@@ -99,16 +113,16 @@ class NextShotsPanel extends StatelessWidget {
                 const Text(
                   'Next Shots:',
                   style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: PrimalColors.textPrimary,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: PrimalColors.textSecondary,
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 8),
                 if (hasShot)
                   SizedBox(
-                    width: 44,
-                    height: 44,
+                    width: 36,
+                    height: 36,
                     child: CustomPaint(
                       painter: ShotOrbPainter(
                         primeIndex: armedPrimeIdx!,
@@ -119,16 +133,18 @@ class NextShotsPanel extends StatelessWidget {
                     ),
                   )
                 else
-                  _emptyOrb(44),
-                const SizedBox(width: 8),
+                  _emptyOrb(36),
+                const SizedBox(width: 6),
                 for (final primeIdx in queuedIndices) ...[
                   SizedBox(
-                    width: 34,
-                    height: 34,
+                    width: 30,
+                    height: 30,
                     child: CustomPaint(
                       painter: ShotOrbPainter(
                         primeIndex: primeIdx,
-                        primeValue: PrimePool.getPrime(primeIdx),
+                        primeValue: PrimePool.isWildcard(primeIdx)
+                            ? 0
+                            : PrimePool.getPrime(primeIdx),
                         isArmed: false,
                         colorblindMode: colorblindMode,
                       ),
@@ -136,8 +152,80 @@ class NextShotsPanel extends StatelessWidget {
                   ),
                   const SizedBox(width: 6),
                 ],
+                const SizedBox(width: 8),
+                _buildHoldPocket(compact: true),
               ],
             ),
+    );
+  }
+
+  Widget _buildHoldPocket({bool compact = false}) {
+    final hasHeld = heldPrime != null;
+    return GestureDetector(
+      onTap: onHoldTap,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: compact ? 34 : 44,
+            height: compact ? 34 : 44,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: hasHeld
+                  ? const Color(0x33B388FF)
+                  : const Color(0x1AFFFFFF),
+              border: Border.all(
+                color: hasHeld
+                    ? const Color(0xFFB388FF)
+                    : const Color(0x4DFFFFFF),
+                width: 1.5,
+              ),
+              boxShadow: hasHeld
+                  ? const [
+                      BoxShadow(
+                        color: Color(0x4DB388FF),
+                        blurRadius: 8,
+                      ),
+                    ]
+                  : null,
+            ),
+            child: hasHeld
+                ? Center(
+                    child: SizedBox(
+                      width: compact ? 26 : 34,
+                      height: compact ? 26 : 34,
+                      child: CustomPaint(
+                        painter: ShotOrbPainter(
+                          primeIndex: heldPrime!,
+                          primeValue: PrimePool.isWildcard(heldPrime!)
+                              ? 0
+                              : PrimePool.getPrime(heldPrime!),
+                          isArmed: false,
+                          colorblindMode: colorblindMode,
+                        ),
+                      ),
+                    ),
+                  )
+                : Icon(
+                    Icons.swap_vert_rounded,
+                    color: const Color(0xB3FFFFFF),
+                    size: compact ? 18 : 22,
+                  ),
+          ),
+          if (!compact) ...[
+            const SizedBox(height: 4),
+            Text(
+              hasHeld ? 'SWAP' : 'HOLD',
+              style: const TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.5,
+                color: Color(0xFFB388FF),
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 
@@ -147,10 +235,17 @@ class NextShotsPanel extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        border: Border.all(color: PrimalColors.glassBorder.withAlpha(80)),
+        color: const Color(0x22FFFFFF),
+        border: Border.all(color: const Color(0x44FFFFFF), width: 1.5),
       ),
       child: const Center(
-        child: Text('—', style: TextStyle(color: PrimalColors.textMuted)),
+        child: Text(
+          '—',
+          style: TextStyle(
+            color: Color(0x88FFFFFF),
+            fontWeight: FontWeight.bold,
+          ),
+        ),
       ),
     );
   }

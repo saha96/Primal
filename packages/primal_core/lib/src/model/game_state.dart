@@ -10,6 +10,11 @@ enum GameMode { levels, endless, daily }
 class GameState {
   final Board board;
   final List<int> shotQueue; // Prime indices [active, next1, next2, ...]
+  final int? heldShot; // Prime index currently in the Hold pocket
+  final int hammerCount; // Number of Divine Sledgehammer boosters available
+  final int coins; // Soft currency earned through clears & cascading
+  final int lives; // Lives system (5 max)
+  final int consecutiveWins; // Win-streak counter
   final int score;
   final int shotsRemaining; // Used in Levels and Daily mode
   final int shotsUntilRow; // Used in Endless mode
@@ -26,6 +31,11 @@ class GameState {
   const GameState({
     required this.board,
     required this.shotQueue,
+    this.heldShot,
+    this.hammerCount = 3,
+    this.coins = 100,
+    this.lives = 5,
+    this.consecutiveWins = 0,
     this.score = 0,
     this.shotsRemaining = 30,
     this.shotsUntilRow = 5,
@@ -54,6 +64,7 @@ class GameState {
     h = 37 * h + score;
     h = 37 * h + shotsRemaining;
     h = 37 * h + maxChain;
+    h = 37 * h + (heldShot ?? 99);
     h = 37 * h + (isWon ? 1 : 0);
     h = 37 * h + (isGameOver ? 1 : 0);
     h = 37 * h + board.hashCode;
@@ -63,6 +74,12 @@ class GameState {
   GameState copyWith({
     Board? board,
     List<int>? shotQueue,
+    int? heldShot,
+    bool clearHeldShot = false,
+    int? hammerCount,
+    int? coins,
+    int? lives,
+    int? consecutiveWins,
     int? score,
     int? shotsRemaining,
     int? shotsUntilRow,
@@ -79,6 +96,11 @@ class GameState {
     return GameState(
       board: board ?? this.board,
       shotQueue: shotQueue ?? this.shotQueue,
+      heldShot: clearHeldShot ? null : (heldShot ?? this.heldShot),
+      hammerCount: hammerCount ?? this.hammerCount,
+      coins: coins ?? this.coins,
+      lives: lives ?? this.lives,
+      consecutiveWins: consecutiveWins ?? this.consecutiveWins,
       score: score ?? this.score,
       shotsRemaining: shotsRemaining ?? this.shotsRemaining,
       shotsUntilRow: shotsUntilRow ?? this.shotsUntilRow,

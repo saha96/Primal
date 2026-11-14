@@ -45,3 +45,7 @@ ephemeral/
 key.properties
 
 dist/
+PRODUCT_ROADMAP.md
+docs/
+roadmap/
+
