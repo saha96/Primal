@@ -25,10 +25,10 @@ void main() {
       );
 
       expect(find.text('Out of Moves!'), findsOneWidget);
-      expect(find.text('+5 Moves (Watch Ad)'), findsOneWidget);
+      expect(find.text('+5 Moves (Free Revive)'), findsOneWidget);
       expect(find.text('+5 Moves (100 Coins)'), findsOneWidget);
 
-      await tester.tap(find.text('+5 Moves (Watch Ad)'));
+      await tester.tap(find.text('+5 Moves (Free Revive)'));
       await tester.pumpAndSettle();
       expect(adClicked, isTrue);
     });

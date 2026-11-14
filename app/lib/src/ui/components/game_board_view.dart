@@ -119,69 +119,81 @@ class GameBoardView extends StatelessWidget {
                       final isIdleHint =
                           idleHintTarget != null && idleHintTarget == (x, y);
 
-                      return GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () => onCellTap(x, y),
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 120),
-                          transform: isSoftThunk
-                              ? Matrix4.translationValues(3.0, 0.0, 0.0)
-                              : Matrix4.identity(),
-                          decoration: BoxDecoration(
-                            color: tile == null
-                                ? const Color(0x240A1028)
-                                : Colors.transparent,
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(
-                              color: isFtueTarget
-                                  ? const Color(0xFF00E5FF)
-                                  : (isIdleHint
-                                      ? const Color(0xFFFFD54F)
-                                      : (tile == null
-                                          ? const Color(0x1A8CB4FF)
-                                          : const Color(0x14FFFFFF))),
-                              width: (isFtueTarget || isIdleHint) ? 2.5 : 1.0,
-                            ),
-                            boxShadow: [
-                              if (isFtueTarget)
-                                const BoxShadow(
-                                  color: Color(0x8000E5FF),
-                                  blurRadius: 12,
-                                  spreadRadius: 2,
-                                )
-                              else if (isIdleHint)
-                                const BoxShadow(
-                                  color: Color(0x80FFD54F),
-                                  blurRadius: 10,
-                                  spreadRadius: 1,
-                                ),
-                            ],
-                          ),
-                          child: Opacity(
-                            opacity: isDimmedByFtue ? 0.35 : 1.0,
-                            child: Stack(
-                              alignment: Alignment.center,
-                              children: [
-                                if (tile != null)
-                                  CustomPaint(
-                                    size: Size(cellSize, cellSize),
-                                    painter: TilePainter(
-                                      tile: tile,
-                                      activePrimeIndex: activePrimeIndex,
-                                      pulsePhase: pulsePhase,
-                                      isBlooming: isBlooming,
-                                      mathMode: mathMode,
-                                      colorblindMode: colorblindMode,
-                                    ),
-                                  ),
+                      final String semanticsLabel = tile == null
+                          ? 'Empty cell at row ${y + 1}, column ${x + 1}'
+                          : tile.isStoneBlocker
+                              ? 'Stone blocker at row ${y + 1}, column ${x + 1}'
+                              : tile.isFrozen
+                                  ? 'Frozen tile with ${tile.iceLayers} ice layers, factors ${tile.primeIndices.map((p) => PrimePool.getPrime(p)).join(", ")} at row ${y + 1}, column ${x + 1}'
+                                  : 'Tile with value ${tile.value}, factors ${tile.primeIndices.map((p) => PrimePool.getPrime(p)).join(", ")} at row ${y + 1}, column ${x + 1}';
 
-                                // Elegant pulsating ripple indicator on FTUE target
+                      return Semantics(
+                        label: semanticsLabel,
+                        button: tile != null,
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => onCellTap(x, y),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 120),
+                            transform: isSoftThunk
+                                ? Matrix4.translationValues(3.0, 0.0, 0.0)
+                                : Matrix4.identity(),
+                            decoration: BoxDecoration(
+                              color: tile == null
+                                  ? const Color(0x240A1028)
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: isFtueTarget
+                                    ? const Color(0xFF00E5FF)
+                                    : (isIdleHint
+                                        ? const Color(0xFFFFD54F)
+                                        : (tile == null
+                                            ? const Color(0x1A8CB4FF)
+                                            : const Color(0x14FFFFFF))),
+                                width: (isFtueTarget || isIdleHint) ? 2.5 : 1.0,
+                              ),
+                              boxShadow: [
                                 if (isFtueTarget)
-                                  _FtueRippleIndicator(
-                                    pulsePhase: pulsePhase,
-                                    cellSize: cellSize,
+                                  const BoxShadow(
+                                    color: Color(0x8000E5FF),
+                                    blurRadius: 12,
+                                    spreadRadius: 2,
+                                  )
+                                else if (isIdleHint)
+                                  const BoxShadow(
+                                    color: Color(0x80FFD54F),
+                                    blurRadius: 10,
+                                    spreadRadius: 1,
                                   ),
                               ],
+                            ),
+                            child: Opacity(
+                              opacity: isDimmedByFtue ? 0.35 : 1.0,
+                              child: Stack(
+                                alignment: Alignment.center,
+                                children: [
+                                  if (tile != null)
+                                    CustomPaint(
+                                      size: Size(cellSize, cellSize),
+                                      painter: TilePainter(
+                                        tile: tile,
+                                        activePrimeIndex: activePrimeIndex,
+                                        pulsePhase: pulsePhase,
+                                        isBlooming: isBlooming,
+                                        mathMode: mathMode,
+                                        colorblindMode: colorblindMode,
+                                      ),
+                                    ),
+
+                                  // Elegant pulsating ripple indicator on FTUE target
+                                  if (isFtueTarget)
+                                    _FtueRippleIndicator(
+                                      pulsePhase: pulsePhase,
+                                      cellSize: cellSize,
+                                    ),
+                                ],
+                              ),
                             ),
                           ),
                         ),

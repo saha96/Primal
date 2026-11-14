@@ -128,7 +128,7 @@ class SecondChanceDialog extends StatelessWidget {
                             color: Colors.white, size: 24),
                         SizedBox(width: 8),
                         Text(
-                          '+5 Moves (Watch Ad)',
+                          '+5 Moves (Free Revive)',
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w900,

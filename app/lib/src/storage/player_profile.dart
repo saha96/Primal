@@ -10,6 +10,10 @@ class PlayerProfile extends ChangeNotifier {
   static PlayerProfile? _instance;
   static PlayerProfile get current => _instance ??= PlayerProfile();
 
+  static void setInstance(PlayerProfile profile) {
+    _instance = profile;
+  }
+
   int coins;
   int lives;
   int unlockedStage;
@@ -50,7 +54,7 @@ class PlayerProfile extends ChangeNotifier {
         claimedFreeTiers = claimedFreeTiers ?? {},
         claimedSkyTiers = claimedSkyTiers ?? {},
         weeklyBestScores = weeklyBestScores ?? {} {
-    _instance = this;
+    _instance ??= this;
   }
 
   /// Serialize profile to JSON map
@@ -127,10 +131,10 @@ class PlayerProfile extends ChangeNotifier {
     return loaded;
   }
 
-  /// Save profile changes (in-memory and extensible)
-  void save() {
+  /// Save profile changes to persistent storage asynchronously.
+  Future<void> save() async {
     notifyListeners();
-    ProfileStorage.save(this);
+    await ProfileStorage.save(this);
   }
 
   /// Records a stage victory, updates stars, unlocked stage, win-streak, and Stardust
@@ -185,15 +189,22 @@ class PlayerProfile extends ChangeNotifier {
       if (tierDef.skyCosmeticTheme != null) {
         activeCosmeticTheme = tierDef.skyCosmeticTheme!;
       }
-      addCoins(tierDef.freeRewardCoins * 2);
+      if (tierDef.skyRewardCoins > 0) {
+        coins += tierDef.skyRewardCoins;
+      }
+      if (tierDef.skyRewardHammers > 0) {
+        hammers += tierDef.skyRewardHammers;
+      }
       claimedSkyTiers.add(tier);
       save();
       return true;
     } else {
       if (claimedFreeTiers.contains(tier)) return false;
-      addCoins(tierDef.freeRewardCoins);
+      if (tierDef.freeRewardCoins > 0) {
+        coins += tierDef.freeRewardCoins;
+      }
       if (tierDef.freeRewardHammers > 0) {
-        addHammer(tierDef.freeRewardHammers);
+        hammers += tierDef.freeRewardHammers;
       }
       claimedFreeTiers.add(tier);
       save();
@@ -259,7 +270,7 @@ class PlayerProfile extends ChangeNotifier {
     isSkyPassUnlocked = false;
     activeCosmeticTheme = 'standard';
     weeklyBestScores.clear();
-    save();
+    await save();
   }
 
   void addCoins(int amount) {

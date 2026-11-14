@@ -22,6 +22,12 @@ class _PrimalAppState extends State<PrimalApp> {
   final SettingsController _settings = SettingsController();
 
   @override
+  void initState() {
+    super.initState();
+    _settings.load();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
       animation: _settings,
@@ -30,14 +36,17 @@ class _PrimalAppState extends State<PrimalApp> {
           title: 'Primal: Factor Chain',
           debugShowCheckedModeBanner: false,
           theme: PrimalTheme.darkTheme,
-          locale: const Locale('en'),
+          locale: _settings.locale,
           localizationsDelegates: const [
             AppLocalizations.delegate,
             GlobalMaterialLocalizations.delegate,
             GlobalWidgetsLocalizations.delegate,
             GlobalCupertinoLocalizations.delegate,
           ],
-          supportedLocales: const [Locale('en')],
+          supportedLocales: const [
+            Locale('en'),
+            Locale('fa'),
+          ],
           home: HomeScreen(settings: _settings),
         );
       },

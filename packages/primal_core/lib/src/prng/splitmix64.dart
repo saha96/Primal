@@ -20,7 +20,13 @@ class SplitMix64 {
   }
 
   /// Returns a 32-bit unsigned integer
+  ///
+  /// Uses unsigned right-shift semantics to avoid Dart VM signed-integer
+  /// saturation that would otherwise produce 0xFFFFFFFF for many seeds.
   int nextUint32() {
-    return (nextUint64().toInt()) & 0xFFFFFFFF;
+    final value = nextUint64();
+    // Extract the high 32 bits as an unsigned value to avoid sign-extension
+    // saturation on the Dart VM.
+    return (value >> 32).toInt() & 0xFFFFFFFF;
   }
 }

@@ -42,7 +42,14 @@ void main() {
       // Board with a 2-segment tile at (0, 0) [primes 0, 1] and neighbor at (1, 0) with two 1s [1, 1]
       final board = Board(width: 3, height: 3)
           .set(0, 0, Tile(const [0, 1])) // 2 * 3. Hitting 0 blooms crystal 1!
-          .set(1, 0, Tile(const [1, 1])); // 3 * 3. Neighbor has two 1s.
+          .set(1, 0, Tile(const [1, 1])) // 3 * 3. Neighbor has two 1s.
+          .set(
+              2,
+              2,
+              Tile(const [
+                2,
+                2
+              ])); // Distant tile so endless wave doesn't immediately respawn
 
       final state = GameState(
         board: board,

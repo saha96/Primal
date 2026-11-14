@@ -34,17 +34,26 @@ class Pcg32 {
     return ((xsh >> rot) | (xsh << ((-rot) & 31))) & _mask32;
   }
 
-  /// Generates an integer in the range [0, max)
+  /// Generates an integer in the range [0, max) using rejection sampling
+  /// to avoid modulo bias.
   int nextInt(int max) {
     assert(max > 0, 'max must be positive: $max');
-    return nextUint32() % max;
+    // Rejection sampling: discard values above the largest multiple of max
+    // that fits in uint32 to ensure uniform distribution.
+    final threshold = 0xFFFFFFFF - (0xFFFFFFFF % max);
+    while (true) {
+      final value = nextUint32();
+      if (value < threshold) {
+        return value % max;
+      }
+    }
   }
 
-  /// Generates an integer in the range [min, max] inclusive
+  /// Generates an integer in the range [min, max] inclusive using rejection sampling.
   int nextIntInRange(int min, int max) {
     assert(max >= min);
     final range = max - min + 1;
-    return min + (nextUint32() % range);
+    return min + nextInt(range);
   }
 
   /// Generates a float in the range [0.0, 1.0)

@@ -7,6 +7,10 @@ import 'weekly_challenge.dart';
 enum GameMode { levels, endless, daily, weekly }
 
 /// Immutable snapshot of the entire game simulation state.
+///
+/// All mutable collections (shotQueue, moveHistory, history) are defensively
+/// copied on construction and in copyWith so external callers cannot mutate
+/// a supposedly immutable snapshot.
 @immutable
 class GameState {
   final Board board;
@@ -33,13 +37,13 @@ class GameState {
   final GameMode mode;
   final bool isWon;
   final bool isGameOver;
-  final List<FireAction> moveHistory;
+  final List<GameAction> moveHistory;
   final int undoCount;
   final List<GameState> history; // For undo support
 
-  const GameState({
+  GameState({
     required this.board,
-    required this.shotQueue,
+    required List<int> shotQueue,
     this.heldShot,
     this.hammerCount = 3,
     this.coins = 100,
@@ -59,10 +63,12 @@ class GameState {
     this.mode = GameMode.levels,
     this.isWon = false,
     this.isGameOver = false,
-    this.moveHistory = const [],
+    List<GameAction>? moveHistory,
     this.undoCount = 0,
-    this.history = const [],
-  });
+    List<GameState>? history,
+  })  : shotQueue = List.unmodifiable(shotQueue),
+        moveHistory = List.unmodifiable(moveHistory ?? const []),
+        history = List.unmodifiable(history ?? const []);
 
   int get currentShot => shotQueue.isNotEmpty ? shotQueue.first : 0;
 
@@ -72,17 +78,50 @@ class GameState {
       !isWon &&
       (mode != GameMode.daily || undoCount < 3);
 
-  /// Computes a deterministic integer hash representing the board layout and score
+  /// Computes a deterministic, cross-process stable hash over canonical state
+  /// fields rather than relying on runtime object hashCode.
   int get stateHash {
-    int h = 17;
-    h = 37 * h + score;
-    h = 37 * h + shotsRemaining;
-    h = 37 * h + maxChain;
-    h = 37 * h + (heldShot ?? 99);
-    h = 37 * h + (isWon ? 1 : 0);
-    h = 37 * h + (isGameOver ? 1 : 0);
-    h = 37 * h + board.hashCode;
-    return h & 0x7FFFFFFF;
+    var hash = 0x811C9DC5; // FNV offset basis
+    final List<int> values = [
+      score,
+      shotsRemaining,
+      shotsUntilRow,
+      maxChain,
+      heldShot ?? 0,
+      isWon ? 1 : 0,
+      isGameOver ? 1 : 0,
+      mode.index,
+      hammerCount,
+      coins,
+      lives,
+      consecutiveWins,
+      undoCount,
+      activeMutation?.index ?? -1,
+    ];
+    for (final v in values) {
+      hash ^= v & 0xFFFFFFFF;
+      hash = (hash * 0x01000193) & 0xFFFFFFFF; // FNV prime
+    }
+    for (int y = 0; y < board.height; y++) {
+      for (int x = 0; x < board.width; x++) {
+        final tile = board.get(x, y);
+        hash ^= (x * 31 + y) & 0xFFFFFFFF;
+        hash = (hash * 0x01000193) & 0xFFFFFFFF;
+        if (tile != null) {
+          for (final prime in tile.primeIndices) {
+            hash ^= prime & 0xFFFFFFFF;
+            hash = (hash * 0x01000193) & 0xFFFFFFFF;
+          }
+          hash ^= tile.iceLayers & 0xFFFFFFFF;
+          hash = (hash * 0x01000193) & 0xFFFFFFFF;
+        }
+      }
+    }
+    for (final prime in shotQueue) {
+      hash ^= prime & 0xFFFFFFFF;
+      hash = (hash * 0x01000193) & 0xFFFFFFFF;
+    }
+    return hash & 0x7FFFFFFF;
   }
 
   GameState copyWith({
@@ -109,13 +148,13 @@ class GameState {
     GameMode? mode,
     bool? isWon,
     bool? isGameOver,
-    List<FireAction>? moveHistory,
+    List<GameAction>? moveHistory,
     int? undoCount,
     List<GameState>? history,
   }) {
     return GameState(
       board: board ?? this.board,
-      shotQueue: shotQueue ?? this.shotQueue,
+      shotQueue: shotQueue ?? List.unmodifiable(this.shotQueue),
       heldShot: clearHeldShot ? null : (heldShot ?? this.heldShot),
       hammerCount: hammerCount ?? this.hammerCount,
       coins: coins ?? this.coins,
@@ -135,9 +174,13 @@ class GameState {
       mode: mode ?? this.mode,
       isWon: isWon ?? this.isWon,
       isGameOver: isGameOver ?? this.isGameOver,
-      moveHistory: moveHistory ?? this.moveHistory,
+      moveHistory: moveHistory != null
+          ? List.unmodifiable(moveHistory)
+          : List.unmodifiable(this.moveHistory),
       undoCount: undoCount ?? this.undoCount,
-      history: history ?? this.history,
+      history: history != null
+          ? List.unmodifiable(history)
+          : List.unmodifiable(this.history),
     );
   }
 }

@@ -3,6 +3,12 @@ import 'package:meta/meta.dart';
 @immutable
 sealed class GameAction {
   const GameAction();
+
+  /// Target board coordinate X (if applicable, else 0)
+  int get x => 0;
+
+  /// Target board coordinate Y (if applicable, else 0)
+  int get y => 0;
 }
 
 /// Firing a prime shot at a target grid cell (x, y)

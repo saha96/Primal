@@ -1,11 +1,18 @@
 import 'package:flutter/foundation.dart';
 import 'package:primal_core/primal_core.dart';
+import '../storage/player_profile.dart';
 
 /// Game session controller managing game state, game modes, and move execution.
+///
+/// The [profile] is the single source of truth for durable inventory
+/// (coins, lives, hammers, streak). The controller reads from it at session
+/// start and writes results back at session end, preventing the split-profile
+/// ownership that caused progression loss.
 class GameController extends ChangeNotifier {
   GameMode _mode = GameMode.levels;
   int _currentStage = 1;
   int _dailySeed = 0;
+  DateTime _dailyDate = DateTime.now().toUtc();
   WeeklyChallenge? _weeklyChallenge;
   final PityEngine _pityEngine = PityEngine();
   late GameState _state;
@@ -15,6 +22,7 @@ class GameController extends ChangeNotifier {
   StepResult? _lastStepResult;
   bool _overdriveActive = false;
   bool _isHammerArmed = false;
+  final PlayerProfile _profile;
 
   GameMode get mode => _mode;
   int get currentStage => _currentStage;
@@ -27,38 +35,52 @@ class GameController extends ChangeNotifier {
   bool get overdriveActive => _overdriveActive;
   bool get isHammerArmed => _isHammerArmed;
   int? get heldShot => _state.heldShot;
-  int get hammerCount => _state.hammerCount;
-  int get coins => _state.coins;
-  int get lives => _state.lives;
+  int get hammerCount => _profile.hammers;
+
+  /// Durable coin balance from the player profile (single source of truth).
+  int get coins => _profile.coins;
+
+  /// Durable lives from the player profile (single source of truth).
+  int get lives => _profile.lives;
+  int get startingShots => _initialStageState.shotsRemaining;
   List<int> get waveDepths => List.unmodifiable(_waveDepths);
 
-  GameController(
-      {int initialStage = 1, GameMode initialMode = GameMode.levels}) {
+  GameController({
+    int initialStage = 1,
+    GameMode initialMode = GameMode.levels,
+    PlayerProfile? profile,
+  }) : _profile = profile ?? PlayerProfile.current {
     _mode = initialMode;
     if (_mode == GameMode.levels) {
       loadStage(initialStage);
-    } else if (_mode == GameMode.daily) {
-      loadDailyPuzzle();
-    } else {
+    } else if (_mode == GameMode.endless) {
       loadEndlessMode();
+    } else if (_mode == GameMode.daily) {
+      loadDailyChallenge();
+    } else if (_mode == GameMode.weekly) {
+      loadWeeklyChallenge();
     }
   }
 
-  /// Switch between Levels, Daily Challenge, and Endless Survival modes
+  /// Switch between Levels, Daily Challenge, Endless Survival, and Weekly modes
   void switchMode(GameMode newMode) {
     if (_mode == newMode) return;
     _mode = newMode;
     if (_mode == GameMode.levels) {
       loadStage(_currentStage);
     } else if (_mode == GameMode.daily) {
-      loadDailyPuzzle();
+      loadDailyChallenge();
+    } else if (_mode == GameMode.weekly) {
+      loadWeeklyChallenge();
     } else {
       loadEndlessMode();
     }
   }
 
-  /// Load a specific level mode stage
-  void loadStage(int stage, {int winStreak = 0}) {
+  void loadDailyPuzzle([DateTime? date]) => loadDailyChallenge(date);
+
+  /// Load a specific stage in Levels Mode (1..30)
+  void loadStage(int stage, {int? winStreak}) {
     _mode = GameMode.levels;
     _currentStage = stage;
     _history.clear();
@@ -67,9 +89,15 @@ class GameController extends ChangeNotifier {
     _overdriveActive = false;
     _isHammerArmed = false;
 
+    // Use the profile's win streak or passed override
+    final streak = winStreak ?? _profile.winStreak;
+
     if (stage <= 5) {
       _initialStageState = OnboardingCurricula.getStage(stage) ??
-          OnboardingCurricula.getStage(1)!;
+          GameState(
+            board: Board(width: 4, height: 4),
+            shotQueue: const [0, 1],
+          );
     } else {
       final levelData = LevelBuilder.buildLevel(
         stage: stage,
@@ -82,10 +110,10 @@ class GameController extends ChangeNotifier {
     var startingQueue = List<int>.from(_initialStageState.shotQueue);
     var startingMoves = _initialStageState.shotsRemaining;
 
-    if (winStreak >= 3) {
+    if (streak >= 3) {
       // Free Prism Wildcard Orb preloaded in shot queue!
       startingQueue.insert(0, PrimePool.prismWildcardIndex);
-    } else if (winStreak == 2) {
+    } else if (streak == 2) {
       // +2 Extra moves starting bonus
       startingMoves += 2;
     }
@@ -100,10 +128,14 @@ class GameController extends ChangeNotifier {
           _initialStageState.board, startingQueue.first);
     }
 
+    // Initialize game state from profile for durable economy
     _state = _initialStageState.copyWith(
-      shotQueue: startingQueue,
       shotsRemaining: startingMoves,
-      consecutiveWins: winStreak,
+      shotQueue: startingQueue,
+      coins: _profile.coins,
+      lives: _profile.lives,
+      consecutiveWins: streak,
+      hammerCount: _profile.hammers,
       pityHint: pityHint,
     );
     notifyListeners();
@@ -131,7 +163,7 @@ class GameController extends ChangeNotifier {
     final sm = SplitMix64(weekly.seed);
     final shotRng = Pcg32(sm.nextUint64());
     final queue = List.generate(
-      15,
+      20,
       (_) => FairShotGenerator.nextShot(
         board: board,
         activeKey: params.activeKey,
@@ -146,16 +178,21 @@ class GameController extends ChangeNotifier {
       activeMutation: weekly.mutation,
       shotsUntilRow: 5,
       rowInterval: 5,
+      coins: _profile.coins,
+      lives: _profile.lives,
+      consecutiveWins: _profile.winStreak,
+      hammerCount: _profile.hammers,
     );
 
     _state = _initialStageState;
     notifyListeners();
   }
 
-  /// Load today's UTC deterministic daily puzzle
-  void loadDailyPuzzle([DateTime? utcDate]) {
+  /// Initialize deterministic Daily Puzzle
+  void loadDailyChallenge([DateTime? date]) {
     _mode = GameMode.daily;
-    final now = (utcDate ?? DateTime.now()).toUtc();
+    _dailyDate = (date ?? DateTime.now()).toUtc();
+    final now = _dailyDate;
     _dailySeed = now.year * 10000 + now.month * 100 + now.day;
     _history.clear();
     _waveDepths.clear();
@@ -172,6 +209,10 @@ class GameController extends ChangeNotifier {
     _initialStageState = levelData.initialState.copyWith(
       mode: GameMode.daily,
       shotsRemaining: levelData.shotBudget + 1,
+      coins: _profile.coins,
+      lives: _profile.lives,
+      consecutiveWins: _profile.winStreak,
+      hammerCount: _profile.hammers,
     );
 
     _state = _initialStageState;
@@ -214,6 +255,10 @@ class GameController extends ChangeNotifier {
       mode: GameMode.endless,
       shotsUntilRow: 5,
       rowInterval: 5,
+      coins: _profile.coins,
+      lives: _profile.lives,
+      consecutiveWins: _profile.winStreak,
+      hammerCount: _profile.hammers,
     );
 
     _state = _initialStageState;
@@ -227,7 +272,11 @@ class GameController extends ChangeNotifier {
     _lastStepResult = null;
     _overdriveActive = false;
     _isHammerArmed = false;
-    _state = _initialStageState;
+    if (_mode == GameMode.levels) {
+      loadStage(_currentStage);
+    } else {
+      _state = _initialStageState;
+    }
     notifyListeners();
   }
 
@@ -247,9 +296,23 @@ class GameController extends ChangeNotifier {
 
   /// Toggle Sledgehammer targeting mode
   void toggleHammer() {
-    if (_state.hammerCount <= 0 && !_isHammerArmed) return;
+    if (_profile.hammers <= 0 && !_isHammerArmed) return;
     _isHammerArmed = !_isHammerArmed;
     notifyListeners();
+  }
+
+  /// Buy extra hammers using profile coins
+  bool buyHammer({int cost = 100}) {
+    if (_profile.spendCoins(cost)) {
+      _profile.addHammer(1);
+      _state = _state.copyWith(
+        coins: _profile.coins,
+        hammerCount: _profile.hammers,
+      );
+      notifyListeners();
+      return true;
+    }
+    return false;
   }
 
   /// Hold or swap the active shot into the Hold pocket
@@ -270,6 +333,9 @@ class GameController extends ChangeNotifier {
       _history.add(_state);
       _state = result.nextState;
       _lastStepResult = result;
+      if (_profile.hammers > 0) {
+        _profile.addHammer(-1);
+      }
       notifyListeners();
     }
     return result;
@@ -287,8 +353,22 @@ class GameController extends ChangeNotifier {
 
   /// Grant extra shots (for Second Chance video/coins offer)
   void addExtraMoves(int count) {
+    var newQueue = List<int>.from(_state.shotQueue);
+    if (newQueue.length < count && !_state.board.isEmpty) {
+      final neededPrimes = <int>{};
+      for (final tile in _state.board.activeTiles) {
+        neededPrimes.addAll(tile.primeIndices);
+      }
+      final primeList = neededPrimes.isNotEmpty ? neededPrimes.toList() : [0];
+      int idx = 0;
+      while (newQueue.length < count) {
+        newQueue.add(primeList[idx % primeList.length]);
+        idx++;
+      }
+    }
     _state = _state.copyWith(
       shotsRemaining: _state.shotsRemaining + count,
+      shotQueue: newQueue,
       isGameOver: false,
     );
     notifyListeners();
@@ -296,14 +376,17 @@ class GameController extends ChangeNotifier {
 
   /// Add coins to player balance
   void addCoins(int amount) {
-    _state = _state.copyWith(coins: _state.coins + amount);
+    _profile.addCoins(amount);
+    _state = _state.copyWith(coins: _profile.coins);
     notifyListeners();
   }
 
   /// Deduct 1 life if beyond stage 20
   void consumeLife() {
-    if (_currentStage > 20) {
-      _state = _state.copyWith(lives: (_state.lives - 1).clamp(0, 5));
+    if (_profile.lives > 0) {
+      _profile.lives -= 1;
+      _profile.save();
+      _state = _state.copyWith(lives: _profile.lives);
       notifyListeners();
     }
   }
@@ -329,6 +412,28 @@ class GameController extends ChangeNotifier {
         _pityEngine.recordWin(_currentStage);
       } else if (_state.isGameOver) {
         _pityEngine.recordLoss(_currentStage);
+      }
+
+      // Check if board still has tiles but queue is exhausted
+      if (!_state.isWon &&
+          !_state.isGameOver &&
+          _state.shotQueue.isEmpty &&
+          !_state.board.isEmpty) {
+        if (_state.shotsRemaining > 0) {
+          final neededPrimes = <int>{};
+          for (final tile in _state.board.activeTiles) {
+            neededPrimes.addAll(tile.primeIndices);
+          }
+          final primeList =
+              neededPrimes.isNotEmpty ? neededPrimes.toList() : [0];
+          final refilled = List<int>.generate(
+            _state.shotsRemaining.clamp(1, 5),
+            (i) => primeList[i % primeList.length],
+          );
+          _state = _state.copyWith(shotQueue: refilled);
+        } else {
+          _state = _state.copyWith(isGameOver: true);
+        }
       }
 
       // Track max wave depth for this shot (for skyline bar generation)
@@ -361,8 +466,7 @@ class GameController extends ChangeNotifier {
 
   /// Generates the official Daily Puzzle spoiler-free share text
   String getDailyShareText() {
-    final now = DateTime.now().toUtc();
-    final dailyNum = now.year * 1000 + now.day;
+    final dailyNum = _dailyDate.year * 1000 + _dailyDate.day;
     return SkylineFormatter.format(
       dailyNumber: dailyNum,
       shotsUsed: _initialStageState.shotsRemaining - _state.shotsRemaining,
@@ -377,7 +481,11 @@ class GameController extends ChangeNotifier {
   /// Generates compact Base32 replay string for offline verification
   String getReplayCode() {
     return ReplayCodec.encode(
-      GameReplay(seed: _dailySeed, moves: _state.moveHistory),
+      GameReplay(
+        seed: _dailySeed,
+        actions: _state.moveHistory,
+        modeIndex: _mode.index,
+      ),
     );
   }
 }

@@ -40,6 +40,7 @@ class PrimalGameScreen extends StatefulWidget {
   final SoundService? soundService;
   final HapticService? hapticService;
   final TelemetryService? telemetryService;
+  final PlayerProfile? profile;
 
   const PrimalGameScreen({
     super.key,
@@ -48,6 +49,7 @@ class PrimalGameScreen extends StatefulWidget {
     this.soundService,
     this.hapticService,
     this.telemetryService,
+    this.profile,
   });
 
   @override
@@ -87,16 +89,21 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
   int _hintCount = 3;
   bool _firstMoveCompletedInStage = false;
 
+  Duration _motionDelay(int ms) => _settings.reducedMotion
+      ? const Duration(milliseconds: 10)
+      : Duration(milliseconds: ms);
+
   @override
   void initState() {
     super.initState();
-    _controller = widget.controller ?? GameController(initialStage: 1);
-    _haptics = widget.hapticService ?? const HapticService();
+    _profile = widget.profile ?? PlayerProfile.current;
     _settings = widget.settings ?? SettingsController();
+    _controller =
+        widget.controller ?? GameController(initialStage: 1, profile: _profile);
+    _haptics = widget.hapticService ?? const HapticService();
     _sound = widget.soundService ??
         AdaptiveAudioEngine(enabled: _settings.soundEnabled, haptics: _haptics);
     _telemetry = widget.telemetryService ?? const LocalTelemetryService();
-    _profile = PlayerProfile();
 
     _displayBoard = _controller.state.board;
 
@@ -165,6 +172,7 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
   }
 
   void _triggerScreenShake(int wave) {
+    if (_settings.reducedMotion) return;
     if (wave < 2) return;
     _shakeIntensity = (wave * 2.6).clamp(3.0, 9.0);
     _shakeAnimationController.forward(from: 0.0);
@@ -314,13 +322,18 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
         _sound.onSoftThunk();
         _haptics.onSoftThunk();
       });
-      await Future.delayed(const Duration(milliseconds: 160));
+      await Future.delayed(_motionDelay(160));
       if (mounted) {
         setState(() {
           _softThunkCellKey = null;
         });
       }
       return;
+    }
+
+    final hitTile = _displayBoard.get(x, y);
+    if (hitTile != null && hitTile.value > 0) {
+      _profile.discoverNumber(hitTile.value);
     }
 
     setState(() {
@@ -344,7 +357,7 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
       primeIndex: armedPrime,
     );
 
-    await Future.delayed(const Duration(milliseconds: 240));
+    await Future.delayed(_motionDelay(240));
     if (!mounted) return;
 
     // ─────────────────────────────────────────────────────────────
@@ -431,7 +444,7 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
     final sortedWaves = remainingWaves.toList()..sort();
 
     for (final wave in sortedWaves) {
-      await Future.delayed(const Duration(milliseconds: 140));
+      await Future.delayed(_motionDelay(140));
       if (!mounted) return;
 
       final waveDivides = events
@@ -492,7 +505,7 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
         );
       }
 
-      await Future.delayed(const Duration(milliseconds: 120));
+      await Future.delayed(_motionDelay(120));
       if (!mounted) return;
 
       // Apply divisions in this wave
@@ -552,7 +565,7 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
     // ─────────────────────────────────────────────────────────────
     // STEP 4: Final State Sync & Game Over / Victory Check
     // ─────────────────────────────────────────────────────────────
-    await Future.delayed(const Duration(milliseconds: 80));
+    await Future.delayed(_motionDelay(80));
     if (!mounted) return;
 
     if (events.any((e) => e is OverdriveTriggeredEvent)) {
@@ -612,7 +625,7 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
     });
 
     for (int i = 0; i < remaining && i < 8; i++) {
-      await Future.delayed(const Duration(milliseconds: 110));
+      await Future.delayed(_motionDelay(110));
       if (!mounted) return;
 
       final targetX = (i * 2 + 1) % _controller.state.board.width;
@@ -638,7 +651,7 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
       });
     }
 
-    await Future.delayed(const Duration(milliseconds: 250));
+    await Future.delayed(_motionDelay(250));
   }
 
   void _triggerHint() {
@@ -720,10 +733,26 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
   }
 
   void _showVictoryDialog() {
-    final stars = _controller.state.shotsRemaining >= 15
-        ? 3
-        : (_controller.state.shotsRemaining >= 8 ? 2 : 1);
+    final starting = _controller.startingShots;
+    final remaining = _controller.state.shotsRemaining;
+    final int stars;
+    if (starting <= 5) {
+      stars = remaining >= 1 ? 3 : (remaining == 0 ? 2 : 1);
+    } else {
+      if (remaining >= (starting * 0.40).ceil()) {
+        stars = 3;
+      } else if (remaining >= (starting * 0.15).ceil()) {
+        stars = 2;
+      } else {
+        stars = 1;
+      }
+    }
     _profile.recordWin(stage: _controller.currentStage, stars: stars);
+    if (_controller.mode == GameMode.weekly) {
+      final weeklyChallenge = WeeklyChallenge.forDate(DateTime.now());
+      _profile.recordWeeklyScore(
+          weeklyChallenge.weekId, _controller.state.score);
+    }
 
     showDialog(
       context: context,
@@ -753,6 +782,11 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
 
   void _showGameOverDialog() {
     _profile.recordLoss();
+    if (_controller.mode == GameMode.weekly) {
+      final weeklyChallenge = WeeklyChallenge.forDate(DateTime.now());
+      _profile.recordWeeklyScore(
+          weeklyChallenge.weekId, _controller.state.score);
+    }
     showDialog(
       context: context,
       barrierDismissible: false,

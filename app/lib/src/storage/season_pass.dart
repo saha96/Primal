@@ -9,6 +9,8 @@ class SeasonPassTier {
   final int freeRewardCoins;
   final int freeRewardHammers;
   final String skyRewardName;
+  final int skyRewardCoins;
+  final int skyRewardHammers;
   final String?
       skyCosmeticTheme; // Theme key e.g. 'prism', 'obsidian', 'solar', 'astral'
 
@@ -19,6 +21,8 @@ class SeasonPassTier {
     this.freeRewardCoins = 0,
     this.freeRewardHammers = 0,
     required this.skyRewardName,
+    this.skyRewardCoins = 0,
+    this.skyRewardHammers = 0,
     this.skyCosmeticTheme,
   });
 }
@@ -33,50 +37,60 @@ class SeasonPass {
     final stardust = tier * stardustPerTier;
 
     String freeName;
-    int coins = 0;
-    int hammers = 0;
+    int freeCoins = 0;
+    int freeHammers = 0;
     String skyName;
+    int skyCoins = 0;
+    int skyHammers = 0;
     String? theme;
 
     switch (tier) {
       case 1:
         freeName = '100 Coins';
-        coins = 100;
+        freeCoins = 100;
         skyName = '✦ Starlight Prism Theme';
         theme = 'prism';
+        skyCoins = 200;
         break;
       case 2:
         freeName = '1 Sledgehammer';
-        hammers = 1;
+        freeHammers = 1;
         skyName = '250 Coins';
+        skyCoins = 250;
         break;
       case 5:
         freeName = '1 Wildcard Orb';
+        freeCoins = 250;
         skyName = '500 Coins + 2 Hammers';
-        hammers = 2;
+        skyCoins = 500;
+        skyHammers = 2;
         break;
       case 10:
         freeName = '500 Coins';
-        coins = 500;
+        freeCoins = 500;
         skyName = '🌌 Obsidian Neon Theme';
         theme = 'obsidian';
+        skyCoins = 500;
         break;
       case 20:
         freeName = '3 Sledgehammers';
-        hammers = 3;
+        freeHammers = 3;
         skyName = '☀️ Solar Flare Theme';
         theme = 'solar';
+        skyCoins = 750;
         break;
       case 30:
         freeName = '1,500 Coins & Celestial Badge';
-        coins = 1500;
+        freeCoins = 1500;
         skyName = '✨ Astral Singularity Theme';
         theme = 'astral';
+        skyCoins = 3000;
         break;
       default:
-        coins = 50 + (tier * 15);
-        freeName = '$coins Coins';
-        skyName = '${coins * 2} Coins';
+        freeCoins = 50 + (tier * 15);
+        freeName = '$freeCoins Coins';
+        skyCoins = freeCoins * 2;
+        skyName = '$skyCoins Coins';
         break;
     }
 
@@ -84,9 +98,11 @@ class SeasonPass {
       tier: tier,
       requiredStardust: stardust,
       freeRewardName: freeName,
-      freeRewardCoins: coins,
-      freeRewardHammers: hammers,
+      freeRewardCoins: freeCoins,
+      freeRewardHammers: freeHammers,
       skyRewardName: skyName,
+      skyRewardCoins: skyCoins,
+      skyRewardHammers: skyHammers,
       skyCosmeticTheme: theme,
     );
   });

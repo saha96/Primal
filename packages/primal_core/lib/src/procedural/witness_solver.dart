@@ -153,9 +153,16 @@ class WitnessSolver {
 
     if (bestMoves != null && bestShotQueue != null) {
       final budget = bestMoves.length + params.shotSlack;
+      // Ensure the shot queue has at least as many entries as the budget so
+      // the player never runs out of shots while moves remain.
+      final extendedQueue = List<int>.from(bestShotQueue);
+      while (extendedQueue.length < budget) {
+        // Reuse the last shot as filler so the queue never empties early.
+        extendedQueue.add(extendedQueue.isNotEmpty ? extendedQueue.last : 0);
+      }
       return WitnessResult(
         isSolvable: true,
-        shotQueue: bestShotQueue,
+        shotQueue: extendedQueue,
         witnessMoves: bestMoves,
         shotBudget: budget,
       );

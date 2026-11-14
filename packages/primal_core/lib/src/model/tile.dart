@@ -115,11 +115,18 @@ class Tile {
           _listEquals(primeIndices, other.primeIndices);
 
   @override
-  int get hashCode => Object.hash(
-        Object.hashAll(primeIndices),
-        iceLayers,
-        isStoneBlocker,
-      );
+  int get hashCode {
+    var h = 0x811C9DC5;
+    for (final p in primeIndices) {
+      h ^= p & 0xFFFFFFFF;
+      h = (h * 0x01000193) & 0x7FFFFFFF;
+    }
+    h ^= iceLayers & 0xFFFFFFFF;
+    h = (h * 0x01000193) & 0x7FFFFFFF;
+    h ^= (isStoneBlocker ? 1 : 0);
+    h = (h * 0x01000193) & 0x7FFFFFFF;
+    return h;
+  }
 
   @override
   String toString() {

@@ -95,7 +95,10 @@ class _HomeScreenState extends State<HomeScreen>
       context,
       profile: _profile,
       onStartWeeklyRun: () {
-        final ctrl = GameController(initialMode: GameMode.weekly);
+        final ctrl = GameController(
+          initialMode: GameMode.weekly,
+          profile: _profile,
+        );
         ctrl.loadWeeklyChallenge();
         _launchGame(ctrl);
       },
@@ -110,7 +113,10 @@ class _HomeScreenState extends State<HomeScreen>
               settings: widget.settings,
               profile: _profile,
               onLaunchStage: (stage) {
-                final ctrl = GameController(initialStage: stage);
+                final ctrl = GameController(
+                  initialStage: stage,
+                  profile: _profile,
+                );
                 _launchGame(ctrl);
               },
             ),
@@ -126,6 +132,7 @@ class _HomeScreenState extends State<HomeScreen>
             builder: (_) => PrimalGameScreen(
               controller: controller,
               settings: widget.settings,
+              profile: _profile,
             ),
           ),
         )

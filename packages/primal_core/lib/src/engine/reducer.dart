@@ -114,7 +114,7 @@ StepResult _resolveHammer(GameState state, int targetX, int targetY) {
     hammerCount: (state.hammerCount - 1).clamp(0, 999),
     isWon: isWon,
     history: [...state.history, state],
-    moveHistory: [...state.moveHistory, FireAction(targetX, targetY)],
+    moveHistory: [...state.moveHistory, HammerAction(targetX, targetY)],
   );
 
   return StepResult(nextState, [
@@ -159,7 +159,9 @@ StepResult _resolveFire(GameState state, int targetX, int targetY) {
     ]);
   }
 
-  // Ice Shield Rule: An ice layer absorbs the hit and cracks first
+  // Ice Shield Rule: An ice layer absorbs the hit and cracks first.
+  // Routes through common end-of-turn processing (row pressure, queue refill,
+  // win/loss checks) so it doesn't bypass mode-specific counters.
   if (targetTile.isFrozen) {
     final crackedTile = targetTile.crackIce();
     final updatedBoard = state.board.set(targetX, targetY, crackedTile);
@@ -167,28 +169,24 @@ StepResult _resolveFire(GameState state, int targetX, int targetY) {
     final nextHistory = [...state.history, state];
     final nextMoves = [...state.moveHistory, FireAction(targetX, targetY)];
     final nextShotsRemaining = state.shotsRemaining - 1;
-    final isGameOver = state.mode != GameMode.endless &&
-        state.mode != GameMode.weekly &&
-        nextShotsRemaining <= 0;
 
-    final nextState = state.copyWith(
-      board: updatedBoard,
-      shotQueue: shotQueue,
-      shotsRemaining: nextShotsRemaining,
-      isGameOver: isGameOver,
-      history: nextHistory,
-      moveHistory: nextMoves,
+    return _applyCommonTurnProcessing(
+      state,
+      updatedBoard,
+      shotQueue,
+      nextShotsRemaining,
+      nextHistory,
+      nextMoves,
+      [
+        ShotFiredEvent(
+            primeIndex: shotPrime, targetX: targetX, targetY: targetY),
+        IceCrackedEvent(
+          x: targetX,
+          y: targetY,
+          remainingLayers: crackedTile.iceLayers,
+        ),
+      ],
     );
-
-    return StepResult(nextState, [
-      ShotFiredEvent(primeIndex: shotPrime, targetX: targetX, targetY: targetY),
-      IceCrackedEvent(
-        x: targetX,
-        y: targetY,
-        remainingLayers: crackedTile.iceLayers,
-      ),
-      if (isGameOver) const GameOverEvent('Shot budget exhausted'),
-    ]);
   }
 
   // Valid Hit: Save history for Undo
@@ -287,6 +285,24 @@ StepResult _resolveFire(GameState state, int targetX, int targetY) {
         wave: waveNumber,
         scoreAwarded: scoreAwarded,
       ));
+
+      // Prime 7 Rush mutation: 7-bursts vaporize their entire horizontal row!
+      if (state.activeMutation == WeeklyMutation.prime7Rush &&
+          crystalPrime == 3) {
+        for (int rx = 0; rx < currentBoard.width; rx++) {
+          if (rx != cx && currentBoard.get(rx, cy) != null) {
+            currentBoard = currentBoard.set(rx, cy, null);
+            currentScore += 25;
+            events.add(CrystalPoppedEvent(
+              x: rx,
+              y: cy,
+              primeIndex: 3,
+              wave: waveNumber,
+              scoreAwarded: 25,
+            ));
+          }
+        }
+      }
     }
 
     // Step B: Radiate crystal factors to neighbors (checked against boardSnapshot)
@@ -366,7 +382,7 @@ StepResult _resolveFire(GameState state, int targetX, int targetY) {
     waveNumber++;
   }
 
-  // Fever Overdrive Logic
+  // Fever Overdrive Logic (non-fever-active charging handled by common processor)
   double nextFeverMeter = state.feverMeter;
   bool nextIsFeverActive = state.isFeverActive;
   int nextFeverRemainingMoves = state.feverRemainingMoves;
@@ -380,10 +396,59 @@ StepResult _resolveFire(GameState state, int targetX, int targetY) {
     } else {
       nextFeverMeter = (nextFeverRemainingMoves / 5.0).clamp(0.0, 1.0);
     }
-  } else if (maxWaveReached > 0) {
+  }
+
+  final nextShotsRemaining = state.shotsRemaining - 1;
+  final nextMaxChain =
+      state.maxChain > maxWaveReached ? state.maxChain : maxWaveReached;
+
+  return _applyCommonTurnProcessing(
+    state,
+    currentBoard,
+    shotQueue,
+    nextShotsRemaining,
+    nextHistory,
+    nextMoves,
+    events,
+    nextFeverMeter: nextFeverMeter,
+    nextIsFeverActive: nextIsFeverActive,
+    nextFeverRemainingMoves: nextFeverRemainingMoves,
+    maxChain: nextMaxChain,
+    score: currentScore,
+  );
+}
+
+/// Common end-of-turn processing shared by normal fire hits and ice cracks.
+///
+/// Ensures every successful shot advances mode-specific counters (row pressure,
+/// queue refill, endless wave spawn) and win/loss checks consistently, so ice
+/// hits no longer bypass endless/weekly turn processing.
+StepResult _applyCommonTurnProcessing(
+  GameState state,
+  Board currentBoard,
+  List<int> shotQueue,
+  int nextShotsRemaining,
+  List<GameState> nextHistory,
+  List<GameAction> nextMoves,
+  List<GameEvent> events, {
+  double? nextFeverMeter,
+  bool? nextIsFeverActive,
+  int? nextFeverRemainingMoves,
+  int? maxChain,
+  int? score,
+}) {
+  var currentScore = score ?? state.score;
+  nextFeverMeter ??= state.feverMeter;
+  nextIsFeverActive ??= state.isFeverActive;
+  nextFeverRemainingMoves ??= state.feverRemainingMoves;
+  final effectiveMaxChain = maxChain ?? 0;
+
+  // Fever charging from cascade waves
+  final waveMax = _maxWaveFromEvents(events);
+  if (waveMax > 0) {
     final chargeRate =
         state.activeMutation == WeeklyMutation.overdriveFrenzy ? 0.30 : 0.15;
-    final chargeGain = chargeRate * maxWaveReached;
+    final chargeGain = chargeRate * waveMax;
     nextFeverMeter = (nextFeverMeter + chargeGain).clamp(0.0, 1.0);
     if (nextFeverMeter >= 1.0) {
       nextIsFeverActive = true;
@@ -398,18 +463,17 @@ StepResult _resolveFire(GameState state, int targetX, int targetY) {
   }
 
   // Counters & Endless Overdrive
-  final nextShotsRemaining = state.shotsRemaining - 1;
   final nextMaxChain =
-      state.maxChain > maxWaveReached ? state.maxChain : maxWaveReached;
+      effectiveMaxChain > waveMax ? effectiveMaxChain : waveMax;
 
   int nextShotsUntilRow = state.shotsUntilRow;
   bool isWon = false;
   bool isGameOver = false;
 
   if (state.mode == GameMode.endless || state.mode == GameMode.weekly) {
-    if (maxWaveReached >= 3) {
+    if (waveMax >= 3) {
       // Overdrive: cascades of 3+ waves freeze pressure countdown!
-      events.add(OverdriveTriggeredEvent(maxWaveReached));
+      events.add(OverdriveTriggeredEvent(waveMax));
     } else {
       nextShotsUntilRow = state.shotsUntilRow - 1;
     }
@@ -489,4 +553,10 @@ StepResult _resolveFire(GameState state, int targetX, int targetY) {
   );
 
   return StepResult(nextState, events);
+}
+
+int _maxWaveFromEvents(List<GameEvent> events) {
+  final pops = events.whereType<CrystalPoppedEvent>().toList();
+  if (pops.isEmpty) return 0;
+  return pops.map((e) => e.wave).reduce((a, b) => a > b ? a : b);
 }

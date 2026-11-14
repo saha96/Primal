@@ -9,7 +9,9 @@ import '../prng/pcg32.dart';
 /// Implements:
 /// 1. Demand-Weighted Bag: Guarantees prime factor availability matching board needs.
 /// 2. Horizontal & Vertical Synergy: Incoming rows share factors with neighbors.
-/// 3. Bounded Depth-3 Lookahead: Validates row solvability and rerolls stalls up to 12 times.
+/// 3. Bounded Shot-Availability Check: Verifies at least one queued shot can hit
+///    any tile on the candidate row, with up to 12 rerolls to prevent stalls.
+///    Note: This is a shot-availability check, not a full multi-move simulation.
 class EndlessEngine {
   /// Generates the next shot using a Demand-Weighted Bag.
   ///
@@ -88,7 +90,9 @@ class EndlessEngine {
   }
 
   /// Shifts rows down by 1 and spawns a new top row using Horizontal & Vertical Synergy,
-  /// verified by a bounded lookahead solver (rerolls up to 12 times to prevent stalls).
+  /// verified by a bounded shot-availability check (rerolls up to 12 times to prevent stalls).
+  /// This checks that at least one queued shot can hit a tile on the candidate row;
+  /// it does not simulate multiple moves or guarantee full board solvability.
   static (Board board, bool crossedBottom) shiftAndSpawnSynergisticRow({
     required Board board,
     required List<int> activeKey,

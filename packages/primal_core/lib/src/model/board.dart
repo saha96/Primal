@@ -117,5 +117,16 @@ class Board {
   }
 
   @override
-  int get hashCode => Object.hash(width, height, Object.hashAll(_cells));
+  int get hashCode {
+    var h = 0x811C9DC5;
+    h ^= width & 0xFFFFFFFF;
+    h = (h * 0x01000193) & 0x7FFFFFFF;
+    h ^= height & 0xFFFFFFFF;
+    h = (h * 0x01000193) & 0x7FFFFFFF;
+    for (final tile in _cells) {
+      h ^= (tile?.hashCode ?? 0) & 0xFFFFFFFF;
+      h = (h * 0x01000193) & 0x7FFFFFFF;
+    }
+    return h;
+  }
 }
