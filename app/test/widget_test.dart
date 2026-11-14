@@ -1,22 +1,49 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:primal_app/main.dart';
+import 'package:primal_app/src/theme/primal_theme.dart';
 import 'package:primal_app/src/ui/components/bottom_action_bar.dart';
 import 'package:primal_app/src/ui/components/game_board_view.dart';
 import 'package:primal_app/src/ui/components/next_shots_panel.dart';
 import 'package:primal_app/src/ui/components/top_chrome_bar.dart';
 import 'package:primal_app/src/ui/components/victory_dialog.dart';
+import 'package:primal_app/src/ui/screens/home_screen.dart';
+import 'package:primal_app/src/ui/screens/primal_game_screen.dart';
 
 void main() {
-  testWidgets('PrimalApp renders complete sensory presentation UI',
+  testWidgets('PrimalApp launches into HomeScreen with mode cards',
       (WidgetTester tester) async {
-    // Provide a fixed resolution matching common modern Android screens
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 2.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
     await tester.pumpWidget(const PrimalApp());
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 100));
+
+    // Verify key HomeScreen elements
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.text('PRIMAL'), findsOneWidget);
+    expect(find.text('Journey to Infinite Primes'), findsOneWidget);
+    expect(find.text('Endless Survival 2.0'), findsOneWidget);
+    expect(find.text('Daily UTC'), findsOneWidget);
+    expect(find.text('PLAY'), findsOneWidget);
+  });
+
+  testWidgets('PrimalGameScreen renders complete sensory presentation UI',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: PrimalTheme.darkTheme,
+        home: const PrimalGameScreen(),
+      ),
+    );
     await tester.pump(const Duration(milliseconds: 50));
 
     // Verify key UI chrome elements
@@ -25,10 +52,9 @@ void main() {
     expect(find.byType(NextShotsPanel), findsOneWidget);
     expect(find.byType(BottomActionBar), findsOneWidget);
 
-    // Verify stage text and action buttons
+    // Verify stage text and score
     expect(find.text('Level 1'), findsOneWidget);
     expect(find.text('Your Score'), findsOneWidget);
-    expect(find.text('Continue'), findsOneWidget);
   });
 
   testWidgets('Tapping Stage 1 target triggers domino reaction and victory',
@@ -38,7 +64,12 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(const PrimalApp());
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: PrimalTheme.darkTheme,
+        home: const PrimalGameScreen(),
+      ),
+    );
     await tester.pump(const Duration(milliseconds: 50));
 
     // In Stage 1: Board has tiles at (2, 3) and (3, 3).

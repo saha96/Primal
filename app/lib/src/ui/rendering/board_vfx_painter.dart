@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../theme/primal_colors.dart';
 import '../animation/board_vfx_manager.dart';
@@ -74,36 +75,49 @@ class BoardVfxPainter extends CustomPainter {
     final lightColor = PrimalColors.getPrimeLightTint(beam.primeIndex);
 
     final currentEnd = Offset.lerp(source, target, t)!;
+    final delta = target - source;
+    final dist = delta.distance;
+    final perp = dist > 0
+        ? Offset(-delta.dy / dist, delta.dx / dist)
+        : const Offset(0, 1);
+    final jitter = math.sin(t * math.pi * 4) * 8.0 * (1.0 - t);
+    final mid = Offset.lerp(source, currentEnd, 0.5)! + perp * jitter;
+
+    final beamPath = Path();
+    beamPath.moveTo(source.dx, source.dy);
+    beamPath.quadraticBezierTo(mid.dx, mid.dy, currentEnd.dx, currentEnd.dy);
 
     // Outer neon glow beam
     final glowPaint = Paint()
-      ..color = color.withAlpha(((1.0 - t * 0.4) * 200).toInt())
-      ..strokeWidth = 6.0
+      ..color = color.withAlpha(((1.0 - t * 0.4) * 220).toInt())
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 7.0
       ..strokeCap = StrokeCap.round
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8);
-    canvas.drawLine(source, currentEnd, glowPaint);
+    canvas.drawPath(beamPath, glowPaint);
 
     // Inner bright laser core
     final corePaint = Paint()
-      ..color = Colors.white.withAlpha(((1.0 - t * 0.3) * 255).toInt())
-      ..strokeWidth = 2.5
+      ..color = Colors.white.withAlpha(((1.0 - t * 0.2) * 255).toInt())
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.8
       ..strokeCap = StrokeCap.round;
-    canvas.drawLine(source, currentEnd, corePaint);
+    canvas.drawPath(beamPath, corePaint);
 
     // Front energy head
     final headPaint = Paint()
       ..color = lightColor
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4);
-    canvas.drawCircle(currentEnd, 6.0, headPaint);
+    canvas.drawCircle(currentEnd, 7.0, headPaint);
 
     // Impact ripple at target when beam arrives
-    if (t > 0.5) {
-      final rippleT = (t - 0.5) / 0.5;
-      final rippleRadius = 6.0 + rippleT * 24.0;
+    if (t > 0.45) {
+      final rippleT = (t - 0.45) / 0.55;
+      final rippleRadius = 6.0 + rippleT * 28.0;
       final ripplePaint = Paint()
-        ..color = color.withAlpha(((1.0 - rippleT) * 220).toInt())
+        ..color = color.withAlpha(((1.0 - rippleT) * 240).toInt())
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.2;
+        ..strokeWidth = 2.5;
       canvas.drawCircle(target, rippleRadius, ripplePaint);
     }
   }
@@ -115,38 +129,48 @@ class BoardVfxPainter extends CustomPainter {
     ProjectileVfx p,
   ) {
     final t = p.progress.clamp(0.0, 1.0);
+    // Smooth cubic acceleration
+    final easedT = t * t * (3.0 - 2.0 * t);
     final color = PrimalColors.getPrimeColor(p.primeIndex);
     final lightColor = PrimalColors.getPrimeLightTint(p.primeIndex);
 
-    final currentPos = Offset.lerp(start, target, t)!;
+    // Arc trajectory with subtle lateral curve
+    final curveOffset =
+        (target.dx - start.dx).sign * 14.0 * math.sin(easedT * math.pi);
+    final straightPos = Offset.lerp(start, target, easedT)!;
+    final currentPos = Offset(straightPos.dx + curveOffset, straightPos.dy);
 
-    // Comet tail trailing behind current position
-    final tailT = (t - 0.28).clamp(0.0, 1.0);
-    final tailPos = Offset.lerp(start, target, tailT)!;
+    // Stardust trail
+    for (int i = 1; i <= 5; i++) {
+      final trailFraction = (easedT - (i * 0.05)).clamp(0.0, 1.0);
+      final trailStraight = Offset.lerp(start, target, trailFraction)!;
+      final trailOffset = (target.dx - start.dx).sign *
+          14.0 *
+          math.sin(trailFraction * math.pi);
+      final trailPos = Offset(trailStraight.dx + trailOffset, trailStraight.dy);
+      final trailAlpha = ((1.0 - i / 5.0) * 160).toInt();
 
-    final tailPaint = Paint()
-      ..shader = LinearGradient(
-        colors: [Colors.transparent, color],
-      ).createShader(Rect.fromPoints(tailPos, currentPos))
-      ..strokeWidth = 5.0
-      ..strokeCap = StrokeCap.round;
-    canvas.drawLine(tailPos, currentPos, tailPaint);
+      final trailPaint = Paint()
+        ..color = color.withAlpha(trailAlpha)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4);
+      canvas.drawCircle(trailPos, 7.0 - (i * 1.0), trailPaint);
+    }
 
     // Outer neon halo
     final glowPaint = Paint()
-      ..color = color.withAlpha(220)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10);
-    canvas.drawCircle(currentPos, 11.0, glowPaint);
+      ..color = color.withAlpha(230)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12);
+    canvas.drawCircle(currentPos, 13.0, glowPaint);
 
     // Core projectile orb
     final corePaint = Paint()
       ..color = lightColor
       ..style = PaintingStyle.fill;
-    canvas.drawCircle(currentPos, 6.5, corePaint);
+    canvas.drawCircle(currentPos, 7.5, corePaint);
 
     // White center sparkle
     final starPaint = Paint()..color = Colors.white;
-    canvas.drawCircle(currentPos, 3.0, starPaint);
+    canvas.drawCircle(currentPos, 3.5, starPaint);
   }
 
   void _drawExplosion(Canvas canvas, Offset center, ExplosionVfx e) {
@@ -155,33 +179,57 @@ class BoardVfxPainter extends CustomPainter {
     final lightColor = PrimalColors.getPrimeLightTint(e.primeIndex);
     final alpha = (1.0 - t).clamp(0.0, 1.0);
 
-    // 1. Expanding shockwave ring
-    final shockRadius = 8.0 + t * 42.0;
-    final shockPaint = Paint()
+    // 1. Dual expanding shockwave rings
+    // Primary sharp ring
+    final shockRadius1 = 6.0 + math.pow(t, 0.6) * 46.0;
+    final shockPaint1 = Paint()
       ..color = color.withAlpha((alpha * 240).toInt())
       ..style = PaintingStyle.stroke
       ..strokeWidth = (3.5 * (1.0 - t)).clamp(1.0, 3.5)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4);
-    canvas.drawCircle(center, shockRadius, shockPaint);
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3);
+    canvas.drawCircle(center, shockRadius1, shockPaint1);
 
-    // 2. Central starburst flash
-    if (t < 0.4) {
-      final flashT = t / 0.4;
-      final flashRadius = 18.0 * (1.0 - flashT);
+    // Secondary softer outer ring
+    final shockRadius2 = 10.0 + math.pow(t, 0.45) * 60.0;
+    final shockPaint2 = Paint()
+      ..color = lightColor.withAlpha((alpha * 150).toInt())
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = (2.0 * (1.0 - t)).clamp(0.5, 2.0)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6);
+    canvas.drawCircle(center, shockRadius2, shockPaint2);
+
+    // 2. Central starburst flare (4-point star cross)
+    if (t < 0.35) {
+      final flashT = t / 0.35;
+      final flashLength = 24.0 * (1.0 - flashT);
       final flashPaint = Paint()
         ..color = Colors.white.withAlpha(((1.0 - flashT) * 255).toInt())
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6);
-      canvas.drawCircle(center, flashRadius, flashPaint);
+        ..strokeWidth = 2.4
+        ..strokeCap = StrokeCap.round
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3);
+
+      canvas.drawLine(
+        Offset(center.dx - flashLength, center.dy),
+        Offset(center.dx + flashLength, center.dy),
+        flashPaint,
+      );
+      canvas.drawLine(
+        Offset(center.dx, center.dy - flashLength),
+        Offset(center.dx, center.dy + flashLength),
+        flashPaint,
+      );
     }
 
     // 3. Faceted Diamond Crystal Shards
     for (final shard in e.shards) {
       final shardPos = Offset(
         center.dx + shard.vx * t,
-        center.dy + shard.vy * t + 25.0 * t * t, // slight gravity drop
+        center.dy +
+            shard.vy * t +
+            30.0 * t * t, // natural gravity parabolic arc
       );
       final currentRotation = shard.baseRotation + shard.rotSpeed * t;
-      final shardSize = shard.size * (1.0 - t * 0.4);
+      final shardSize = shard.size * (1.0 - t * 0.35);
 
       canvas.save();
       canvas.translate(shardPos.dx, shardPos.dy);

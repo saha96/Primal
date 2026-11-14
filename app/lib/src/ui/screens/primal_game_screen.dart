@@ -18,9 +18,7 @@ import '../components/cascade_score_card.dart';
 import '../components/codex_dialog.dart';
 import '../components/game_board_view.dart';
 import '../components/game_over_dialog.dart';
-import '../components/mode_selector_dialog.dart';
 import '../components/next_shots_panel.dart';
-import '../components/pause_dialog.dart';
 import '../components/saga_map_dialog.dart';
 import '../components/season_pass_dialog.dart';
 import '../components/second_chance_dialog.dart';
@@ -87,6 +85,7 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
   double _activeChordMultiplier = 1.0;
   int _activeChainScore = 0;
   int _hintCount = 3;
+  bool _firstMoveCompletedInStage = false;
 
   @override
   void initState() {
@@ -172,13 +171,22 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
   }
 
   (int, int)? get _ftueTarget {
+    if (_firstMoveCompletedInStage) return null;
     if (_controller.mode != GameMode.levels) return null;
-    return switch (_controller.currentStage) {
+    final target = switch (_controller.currentStage) {
       1 => (2, 3),
       2 => (1, 3),
       3 => (3, 2),
       _ => null,
     };
+    if (target == null) return null;
+    final tile = _displayBoard.get(target.$1, target.$2);
+    if (tile == null) return null;
+    if (_controller.state.shotQueue.isNotEmpty &&
+        !tile.containsPrime(_controller.state.currentShot)) {
+      return null;
+    }
+    return target;
   }
 
   @override
@@ -257,6 +265,9 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
   /// Sequential Domino Cascade with Game Juice, Floating Numbers & Screen Shake
   Future<void> _handleCellTap(int x, int y) async {
     _resetInactivityTimer();
+    setState(() {
+      _firstMoveCompletedInStage = true;
+    });
 
     if (_isAnimating ||
         _controller.state.isWon ||
@@ -652,27 +663,6 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
     });
   }
 
-  void _openPauseDialog() {
-    showDialog(
-      context: context,
-      barrierDismissible: true,
-      builder: (_) => PauseDialog(
-        mode: _controller.mode,
-        stage: _controller.currentStage,
-        score: _controller.state.score,
-        settings: _settings,
-        onResume: () {},
-        onRestart: () {
-          _controller.restart();
-          _displayBoard = _controller.state.board;
-          _updateStatusForStage();
-          setState(() {});
-        },
-        onSelectMode: _openModeSelector,
-      ),
-    );
-  }
-
   void _openSagaMap() {
     showDialog(
       context: context,
@@ -794,7 +784,36 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
-      builder: (_) => SettingsSheet(settings: _settings),
+      isScrollControlled: true,
+      builder: (_) => SettingsSheet(
+        settings: _settings,
+        onRestart: () {
+          _controller.restart();
+          _firstMoveCompletedInStage = false;
+          _displayBoard = _controller.state.board;
+          _updateStatusForStage();
+          setState(() {});
+        },
+        onHome: () {
+          Navigator.of(context).maybePop();
+        },
+        onClearData: () async {
+          await _profile.clearData();
+          _controller.restart();
+          _firstMoveCompletedInStage = false;
+          _displayBoard = _controller.state.board;
+          _updateStatusForStage();
+          setState(() {});
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('All game data cleared.'),
+                backgroundColor: Color(0xFFFF5252),
+              ),
+            );
+          }
+        },
+      ),
     );
   }
 
@@ -819,28 +838,6 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
         onContinue: () {
           Navigator.of(context).pop();
           _showVictoryDialog();
-        },
-      ),
-    );
-  }
-
-  void _openModeSelector() {
-    showDialog(
-      context: context,
-      builder: (_) => ModeSelectorDialog(
-        currentMode: _controller.mode,
-        currentStage: _controller.currentStage,
-        onSelectMode: (mode) {
-          _controller.switchMode(mode);
-          _displayBoard = _controller.state.board;
-          _updateStatusForStage();
-          setState(() {});
-        },
-        onSelectStage: (stage) {
-          _controller.loadStage(stage);
-          _displayBoard = _controller.state.board;
-          _updateStatusForStage();
-          setState(() {});
         },
       ),
     );
@@ -934,10 +931,11 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
                         _displayBoard = _controller.state.board;
                         _updateStatusForStage();
                       },
-                      onPause: _openPauseDialog,
                       onSettings: _openSettings,
+                      onHome: () => Navigator.of(context).maybePop(),
                       onRestart: () {
                         _controller.restart();
+                        _firstMoveCompletedInStage = false;
                         _displayBoard = _controller.state.board;
                         _updateStatusForStage();
                       },
@@ -1066,6 +1064,11 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
                                           shotQueue:
                                               _controller.state.shotQueue,
                                           heldPrime: _controller.heldShot,
+                                          shotsRemaining: _controller
+                                                      .state.mode !=
+                                                  GameMode.endless
+                                              ? _controller.state.shotsRemaining
+                                              : null,
                                           onHoldTap: () {
                                             if (!_isAnimating) {
                                               _controller.hold();
@@ -1136,6 +1139,12 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
                                             shotQueue:
                                                 _controller.state.shotQueue,
                                             heldPrime: _controller.heldShot,
+                                            shotsRemaining:
+                                                _controller.state.mode !=
+                                                        GameMode.endless
+                                                    ? _controller
+                                                        .state.shotsRemaining
+                                                    : null,
                                             onHoldTap: () {
                                               if (!_isAnimating) {
                                                 _controller.hold();
@@ -1195,6 +1204,8 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
                       hintCount: _hintCount,
                       hammerCount: _controller.hammerCount,
                       isHammerArmed: _controller.isHammerArmed,
+                      isWon: _controller.state.isWon,
+                      onHome: () => Navigator.of(context).maybePop(),
                       onHammer: () {
                         _controller.toggleHammer();
                         _haptics.onTileDivided();

@@ -13,12 +13,14 @@ class SparkyMascot extends StatefulWidget {
   final SparkyMood mood;
   final VoidCallback? onTap;
   final double size;
+  final bool bubbleBelow;
 
   const SparkyMascot({
     super.key,
     this.mood = SparkyMood.happy,
     this.onTap,
     this.size = 56.0,
+    this.bubbleBelow = true,
   });
 
   @override
@@ -36,13 +38,13 @@ class _SparkyMascotState extends State<SparkyMascot>
   Timer? _bubbleDismissTimer;
 
   static const List<String> _mathTips = [
-    'Prime crystals burst and ripple to their 4 neighbors!',
-    'Look at the pips: they reveal the prime factors inside!',
-    'Chain 3+ pops to unlock Neon Fever Overdrive!',
-    'Hold/Swap lets you save a prime for the perfect domino chain!',
-    'Every integer has a unique prime factorization!',
-    'Hitting matching factors reduces crystals down to single primes!',
-    'Lookahead pays off: plan your domino cascades in advance!',
+    'Burst crystals into 4 neighbors!',
+    'Pips reveal prime factors!',
+    'Chain 3+ pops for Fever ⚡',
+    'Use Hold to save your primes!',
+    'Plan domino cascades!',
+    'Clear all crystals to win!',
+    'Target matching factors!',
   ];
 
   @override
@@ -116,38 +118,43 @@ class _SparkyMascotState extends State<SparkyMascot>
         // Speech Bubble
         if (_speechBubbleText != null)
           Positioned(
-            bottom: widget.size + 8,
+            top: widget.bubbleBelow ? (widget.size + 6) : null,
+            bottom: widget.bubbleBelow ? null : (widget.size + 6),
             child: Material(
               color: Colors.transparent,
               child: AnimatedOpacity(
                 duration: const Duration(milliseconds: 200),
                 opacity: _speechBubbleText != null ? 1.0 : 0.0,
                 child: Container(
-                  constraints: const BoxConstraints(maxWidth: 180),
+                  constraints: const BoxConstraints(maxWidth: 150),
                   padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                   decoration: BoxDecoration(
-                    color: PrimalColors.surfaceDark.withValues(alpha: 0.95),
+                    color: const Color(0xF2080E24),
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(
-                      color: PrimalColors.neonCyan.withValues(alpha: 0.5),
+                      color: PrimalColors.neonCyan.withValues(alpha: 0.6),
                       width: 1.2,
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.4),
+                        color: Colors.black.withValues(alpha: 0.5),
                         blurRadius: 8,
-                        offset: const Offset(0, 4),
+                        offset: const Offset(0, 3),
                       ),
                     ],
                   ),
-                  child: Text(
-                    _speechBubbleText!,
-                    textAlign: TextAlign.center,
-                    style: PrimalTypography.caption.copyWith(
-                      color: Colors.white,
-                      fontSize: 10,
-                      height: 1.25,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      _speechBubbleText!,
+                      textAlign: TextAlign.center,
+                      style: PrimalTypography.caption.copyWith(
+                        color: Colors.white,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        height: 1.2,
+                      ),
                     ),
                   ),
                 ),

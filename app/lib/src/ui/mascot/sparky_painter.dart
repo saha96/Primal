@@ -34,7 +34,7 @@ class SparkyPainter extends CustomPainter {
     // 1. Aura & Glow
     final glowColor = switch (mood) {
       SparkyMood.happy => primaryGlow.withValues(alpha: 0.35),
-      SparkyMood.tense => const Color(0xFFFF5252).withValues(alpha: 0.4),
+      SparkyMood.tense => const Color(0xFFFF9800).withValues(alpha: 0.45),
       SparkyMood.victorious => const Color(0xFFFFD700).withValues(alpha: 0.5),
       SparkyMood.fever => const Color(0xFFFF00E5).withValues(alpha: 0.6),
     };
@@ -70,9 +70,9 @@ class SparkyPainter extends CustomPainter {
             const Color(0xFF004D40),
           ],
         SparkyMood.tense => [
-            const Color(0xFFFF8A80),
-            const Color(0xFFD50000),
-            const Color(0xFF3E2723),
+            const Color(0xFFFFE082),
+            const Color(0xFFFF9800),
+            const Color(0xFFE65100),
           ],
         SparkyMood.victorious => [
             const Color(0xFFFFF9C4),

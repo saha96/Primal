@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:primal_core/primal_core.dart';
 import '../../theme/primal_colors.dart';
@@ -176,48 +175,11 @@ class GameBoardView extends StatelessWidget {
                                     ),
                                   ),
 
-                                // Ghost Finger pointer on FTUE target
+                                // Elegant pulsating ripple indicator on FTUE target
                                 if (isFtueTarget)
-                                  Transform.translate(
-                                    offset: Offset(0,
-                                        4.0 * math.sin(pulsePhase * math.pi)),
-                                    child: const Column(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      children: [
-                                        Icon(
-                                          Icons.touch_app_rounded,
-                                          size: 34,
-                                          color: Color(0xFF00E5FF),
-                                          shadows: [
-                                            Shadow(
-                                              color: Color(0xFF00E5FF),
-                                              blurRadius: 12,
-                                            ),
-                                            Shadow(
-                                              color: Colors.black,
-                                              blurRadius: 4,
-                                              offset: Offset(0, 2),
-                                            ),
-                                          ],
-                                        ),
-                                        Text(
-                                          'TAP',
-                                          style: TextStyle(
-                                            fontSize: 9,
-                                            fontWeight: FontWeight.w900,
-                                            color: Colors.white,
-                                            letterSpacing: 0.5,
-                                            shadows: [
-                                              Shadow(
-                                                color: Colors.black,
-                                                blurRadius: 4,
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      ],
-                                    ),
+                                  _FtueRippleIndicator(
+                                    pulsePhase: pulsePhase,
+                                    cellSize: cellSize,
                                   ),
                               ],
                             ),
@@ -320,4 +282,76 @@ class GameBoardView extends StatelessWidget {
       ),
     );
   }
+}
+
+class _FtueRippleIndicator extends StatelessWidget {
+  final double pulsePhase;
+  final double cellSize;
+
+  const _FtueRippleIndicator({
+    required this.pulsePhase,
+    required this.cellSize,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: Center(
+        child: SizedBox(
+          width: cellSize,
+          height: cellSize,
+          child: CustomPaint(
+            painter: _FtueRipplePainter(pulsePhase: pulsePhase),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FtueRipplePainter extends CustomPainter {
+  final double pulsePhase;
+
+  _FtueRipplePainter({required this.pulsePhase});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final cx = size.width / 2;
+    final cy = size.height / 2;
+    final radius = size.width * 0.44;
+
+    // Expanding outer wave
+    final wave1 = (pulsePhase % 1.0);
+    final waveRadius1 = radius * (0.55 + 0.5 * wave1);
+    final waveAlpha1 = ((1.0 - wave1) * 210).toInt().clamp(0, 255);
+    final wavePaint1 = Paint()
+      ..color = const Color(0xFF00E5FF).withAlpha(waveAlpha1)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.2
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2);
+    canvas.drawCircle(Offset(cx, cy), waveRadius1, wavePaint1);
+
+    // Inner glowing ring
+    final innerRadius = radius * 0.70;
+    final innerPaint = Paint()
+      ..color = const Color(0xFF80D8FF).withAlpha(190)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.8;
+    canvas.drawCircle(Offset(cx, cy), innerRadius, innerPaint);
+
+    // Subtle soft touch beacon dot in center
+    final dotPaint = Paint()
+      ..color = Colors.white
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2);
+    canvas.drawCircle(Offset(cx, cy), 4.5, dotPaint);
+
+    final auraPaint = Paint()
+      ..color = const Color(0xFF00E5FF).withAlpha(120)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6);
+    canvas.drawCircle(Offset(cx, cy), 9.0, auraPaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _FtueRipplePainter oldDelegate) =>
+      oldDelegate.pulsePhase != pulsePhase;
 }

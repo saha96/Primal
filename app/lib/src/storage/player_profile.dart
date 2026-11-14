@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:primal_core/primal_core.dart';
+import 'profile_storage.dart';
 import 'season_pass.dart';
 
 /// Player profile data managing persistent coins, levels, stars, codex discoveries,
@@ -119,9 +120,17 @@ class PlayerProfile extends ChangeNotifier {
     );
   }
 
+  /// Loads persistent profile from local storage, or creates default
+  static Future<PlayerProfile> init() async {
+    final loaded = await ProfileStorage.load();
+    _instance = loaded;
+    return loaded;
+  }
+
   /// Save profile changes (in-memory and extensible)
   void save() {
     notifyListeners();
+    ProfileStorage.save(this);
   }
 
   /// Records a stage victory, updates stars, unlocked stage, win-streak, and Stardust
@@ -229,6 +238,28 @@ class PlayerProfile extends ChangeNotifier {
       return true;
     }
     return false;
+  }
+
+  int get totalStars => stageStars.values.fold(0, (sum, s) => sum + s);
+
+  /// Clears all saved player progress and resets to initial defaults
+  Future<void> clearData() async {
+    coins = 150;
+    lives = 5;
+    unlockedStage = 1;
+    stageStars.clear();
+    winStreak = 0;
+    hammers = 3;
+    discoveredCodexValues.clear();
+    discoveredCodexValues.addAll({2, 3, 5, 7, 6, 10});
+    claimedCodexRewards.clear();
+    seasonStardust = 0;
+    claimedFreeTiers.clear();
+    claimedSkyTiers.clear();
+    isSkyPassUnlocked = false;
+    activeCosmeticTheme = 'standard';
+    weeklyBestScores.clear();
+    save();
   }
 
   void addCoins(int amount) {

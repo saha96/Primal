@@ -12,10 +12,12 @@ class BottomActionBar extends StatelessWidget {
   final int hintCount;
   final int hammerCount;
   final bool isHammerArmed;
+  final bool isWon;
   final VoidCallback onHammer;
   final VoidCallback onUndo;
   final VoidCallback onHint;
   final VoidCallback onSettings;
+  final VoidCallback? onHome;
   final VoidCallback? onCodex;
   final VoidCallback? onSeasonPass;
   final VoidCallback? onWeeklyChallenge;
@@ -29,10 +31,12 @@ class BottomActionBar extends StatelessWidget {
     this.hintCount = 3,
     this.hammerCount = 3,
     this.isHammerArmed = false,
+    this.isWon = false,
     required this.onHammer,
     required this.onUndo,
     required this.onHint,
     required this.onSettings,
+    this.onHome,
     this.onCodex,
     this.onSeasonPass,
     this.onWeeklyChallenge,
@@ -66,7 +70,7 @@ class BottomActionBar extends StatelessWidget {
               fit: BoxFit.scaleDown,
               alignment: Alignment.center,
               child: SizedBox(
-                width: 790,
+                width: 580,
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   crossAxisAlignment: CrossAxisAlignment.center,
@@ -77,14 +81,14 @@ class BottomActionBar extends StatelessWidget {
                     _buildScoreCapsule(),
 
                     // ─────────────────────────────────────────────────────────
-                    // CENTER: Action Buttons (Hammer, Undo, Hint, Settings)
+                    // CENTER: Action Buttons (Hammer, Undo, Hint)
                     // ─────────────────────────────────────────────────────────
                     _buildActionButtons(),
 
                     // ─────────────────────────────────────────────────────────
-                    // RIGHT: Juicy "Continue ▶" CTA Button
+                    // RIGHT: Home Button or Continue CTA
                     // ─────────────────────────────────────────────────────────
-                    _buildContinueButton(),
+                    _buildRightButton(),
                   ],
                 ),
               ),
@@ -163,7 +167,7 @@ class BottomActionBar extends StatelessWidget {
 
   Widget _buildActionButtons() {
     const btnSize = 46.0;
-    const spacing = 8.0;
+    const spacing = 10.0;
 
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -198,19 +202,8 @@ class BottomActionBar extends StatelessWidget {
           enabled: true,
           size: btnSize,
         ),
-        const SizedBox(width: spacing),
-        // Settings Button
-        _circularActionButton(
-          icon: Icons.settings_rounded,
-          label: 'Settings',
-          badgeText: null,
-          onTap: onSettings,
-          enabled: true,
-          size: btnSize,
-        ),
         if (onCodex != null) ...[
           const SizedBox(width: spacing),
-          // Prime Codex Button
           _circularActionButton(
             icon: Icons.auto_stories_rounded,
             label: 'Codex',
@@ -220,31 +213,43 @@ class BottomActionBar extends StatelessWidget {
             size: btnSize,
           ),
         ],
-        if (onSeasonPass != null) ...[
-          const SizedBox(width: spacing),
-          // Sky Journey Season Pass Button
-          _circularActionButton(
-            icon: Icons.stars_rounded,
-            label: 'Pass',
-            badgeText: null,
-            onTap: onSeasonPass,
-            enabled: true,
-            size: btnSize,
-          ),
-        ],
-        if (onWeeklyChallenge != null) ...[
-          const SizedBox(width: spacing),
-          // Weekly Mutation Challenge Button
-          _circularActionButton(
-            icon: Icons.bolt_rounded,
-            label: 'Weekly',
-            badgeText: null,
-            onTap: onWeeklyChallenge,
-            enabled: true,
-            size: btnSize,
-          ),
-        ],
       ],
+    );
+  }
+
+  Widget _buildRightButton() {
+    if (isWon) {
+      return _buildContinueButton();
+    }
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onHome ?? onSettings,
+        borderRadius: BorderRadius.circular(24),
+        child: Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: const Color(0xE60E1538),
+            border: Border.all(color: const Color(0x66B388FF), width: 1.5),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x44000000),
+                blurRadius: 8,
+                offset: Offset(0, 3),
+              ),
+            ],
+          ),
+          child: const Center(
+            child: Icon(
+              Icons.home_rounded,
+              size: 22,
+              color: Colors.white,
+            ),
+          ),
+        ),
+      ),
     );
   }
 

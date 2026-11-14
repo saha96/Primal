@@ -22,6 +22,7 @@ class TopChromeBar extends StatelessWidget {
   final VoidCallback onSettings;
   final VoidCallback? onPause;
   final VoidCallback onRestart;
+  final VoidCallback? onHome;
 
   const TopChromeBar({
     super.key,
@@ -40,6 +41,7 @@ class TopChromeBar extends StatelessWidget {
     required this.onSettings,
     this.onPause,
     required this.onRestart,
+    this.onHome,
   });
 
   String _levelTitle() {
@@ -97,81 +99,84 @@ class TopChromeBar extends StatelessWidget {
   }
 
   Widget _buildLogo() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: const Color(0xE60A1028), // High-contrast deep navy glass
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(
-          color: const Color(0x80BA68C8),
-          width: 1.5,
+    return GestureDetector(
+      onTap: onHome,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: const Color(0xE60A1028), // High-contrast deep navy glass
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(
+            color: const Color(0x80BA68C8),
+            width: 1.5,
+          ),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x66000000),
+              blurRadius: 12,
+              offset: Offset(0, 4),
+            ),
+            BoxShadow(
+              color: Color(0x409C27B0),
+              blurRadius: 8,
+            ),
+          ],
         ),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x66000000),
-            blurRadius: 12,
-            offset: Offset(0, 4),
-          ),
-          BoxShadow(
-            color: Color(0x409C27B0),
-            blurRadius: 8,
-          ),
-        ],
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Image.asset(
-            'assets/images/app_logo.png',
-            width: 24,
-            height: 24,
-          ),
-          const SizedBox(width: 6),
-          Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Text(
-                'Primal',
-                style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 0.5,
-                  foreground: Paint()
-                    ..shader = const LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Colors.white,
-                        Color(0xFFF3E5F5),
-                        Color(0xFFE1BEE7),
-                        Color(0xFFCE93D8),
-                      ],
-                    ).createShader(const Rect.fromLTWH(0, 0, 80, 24)),
-                  shadows: const [
-                    Shadow(
-                      color: Color(0xFF000000),
-                      offset: Offset(0, 2),
-                      blurRadius: 4,
-                    ),
-                    Shadow(
-                      color: Color(0x80BA68C8),
-                      blurRadius: 10,
-                    ),
-                  ],
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Image.asset(
+              'assets/images/app_logo.png',
+              width: 24,
+              height: 24,
+            ),
+            const SizedBox(width: 6),
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Text(
+                  'Primal',
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 0.5,
+                    foreground: Paint()
+                      ..shader = const LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Colors.white,
+                          Color(0xFFF3E5F5),
+                          Color(0xFFE1BEE7),
+                          Color(0xFFCE93D8),
+                        ],
+                      ).createShader(const Rect.fromLTWH(0, 0, 80, 24)),
+                    shadows: const [
+                      Shadow(
+                        color: Color(0xFF000000),
+                        offset: Offset(0, 2),
+                        blurRadius: 4,
+                      ),
+                      Shadow(
+                        color: Color(0x80BA68C8),
+                        blurRadius: 10,
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              const Positioned(
-                top: -6,
-                right: -8,
-                child: Icon(
-                  Icons.auto_awesome,
-                  size: 14,
-                  color: Color(0xFFFFD54F),
+                const Positioned(
+                  top: -6,
+                  right: -8,
+                  child: Icon(
+                    Icons.auto_awesome,
+                    size: 14,
+                    color: Color(0xFFFFD54F),
+                  ),
                 ),
-              ),
-            ],
-          ),
-        ],
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -359,11 +364,11 @@ class TopChromeBar extends StatelessWidget {
 
         const SizedBox(width: 10),
 
-        // Circular Glass Pause Button
+        // Circular Glass Settings Button
         Material(
           color: Colors.transparent,
           child: InkWell(
-            onTap: onPause ?? onSettings,
+            onTap: onSettings,
             borderRadius: BorderRadius.circular(24),
             child: Container(
               width: 44,
@@ -382,8 +387,8 @@ class TopChromeBar extends StatelessWidget {
               ),
               child: const Center(
                 child: Icon(
-                  Icons.pause_rounded,
-                  size: 24,
+                  Icons.settings_rounded,
+                  size: 22,
                   color: Colors.white,
                 ),
               ),

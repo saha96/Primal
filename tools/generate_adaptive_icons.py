@@ -53,7 +53,7 @@ def create_adaptive_foreground(img, canvas_size):
 
 def main():
     repo_root = r"c:\Users\Workspace\AppData\Roaming\MobaXterm\home\saha96\Primal"
-    logo_src = os.path.join(repo_root, "assets", "branding", "primal_logo.png")
+    logo_src = os.path.join(repo_root, "assets", "design", "app_icon_raw.jpg")
     
     print("Loading original logo:", logo_src)
     raw_logo = Image.open(logo_src)

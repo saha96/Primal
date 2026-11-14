@@ -11,6 +11,7 @@ class NextShotsPanel extends StatelessWidget {
   final VoidCallback? onHoldTap;
   final bool colorblindMode;
   final bool isVertical;
+  final int? shotsRemaining;
 
   const NextShotsPanel({
     super.key,
@@ -19,6 +20,7 @@ class NextShotsPanel extends StatelessWidget {
     this.onHoldTap,
     this.colorblindMode = false,
     this.isVertical = true,
+    this.shotsRemaining,
   });
 
   @override
@@ -65,6 +67,41 @@ class NextShotsPanel extends StatelessWidget {
                     color: PrimalColors.textPrimary,
                   ),
                 ),
+                if (shotsRemaining != null) ...[
+                  const SizedBox(height: 4),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: shotsRemaining! <= 3
+                          ? const Color(0x66FF5252)
+                          : const Color(0x4000E5FF),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: shotsRemaining! <= 3
+                            ? const Color(0xFFFF5252)
+                            : const Color(0xFF00E5FF),
+                        width: 1.0,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.gps_fixed_rounded,
+                            size: 11, color: Colors.white),
+                        const SizedBox(width: 4),
+                        Text(
+                          '$shotsRemaining Left',
+                          style: const TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 12),
                 // Armed Active Shot (Top)
                 if (hasShot)
@@ -110,15 +147,50 @@ class NextShotsPanel extends StatelessWidget {
           : Row(
               mainAxisSize: MainAxisSize.min,
               children: [
+                if (shotsRemaining != null) ...[
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: shotsRemaining! <= 3
+                          ? const Color(0x66FF5252)
+                          : const Color(0x4000E5FF),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: shotsRemaining! <= 3
+                            ? const Color(0xFFFF5252)
+                            : const Color(0xFF00E5FF),
+                        width: 1.0,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.gps_fixed_rounded,
+                            size: 10, color: Colors.white),
+                        const SizedBox(width: 3),
+                        Text(
+                          '$shotsRemaining',
+                          style: const TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w900,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                ],
                 const Text(
-                  'Next Shots:',
+                  'Next:',
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: 11,
                     fontWeight: FontWeight.w600,
                     color: PrimalColors.textSecondary,
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 6),
                 if (hasShot)
                   SizedBox(
                     width: 36,

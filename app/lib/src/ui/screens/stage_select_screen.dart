@@ -1,0 +1,575 @@
+import 'dart:math' as math;
+import 'package:flutter/material.dart';
+import '../../state/settings_controller.dart';
+import '../../storage/player_profile.dart';
+import '../rendering/fantasy_landscape_painter.dart';
+
+/// Stage Realm Metadata
+class StageRealm {
+  final int realmIndex;
+  final String title;
+  final String subtitle;
+  final int startStage;
+  final int endStage;
+  final Color primaryColor;
+  final Color accentColor;
+  final IconData icon;
+
+  const StageRealm({
+    required this.realmIndex,
+    required this.title,
+    required this.subtitle,
+    required this.startStage,
+    required this.endStage,
+    required this.primaryColor,
+    required this.accentColor,
+    required this.icon,
+  });
+}
+
+const List<StageRealm> kStageRealms = [
+  StageRealm(
+    realmIndex: 1,
+    title: 'Valley of 2 & 3',
+    subtitle: 'Harmonic Genesis · The Duality of Primes',
+    startStage: 1,
+    endStage: 20,
+    primaryColor: Color(0xFF7B1FA2),
+    accentColor: Color(0xFF00E5FF),
+    icon: Icons.filter_2_rounded,
+  ),
+  StageRealm(
+    realmIndex: 2,
+    title: 'Prismatic 5 & 7',
+    subtitle: 'Chromatic Synergy · Pentagonal Lattice',
+    startStage: 21,
+    endStage: 50,
+    primaryColor: Color(0xFF00897B),
+    accentColor: Color(0xFFFFB300),
+    icon: Icons.filter_5_rounded,
+  ),
+  StageRealm(
+    realmIndex: 3,
+    title: 'Crystal Spire 11 & 13',
+    subtitle: 'High Resonance · Deep Contagion Cascades',
+    startStage: 51,
+    endStage: 90,
+    primaryColor: Color(0xFF1E88E5),
+    accentColor: Color(0xFFE040FB),
+    icon: Icons.diamond_rounded,
+  ),
+  StageRealm(
+    realmIndex: 4,
+    title: 'Celestial Zenith',
+    subtitle: 'Infinite Primes · The Cosmic Frontier',
+    startStage: 91,
+    endStage: 150,
+    primaryColor: Color(0xFFFF6F00),
+    accentColor: Color(0xFFFFD54F),
+    icon: Icons.auto_awesome_rounded,
+  ),
+];
+
+/// Dedicated Saga Map & Stage Selection Screen
+/// "Journey to Infinite Primes" (سفر به سوی اعداد اول بی‌نهایت).
+class StageSelectScreen extends StatefulWidget {
+  final SettingsController settings;
+  final PlayerProfile profile;
+  final ValueChanged<int> onLaunchStage;
+
+  const StageSelectScreen({
+    super.key,
+    required this.settings,
+    required this.profile,
+    required this.onLaunchStage,
+  });
+
+  @override
+  State<StageSelectScreen> createState() => _StageSelectScreenState();
+}
+
+class _StageSelectScreenState extends State<StageSelectScreen>
+    with SingleTickerProviderStateMixin {
+  late final ScrollController _scrollController;
+  late final AnimationController _pulseController;
+  int _selectedRealm = 1;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController = ScrollController();
+    _pulseController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1400),
+    )..repeat(reverse: true);
+
+    // Auto-scroll near current unlocked level
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final unlocked = widget.profile.unlockedStage;
+      final targetOffset = ((unlocked - 1) * 76.0).clamp(0.0, 5000.0);
+      if (_scrollController.hasClients) {
+        _scrollController.animateTo(
+          targetOffset,
+          duration: const Duration(milliseconds: 600),
+          curve: Curves.easeOutCubic,
+        );
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    _pulseController.dispose();
+    super.dispose();
+  }
+
+  StageRealm _realmForStage(int stage) {
+    for (final realm in kStageRealms) {
+      if (stage >= realm.startStage && stage <= realm.endStage) {
+        return realm;
+      }
+    }
+    return kStageRealms.last;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final unlocked = widget.profile.unlockedStage;
+
+    return Scaffold(
+      backgroundColor: const Color(0xFF070B1A),
+      body: Stack(
+        children: [
+          // Background celestial atmosphere
+          Positioned.fill(
+            child: Image.asset(
+              'assets/images/fantasy_bg_portrait.jpg',
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => CustomPaint(
+                painter: FantasyLandscapePainter(animationPhase: 0.5),
+              ),
+            ),
+          ),
+          Positioned.fill(
+            child: Container(
+              color: const Color(0xE6060B1E),
+            ),
+          ),
+
+          SafeArea(
+            child: Column(
+              children: [
+                // Top Header Bar
+                _buildHeader(context),
+
+                // Realm Quick Tabs
+                _buildRealmTabs(),
+
+                // Scrollable Celestial Path
+                Expanded(
+                  child: ListView.builder(
+                    controller: _scrollController,
+                    physics: const BouncingScrollPhysics(),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 20, vertical: 24),
+                    itemCount: 150,
+                    itemBuilder: (context, index) {
+                      final stageNum = index + 1;
+                      final isUnlocked = stageNum <= unlocked;
+                      final isCurrent = stageNum == unlocked;
+                      final stars = widget.profile.stageStars[stageNum] ?? 0;
+                      final realm = _realmForStage(stageNum);
+                      final isRealmStart = stageNum == realm.startStage;
+                      final isChestMilestone = stageNum % 10 == 0;
+
+                      return Column(
+                        children: [
+                          if (isRealmStart) _buildRealmBanner(realm),
+                          _buildStageRow(
+                            stage: stageNum,
+                            isUnlocked: isUnlocked,
+                            isCurrent: isCurrent,
+                            stars: stars,
+                            realm: realm,
+                          ),
+                          if (isChestMilestone) _buildChestVault(stageNum),
+                          if (index < 149) _buildConnectingPath(index),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHeader(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      decoration: const BoxDecoration(
+        color: Color(0xCC0A1028),
+        border: Border(bottom: BorderSide(color: Color(0x33B388FF))),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          // Back to Home
+          Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: () => Navigator.of(context).pop(),
+              borderRadius: BorderRadius.circular(20),
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: const Color(0x33B388FF),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: const Color(0x66B388FF)),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: const [
+                    Icon(Icons.arrow_back_rounded,
+                        size: 18, color: Colors.white),
+                    SizedBox(width: 4),
+                    Text(
+                      'Home',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+
+          // Title
+          const Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Journey to Infinite Primes',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w900,
+                  color: Colors.white,
+                  letterSpacing: 0.5,
+                ),
+              ),
+              Text(
+                'SAGA MAP · 150 STAGES',
+                style: TextStyle(
+                  fontSize: 9,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1.2,
+                  color: Color(0xFF00E5FF),
+                ),
+              ),
+            ],
+          ),
+
+          // Total Stars
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: const Color(0xE60A1028),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: const Color(0xFFFFD54F), width: 1.2),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.star_rounded,
+                    size: 18, color: Color(0xFFFFD54F)),
+                const SizedBox(width: 4),
+                Text(
+                  '${widget.profile.totalStars}',
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w900,
+                    color: Colors.white,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRealmTabs() {
+    return Container(
+      height: 44,
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      child: ListView.separated(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        scrollDirection: Axis.horizontal,
+        itemCount: kStageRealms.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 8),
+        itemBuilder: (context, index) {
+          final realm = kStageRealms[index];
+          final isSelected = _selectedRealm == realm.realmIndex;
+
+          return GestureDetector(
+            onTap: () {
+              setState(() {
+                _selectedRealm = realm.realmIndex;
+              });
+              final targetOffset = ((realm.startStage - 1) * 76.0);
+              _scrollController.animateTo(
+                targetOffset,
+                duration: const Duration(milliseconds: 500),
+                curve: Curves.easeOutCubic,
+              );
+            },
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: isSelected
+                    ? realm.primaryColor.withValues(alpha: 0.6)
+                    : const Color(0x400A1028),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color:
+                      isSelected ? realm.accentColor : const Color(0x33B388FF),
+                  width: isSelected ? 1.5 : 1.0,
+                ),
+              ),
+              child: Row(
+                children: [
+                  Icon(realm.icon,
+                      size: 14,
+                      color: isSelected ? realm.accentColor : Colors.white70),
+                  const SizedBox(width: 6),
+                  Text(
+                    realm.title,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      color: isSelected ? Colors.white : Colors.white70,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildRealmBanner(StageRealm realm) {
+    return Container(
+      margin: const EdgeInsets.only(top: 16, bottom: 20),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            realm.primaryColor.withValues(alpha: 0.5),
+            const Color(0x33000000),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: realm.accentColor.withValues(alpha: 0.5)),
+      ),
+      child: Row(
+        children: [
+          Icon(realm.icon, size: 28, color: realm.accentColor),
+          const SizedBox(width: 12),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'REALM ${realm.realmIndex}: ${realm.title.toUpperCase()}',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w900,
+                  color: realm.accentColor,
+                  letterSpacing: 0.8,
+                ),
+              ),
+              Text(
+                realm.subtitle,
+                style: const TextStyle(
+                  fontSize: 11,
+                  color: Colors.white70,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStageRow({
+    required int stage,
+    required bool isUnlocked,
+    required bool isCurrent,
+    required int stars,
+    required StageRealm realm,
+  }) {
+    // Winding path horizontal offset
+    final offset = math.sin(stage * 0.7) * 75.0;
+
+    return Transform.translate(
+      offset: Offset(offset, 0),
+      child: GestureDetector(
+        onTap: isUnlocked ? () => widget.onLaunchStage(stage) : null,
+        child: AnimatedBuilder(
+          animation: _pulseController,
+          builder: (context, _) {
+            final pulse = isCurrent ? _pulseController.value * 4.0 : 0.0;
+
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 58 + pulse,
+                  height: 58 + pulse,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: isUnlocked
+                        ? RadialGradient(
+                            colors: isCurrent
+                                ? [
+                                    const Color(0xFFFFD54F),
+                                    const Color(0xFFFF9100)
+                                  ]
+                                : [
+                                    realm.accentColor.withValues(alpha: 0.8),
+                                    realm.primaryColor,
+                                  ],
+                          )
+                        : const RadialGradient(
+                            colors: [Color(0xFF263238), Color(0xFF102027)],
+                          ),
+                    border: Border.all(
+                      color: isUnlocked
+                          ? (isCurrent
+                              ? Colors.white
+                              : realm.accentColor.withValues(alpha: 0.8))
+                          : const Color(0x33FFFFFF),
+                      width: isCurrent ? 2.5 : 1.8,
+                    ),
+                    boxShadow: [
+                      if (isCurrent)
+                        BoxShadow(
+                          color: const Color(0xFFFFD54F).withValues(alpha: 0.6),
+                          blurRadius: 18,
+                          spreadRadius: 2,
+                        )
+                      else if (isUnlocked)
+                        BoxShadow(
+                          color: realm.primaryColor.withValues(alpha: 0.5),
+                          blurRadius: 10,
+                          offset: const Offset(0, 3),
+                        ),
+                    ],
+                  ),
+                  child: Center(
+                    child: isUnlocked
+                        ? Text(
+                            '$stage',
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w900,
+                              color: isCurrent ? Colors.black : Colors.white,
+                            ),
+                          )
+                        : const Icon(
+                            Icons.lock_rounded,
+                            size: 20,
+                            color: Color(0x66FFFFFF),
+                          ),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                // Star ratings (0 to 3)
+                if (isUnlocked)
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: List.generate(3, (starIdx) {
+                      final earned = starIdx < stars;
+                      return Icon(
+                        Icons.star_rounded,
+                        size: 14,
+                        color: earned
+                            ? const Color(0xFFFFD54F)
+                            : const Color(0x40FFFFFF),
+                      );
+                    }),
+                  )
+                else
+                  const SizedBox(height: 14),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildChestVault(int stage) {
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      decoration: BoxDecoration(
+        color: const Color(0xEE1E1638),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFFFD54F), width: 1.2),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x40FFD54F),
+            blurRadius: 10,
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.card_giftcard_rounded,
+              size: 20, color: Color(0xFFFFD54F)),
+          const SizedBox(width: 8),
+          Text(
+            'Stage $stage Vault Milestone',
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w800,
+              color: Colors.white,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildConnectingPath(int index) {
+    return Container(
+      width: 2.5,
+      height: 22,
+      margin: const EdgeInsets.symmetric(vertical: 2),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            const Color(0x66B388FF),
+            const Color(0x22B388FF),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(2),
+      ),
+    );
+  }
+}

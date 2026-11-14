@@ -106,18 +106,18 @@ class BoardVfxManager extends ChangeNotifier {
   }) {
     final shards = <ShardParticle>[];
     final random = math.Random(x * 31 + y * 17);
-    const count = 12;
+    const count = 16;
 
     for (int i = 0; i < count; i++) {
       final angle =
-          (i * 2 * math.pi / count) + (random.nextDouble() - 0.5) * 0.4;
-      final speed = 35.0 + random.nextDouble() * 45.0;
+          (i * 2 * math.pi / count) + (random.nextDouble() - 0.5) * 0.45;
+      final speed = 40.0 + random.nextDouble() * 55.0;
       shards.add(ShardParticle(
         vx: math.cos(angle) * speed,
         vy: math.sin(angle) * speed,
-        size: 4.5 + random.nextDouble() * 4.5,
+        size: 4.0 + random.nextDouble() * 4.5,
         baseRotation: random.nextDouble() * math.pi * 2,
-        rotSpeed: (random.nextDouble() - 0.5) * 10.0,
+        rotSpeed: (random.nextDouble() - 0.5) * 12.0,
       ));
     }
 

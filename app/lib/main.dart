@@ -3,7 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'l10n/app_localizations.dart';
 import 'src/state/settings_controller.dart';
 import 'src/theme/primal_theme.dart';
-import 'src/ui/screens/primal_game_screen.dart';
+import 'src/ui/screens/home_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -38,7 +38,7 @@ class _PrimalAppState extends State<PrimalApp> {
             GlobalCupertinoLocalizations.delegate,
           ],
           supportedLocales: const [Locale('en')],
-          home: PrimalGameScreen(settings: _settings),
+          home: HomeScreen(settings: _settings),
         );
       },
     );
