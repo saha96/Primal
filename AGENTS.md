@@ -1,0 +1,193 @@
+# 🤖 AI Agent Engineering Manual & Repository Guide for Primal
+
+> **Repository**: `saha96/Primal` (Private)  
+> **Status**: v0.2.0 (Phase 1 Soft-Launch MVP Complete)  
+> **Primary Technology**: Pure Dart (`primal_core`) + Flutter (`app`)  
+> **Core Genre**: Deterministic Bubble Shooter / 2048 hybrid with Prime Factorization Chains.
+
+---
+
+## 🧭 1. Repository Purpose & Architecture
+
+This repository is **completely self-contained**. Any AI coding assistant (Antigravity, Claude Code, Cursor, Codex, Gemini) working on this project must rely **exclusively on the contents of this repository**. All required architectural specifications, design references, peer reviews, roadmaps, and specialized skills are bundled directly inside.
+
+### 📁 Directory Layout
+
+```
+Primal/
+├── .agents/
+│   └── skills/                  # Bundled, agent-executable specialized skills
+│       ├── flutter-expert/      # Flutter 3.50+ architecture, Riverpod, widgets, UI testing
+│       ├── dart-pro/            # Dart 3.x modern patterns, records, sealed classes, pure domain
+│       ├── clean-code/          # Robert C. Martin principles, readability, refactoring
+│       ├── design-system/       # Visual hierarchy, token architecture, motion timing
+│       ├── ui-ux-pro-max/       # World-class mobile UI/UX, Bento Grid, micro-interactions
+│       ├── ui-ux-designer/      # UX wireframing, color theory, accessibility
+│       ├── android-ci-cd-release/# Keystore signing, aapt2 checks, GitHub release automation
+│       ├── github-actions-cicd/ # CI/CD workflows, build matrix, release pipelines
+│       ├── github-pr-flow/      # Clean branch management, atomic commits
+│       ├── github-cli/          # gh command-line patterns
+│       ├── git-workflow/        # Conventional Commits, branch isolation
+│       ├── flame-game-patterns/ # Canvas rendering, particle emitters, decoupled game loops
+│       └── game-procedural-generation/ # PCG32, SplitMix64, witness solvability verification
+├── packages/
+│   └── primal_core/             # Pure Dart domain & deterministic simulation engine
+│       ├── lib/src/
+│       │   ├── domain/          # GameState, Tile, PrimePool, Action, GameEvent
+│       │   ├── engine/          # Reducer (step function), FIFO chain resolution
+│       │   ├── rng/             # SplitMix64 & PCG32 deterministic PRNG
+│       │   └── generator/       # Stage generator, endless bag, witness solver
+│       ├── bin/sim.dart         # Headless Monte-Carlo simulation runner
+│       └── test/                # Unit test suites (38/38 passing)
+├── app/                         # Flutter multiplatform application
+│   ├── lib/src/
+│   │   ├── controllers/         # GameController, Riverpod state notifiers
+│   │   ├── ui/
+│   │   │   ├── components/      # Board, action bar, saga map, dialogs, overlays
+│   │   │   ├── painters/        # Canvas tile painter (pips/shapes), shot orbs
+│   │   │   └── screens/         # PrimalGameScreen
+│   │   ├── audio/               # Procedural audio & haptic crescendo
+│   │   └── telemetry/           # Offline-first funnel event logger
+│   └── test/                    # Widget and integration test suites (23/23 passing)
+├── docs/                        # Complete project documentation & feedback
+│   ├── design/                  # UI references, mockups, Bento Grid visual targets
+│   ├── feedback/                # Peer reviews (Claude Sonnet & Gemini Argon critiques)
+│   ├── roadmap/                 # Original & Commercial lean roadmaps
+│   └── PROJECT_PITCH.md         # Original pitch and vision statement
+├── assets/                      # Application assets (graphics, raw artwork, icons)
+├── tools/                       # SemVer verification script (`semver.py`)
+├── .github/workflows/           # CI (`ci.yml`) and automated release (`release.yml`)
+├── AGENTS.md                    # This master instruction manual
+├── PRODUCT_ROADMAP.md           # 24-feature lean commercial roadmap (Phases 1, 2, 3)
+└── README.md                    # Repository README
+```
+
+---
+
+## 🛡️ 2. Architectural Invariants (Zero-Tolerance Rules)
+
+Every agent modifying this repository must strictly adhere to these 6 immutable rules:
+
+1. **Zero Flutter in Domain Core (`packages/primal_core`)**:
+   - `primal_core` must NEVER import `package:flutter` or `dart:ui`. It must compile and run on headless standalone Dart SDK (`dart test`, `dart run bin/sim.dart`).
+2. **Pure Reducer State Machine**:
+   - Game logic is 100% deterministic and pure:
+     ```dart
+     StepResult step(GameState state, Action action)
+     ```
+     Returning a new immutable `GameState` and an ordered `List<GameEvent>`.
+3. **Zero Network Permissions (`android.permission.INTERNET` Forbidden)**:
+   - The game is completely offline-first. No tracking SDKs, no ad SDKs making external calls, no telemetry sent across the wire.
+   - The release pipeline enforces this with:
+     ```bash
+     aapt2 dump badging "$apk" | grep -i "android.permission.INTERNET" # MUST BE EMPTY
+     ```
+4. **Deterministic PRNG Streams**:
+   - All random generation (initial boards, row drops, shot queues) must use `SplitMix64` and `PCG32` seeds. Modifying one subsystem's PRNG must not alter another.
+5. **Cascade Timing Invariant**:
+   - When a shot is fired, the shot impact and target reduction must finish animating BEFORE the 4-connected contagion wave begins propagating to neighbor tiles. Never pop neighbors simultaneously with the impact shot.
+6. **Cognitive Accessibility (Pip/Shape Tile Visuals)**:
+   - Numerical integers are secondary. Prime factors must be rendered as colored geometric shapes (2: Cyan Circle, 3: Purple Triangle, 5: Gold Square, 7: Ruby Diamond).
+
+---
+
+## 🛠️ 3. Verification & Build Commands
+
+Before committing any change, run this complete verification suite:
+
+```bash
+# 1. Verify Core Domain Engine
+cd packages/primal_core
+dart analyze --fatal-infos
+dart test --coverage
+dart run bin/sim.dart --stages 1..50 --bots random,greedy
+cd ../..
+
+# 2. Verify Flutter Presentation & UI
+cd app
+flutter analyze
+flutter test
+cd ..
+
+# 3. Format all code according to standard
+dart format --set-exit-if-changed .
+
+# 4. Validate SemVer Tagging (when tagging)
+python tools/semver.py v0.2.0
+```
+
+To run and preview the application locally:
+- Windows Desktop: `.\run_windows.bat`
+- Chrome Web: `.\run_web.bat`
+
+---
+
+## 🎨 4. Design System & UI/UX Standards
+
+- **Visual Target**: Bento Grid modern aesthetic, inspired by Silicon Valley presentation standards and high-end casual mobile hits (see `docs/design/reference_ui_bento.jpg`).
+- **Color Palette**:
+  - Cosmic Navy / Deep Slate: `#0D1127` / `#161B33`
+  - Prime 2 (Cyan): `#00E5FF` (Circle $\bigcirc$)
+  - Prime 3 (Purple/Magenta): `#D500F9` (Triangle $\triangle$)
+  - Prime 5 (Solar Amber/Gold): `#FFAB00` (Square $\square$)
+  - Prime 7 (Ruby Red): `#FF1744` (Diamond $\lozenge$)
+  - Prism Wildcard: Iridescent multi-color star `✦` (`#FFD700` + rainbow aura)
+- **Touch & Accessibility**:
+  - Minimum touch target: 48x48dp.
+  - Scaled via `FittedBox` on smaller displays to prevent `RenderFlex` overflows.
+  - Zero text walls: instructions use animated ghost fingers and spotlight highlights.
+
+---
+
+## 🚀 5. Product Roadmap & Phased Execution
+
+The commercial product strategy is detailed in `PRODUCT_ROADMAP.md` and `docs/roadmap/COMMERCIAL_ROADMAP.md`.
+
+### ✅ Phase 1: MVP Soft Launch (Completed in v0.2.0)
+- [x] Pip & Shape Tile Visuals (Circle, Triangle, Square, Diamond).
+- [x] Hold / Tactical Swap Slot for shots.
+- [x] Divine Sledgehammer Booster & Undo.
+- [x] Obstacles: Ice Shields (2-hit frost) & Stone Blockers (blast-destroyed).
+- [x] Prism Wildcard Orb.
+- [x] Ghost-Finger Interactive FTUE (Stages 1-3) & Spotlight.
+- [x] Game Juice Pack (Micro screen-shake, rising 3D floating scores, haptic feedback).
+- [x] Primal Rush Sugar-Crush victory finale with golden coin fireworks.
+- [x] 2D Linear Saga Map (50 levels) with Star Chest milestones.
+- [x] Second Chance Dialog (+5 moves) & 5-lives pacing system.
+- [x] Offline Funnel Telemetry service.
+
+### 🟡 Phase 2: Retention, Endless 2.0 & Solver (CURRENT FOCUS)
+1. **Endless 2.0 Fair-Row Engine**:
+   - Demand-weighted prime bags: $\text{Weight}(p) = \sum_{\text{tiles}} \text{count}(p)$.
+   - Horizontal synergy generation ($\text{synergy} = 0.50$).
+   - Bounded lookahead (depth 3) to guarantee solvable chains and prevent soft stalls.
+2. **Neon Fever Overdrive (Scoring Rush)**:
+   - Combo meter charging during chains; at 100% triggers 10s neon rush with $2\times$ score multiplier (zero contagion rule distortion).
+3. **The Prime Codex (Lore & Collectibles)**:
+   - Discovery handbook unlocking mathematical factor decompositions and artistic rune lore as composite tiles are cleared.
+4. **Win-Streak Fire Bonus**:
+   - Consecutive stage victories grant starting boosters (free Prism orb or extra moves).
+5. **Animated 3-Second Cascade GIF/Replay**:
+   - Deterministic move log replay for high-combo moments.
+6. **Headless CI Solver Certification**:
+   - Dart solver tool certifying 100% winnability and calculating par moves for campaign levels.
+7. **Local Profile & Progression Sync**:
+   - Robust offline serialization, level unlock states, and star ratings.
+
+### 🟣 Phase 3: Scale & LiveOps
+- Weekly Mutation Challenges, Sparky Mascot Companion, Sky Journey Season Pass, Sawtooth Pity Assist, 2-Stem Interactive Audio.
+
+---
+
+## 🤝 6. Conventional Commits & Quality Gates
+
+All commits must follow Conventional Commits:
+- `feat(core): ...`, `feat(app): ...`
+- `fix(engine): ...`, `fix(ui): ...`
+- `test(core): ...`, `test(app): ...`
+- `docs: ...`, `style: ...`, `refactor: ...`
+
+Before publishing a release tag (`vX.Y.Z`):
+- Ensure `pubspec.yaml` in both `packages/primal_core` and `app` reflect the new version.
+- Validate with `python tools/semver.py vX.Y.Z`.
+- The repository must remain **PRIVATE**.
