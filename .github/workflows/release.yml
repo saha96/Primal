@@ -165,6 +165,8 @@ jobs:
           cat SHA256SUMS
 
       - name: Generate Build Attestation
+        if: ${{ !github.event.repository.private }}
+        continue-on-error: true
         uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2
         with:
           subject-path: |
