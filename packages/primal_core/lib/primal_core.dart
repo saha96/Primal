@@ -2,6 +2,8 @@ library primal_core;
 
 export 'src/engine/pity_engine.dart';
 export 'src/engine/reducer.dart';
+export 'src/leaderboard/leaderboard_engine.dart';
+export 'src/leaderboard/leaderboard_entry.dart';
 export 'src/model/action.dart';
 export 'src/model/board.dart';
 export 'src/model/event.dart';

@@ -855,6 +855,9 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
 
   void _showGameOverDialog() {
     _profile.recordLoss();
+    if (_controller.mode == GameMode.endless) {
+      _profile.recordContinuumScore(_controller.state.score);
+    }
     if (_controller.mode == GameMode.weekly) {
       final weeklyChallenge = WeeklyChallenge.forDate(DateTime.now());
       _profile.recordWeeklyScore(

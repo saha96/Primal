@@ -33,6 +33,9 @@ class PlayerProfile extends ChangeNotifier {
   // Phase 3: Weekly Mutation Challenges
   final Map<String, int> weeklyBestScores; // weekId -> score
 
+  // Leaderboard / Mode High Scores
+  int continuumHighScore;
+
   PlayerProfile({
     this.coins = 150,
     this.lives = 5,
@@ -48,6 +51,7 @@ class PlayerProfile extends ChangeNotifier {
     this.isSkyPassUnlocked = false,
     this.activeCosmeticTheme = 'standard',
     Map<String, int>? weeklyBestScores,
+    this.continuumHighScore = 0,
   })  : stageStars = stageStars ?? {},
         discoveredCodexValues = discoveredCodexValues ?? {2, 3, 5, 7, 6, 10},
         claimedCodexRewards = claimedCodexRewards ?? {},
@@ -73,6 +77,7 @@ class PlayerProfile extends ChangeNotifier {
         'isSkyPassUnlocked': isSkyPassUnlocked,
         'activeCosmeticTheme': activeCosmeticTheme,
         'weeklyBestScores': weeklyBestScores,
+        'continuumHighScore': continuumHighScore,
       };
 
   /// Restore profile from JSON map
@@ -121,6 +126,7 @@ class PlayerProfile extends ChangeNotifier {
       isSkyPassUnlocked: data['isSkyPassUnlocked'] as bool? ?? false,
       activeCosmeticTheme: data['activeCosmeticTheme'] as String? ?? 'standard',
       weeklyBestScores: weeklyScores,
+      continuumHighScore: data['continuumHighScore'] as int? ?? 0,
     );
   }
 
@@ -272,7 +278,16 @@ class PlayerProfile extends ChangeNotifier {
     isSkyPassUnlocked = false;
     activeCosmeticTheme = 'standard';
     weeklyBestScores.clear();
+    continuumHighScore = 0;
     await save();
+  }
+
+  /// Records high score in Continuum mode
+  void recordContinuumScore(int score) {
+    if (score > continuumHighScore) {
+      continuumHighScore = score;
+      save();
+    }
   }
 
   void addCoins(int amount) {

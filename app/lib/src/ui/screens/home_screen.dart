@@ -5,6 +5,7 @@ import '../../state/settings_controller.dart';
 import '../../storage/player_profile.dart';
 import '../../theme/primal_colors.dart';
 import '../components/codex_dialog.dart';
+import '../components/leaderboard_dialog.dart';
 import '../components/season_pass_dialog.dart';
 import '../components/settings_sheet.dart';
 import '../components/weekly_challenge_dialog.dart';
@@ -93,6 +94,10 @@ class _HomeScreenState extends State<HomeScreen>
         onClose: () => Navigator.of(context).pop(),
       ),
     );
+  }
+
+  void _openLeaderboard() {
+    LeaderboardDialog.show(context, _profile);
   }
 
   void _openSeasonPass() {
@@ -284,9 +289,15 @@ class _HomeScreenState extends State<HomeScreen>
             ],
           ),
 
-          // Right: Shortcuts for Codex, Pass, Settings
+          // Right: Shortcuts for Leaderboard, Codex, Pass, Settings
           Row(
             children: [
+              _circleShortcut(
+                icon: Icons.emoji_events_rounded,
+                tooltip: 'Leaderboard',
+                onTap: _openLeaderboard,
+              ),
+              const SizedBox(width: 8),
               _circleShortcut(
                 icon: Icons.auto_stories_rounded,
                 tooltip: 'Prime Codex',
