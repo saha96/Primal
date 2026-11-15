@@ -19,7 +19,6 @@ import '../components/codex_dialog.dart';
 import '../components/game_board_view.dart';
 import '../components/game_over_dialog.dart';
 import '../components/next_shots_panel.dart';
-import '../components/saga_map_dialog.dart';
 import '../components/season_pass_dialog.dart';
 import '../components/second_chance_dialog.dart';
 import '../components/settings_sheet.dart';
@@ -27,9 +26,8 @@ import '../components/share_dialog.dart';
 import '../components/top_chrome_bar.dart';
 import '../components/victory_dialog.dart';
 import '../components/weekly_challenge_dialog.dart';
-import '../mascot/sparky_mascot.dart';
-import '../mascot/sparky_painter.dart';
 import '../rendering/fantasy_landscape_painter.dart';
+import 'stage_select_screen.dart';
 
 /// Primary Game Screen: Hosts the 3D fantasy casual puzzle world,
 /// adaptive 3-column desktop/landscape layout and mobile portrait layout,
@@ -252,22 +250,6 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
         _statusText = 'Stage ${_controller.currentStage}: Clear the board!';
         break;
     }
-  }
-
-  SparkyMood get _currentSparkyMood {
-    if (_controller.state.isWon) return SparkyMood.victorious;
-    if (_controller.state.isFeverActive) return SparkyMood.fever;
-    if (_controller.state.mode != GameMode.endless &&
-        _controller.state.mode != GameMode.weekly &&
-        _controller.state.shotsRemaining <= 3) {
-      return SparkyMood.tense;
-    }
-    if ((_controller.state.mode == GameMode.endless ||
-            _controller.state.mode == GameMode.weekly) &&
-        _displayBoard.activeTileCount >= 18) {
-      return SparkyMood.tense;
-    }
-    return SparkyMood.happy;
   }
 
   /// Sequential Domino Cascade with Game Juice, Floating Numbers & Screen Shake
@@ -676,31 +658,21 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
     });
   }
 
-  void _openSagaMap() {
-    showDialog(
-      context: context,
-      builder: (_) => SagaMapDialog(
-        currentStage: _controller.currentStage,
-        maxUnlockedStage: (_controller.currentStage + 2).clamp(1, 150),
-        totalStars: _controller.currentStage * 3 - 2,
-        coins: _controller.coins,
-        lives: _controller.lives,
-        onSelectStage: (stage) {
-          _controller.loadStage(stage);
-          _displayBoard = _controller.state.board;
-          _updateStatusForStage();
-          setState(() {});
-        },
-        onClaimStarChest: () {
-          _controller.addCoins(250);
-          setState(() {});
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('🎉 Star Vault unlocked! +250 Coins & +1 Hammer!'),
-              backgroundColor: Color(0xFF00E676),
-            ),
-          );
-        },
+  void _openStageSelect() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => StageSelectScreen(
+          settings: _settings,
+          profile: _profile,
+          onLaunchStage: (stage) {
+            Navigator.of(context).pop();
+            _controller.loadStage(stage);
+            _firstMoveCompletedInStage = false;
+            _displayBoard = _controller.state.board;
+            _updateStatusForStage();
+            setState(() {});
+          },
+        ),
       ),
     );
   }
@@ -959,7 +931,7 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
                         _displayBoard = _controller.state.board;
                         _updateStatusForStage();
                       },
-                      onOpenModeSelector: _openSagaMap,
+                      onOpenModeSelector: _openStageSelect,
                       onUndo: () {
                         _controller.undo();
                         _displayBoard = _controller.state.board;
@@ -1090,39 +1062,24 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
                                 child: Row(
                                   crossAxisAlignment: CrossAxisAlignment.center,
                                   children: [
-                                    // LEFT: Next Shots Vertical Dock with HOLD pocket & Sparky Mascot
-                                    Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        NextShotsPanel(
-                                          shotQueue:
-                                              _controller.state.shotQueue,
-                                          heldPrime: _controller.heldShot,
-                                          shotsRemaining: _controller
-                                                      .state.mode !=
-                                                  GameMode.endless
-                                              ? _controller.state.shotsRemaining
-                                              : null,
-                                          onHoldTap: () {
-                                            if (!_isAnimating) {
-                                              _controller.hold();
-                                              _sound.onShotFired(_controller
-                                                  .state.currentShot);
-                                              _haptics.onTileDivided();
-                                            }
-                                          },
-                                          colorblindMode:
-                                              _settings.colorblindMode,
-                                          isVertical: true,
-                                        ),
-                                        const SizedBox(height: 12),
-                                        SparkyMascot(
-                                          mood: _currentSparkyMood,
-                                          onTap: () {
-                                            _sound.onMascotCheer();
-                                          },
-                                        ),
-                                      ],
+                                    // LEFT: Next Shots Vertical Dock with HOLD pocket
+                                    NextShotsPanel(
+                                      shotQueue: _controller.state.shotQueue,
+                                      heldPrime: _controller.heldShot,
+                                      shotsRemaining: _controller.state.mode !=
+                                              GameMode.endless
+                                          ? _controller.state.shotsRemaining
+                                          : null,
+                                      onHoldTap: () {
+                                        if (!_isAnimating) {
+                                          _controller.hold();
+                                          _sound.onShotFired(
+                                              _controller.state.currentShot);
+                                          _haptics.onTileDivided();
+                                        }
+                                      },
+                                      colorblindMode: _settings.colorblindMode,
+                                      isVertical: true,
                                     ),
 
                                     // CENTER: Game Board Grid
@@ -1162,44 +1119,31 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
                               // MOBILE PORTRAIT LAYOUT
                               return Column(
                                 children: [
-                                  // Compact horizontal queue at top with HOLD pocket & Sparky
+                                  // Compact horizontal queue at top with HOLD pocket
                                   Padding(
                                     padding: const EdgeInsets.symmetric(
                                         horizontal: 16, vertical: 4),
-                                    child: Row(
-                                      children: [
-                                        Expanded(
-                                          child: NextShotsPanel(
-                                            shotQueue:
-                                                _controller.state.shotQueue,
-                                            heldPrime: _controller.heldShot,
-                                            shotsRemaining:
-                                                _controller.state.mode !=
-                                                        GameMode.endless
-                                                    ? _controller
-                                                        .state.shotsRemaining
-                                                    : null,
-                                            onHoldTap: () {
-                                              if (!_isAnimating) {
-                                                _controller.hold();
-                                                _sound.onShotFired(_controller
-                                                    .state.currentShot);
-                                                _haptics.onTileDivided();
-                                              }
-                                            },
-                                            colorblindMode:
-                                                _settings.colorblindMode,
-                                            isVertical: false,
-                                          ),
-                                        ),
-                                        const SizedBox(width: 8),
-                                        SparkyMascot(
-                                          mood: _currentSparkyMood,
-                                          onTap: () {
-                                            _sound.onMascotCheer();
-                                          },
-                                        ),
-                                      ],
+                                    child: Center(
+                                      child: NextShotsPanel(
+                                        shotQueue: _controller.state.shotQueue,
+                                        heldPrime: _controller.heldShot,
+                                        shotsRemaining: _controller
+                                                    .state.mode !=
+                                                GameMode.endless
+                                            ? _controller.state.shotsRemaining
+                                            : null,
+                                        onHoldTap: () {
+                                          if (!_isAnimating) {
+                                            _controller.hold();
+                                            _sound.onShotFired(
+                                                _controller.state.currentShot);
+                                            _haptics.onTileDivided();
+                                          }
+                                        },
+                                        colorblindMode:
+                                            _settings.colorblindMode,
+                                        isVertical: false,
+                                      ),
                                     ),
                                   ),
                                   // Board in center

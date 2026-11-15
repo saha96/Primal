@@ -150,13 +150,15 @@ class PlayerProfile extends ChangeNotifier {
     // Win streak bonus reward: +25 coins per streak win
     coins += 25 + (winStreak * 10);
     // Award Stardust for Season Pass (+15 per stage win)
-    addStardust(15 + (stars * 5));
+    seasonStardust += 15 + (stars * 5);
+    notifyListeners();
     save();
   }
 
   /// Records a loss or restart, resetting streak
   void recordLoss() {
     winStreak = 0;
+    notifyListeners();
     save();
   }
 

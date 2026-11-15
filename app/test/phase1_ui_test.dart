@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:primal_app/src/state/settings_controller.dart';
+import 'package:primal_app/src/storage/player_profile.dart';
 import 'package:primal_app/src/ui/components/bottom_action_bar.dart';
 import 'package:primal_app/src/ui/components/next_shots_panel.dart';
-import 'package:primal_app/src/ui/components/saga_map_dialog.dart';
 import 'package:primal_app/src/ui/components/second_chance_dialog.dart';
+import 'package:primal_app/src/ui/screens/stage_select_screen.dart';
 
 void main() {
   group('Phase 1 UI & Component Tests', () {
@@ -33,32 +35,33 @@ void main() {
       expect(adClicked, isTrue);
     });
 
-    testWidgets('SagaMapDialog renders 2D journey path and header stats',
+    testWidgets(
+        'StageSelectScreen renders journey path, header stats, and launches stage',
         (tester) async {
       int? selectedStage;
+      final profile = PlayerProfile(
+        unlockedStage: 1,
+        stageStars: {1: 3},
+      );
+      final settings = SettingsController();
 
       await tester.pumpWidget(
         MaterialApp(
-          home: Scaffold(
-            body: SagaMapDialog(
-              currentStage: 3,
-              maxUnlockedStage: 5,
-              totalStars: 42,
-              coins: 300,
-              lives: 5,
-              onSelectStage: (s) => selectedStage = s,
-              onClaimStarChest: () {},
-            ),
+          home: StageSelectScreen(
+            settings: settings,
+            profile: profile,
+            onLaunchStage: (s) => selectedStage = s,
           ),
         ),
       );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
 
-      expect(find.text('42'), findsOneWidget); // Stars
-      expect(find.text('300'), findsOneWidget); // Coins
-      expect(find.text('5'), findsWidgets); // Lives + Level 5 node
+      expect(find.text('Journey to Infinite Primes'), findsOneWidget);
+      expect(find.text('Home'), findsOneWidget);
 
       await tester.tap(find.text('1').first);
-      await tester.pumpAndSettle();
+      await tester.pump();
       expect(selectedStage, 1);
     });
 

@@ -60,8 +60,7 @@ class TopChromeBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 72,
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
       child: LayoutBuilder(
         builder: (context, constraints) {
           return SizedBox(
@@ -69,27 +68,26 @@ class TopChromeBar extends StatelessWidget {
             child: FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.center,
-              child: SizedBox(
-                width: 620,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    // ─────────────────────────────────────────────────────────
-                    // LEFT: 3D Bubbly Primal Logo
-                    // ─────────────────────────────────────────────────────────
-                    _buildLogo(),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // ─────────────────────────────────────────────────────────
+                  // LEFT: 3D Bubbly Primal Logo
+                  // ─────────────────────────────────────────────────────────
+                  _buildLogo(),
+                  const SizedBox(width: 8),
 
-                    // ─────────────────────────────────────────────────────────
-                    // CENTER: Level Pill with 3-Star Rating & Progress Bar
-                    // ─────────────────────────────────────────────────────────
-                    _buildLevelPill(context),
+                  // ─────────────────────────────────────────────────────────
+                  // CENTER: Level Pill with 3-Star Rating & Progress Bar
+                  // ─────────────────────────────────────────────────────────
+                  _buildLevelPill(context),
+                  const SizedBox(width: 8),
 
-                    // ─────────────────────────────────────────────────────────
-                    // RIGHT: Moves Pill & Circular Glass Pause Button
-                    // ─────────────────────────────────────────────────────────
-                    _buildMovesAndPause(context),
-                  ],
-                ),
+                  // ─────────────────────────────────────────────────────────
+                  // RIGHT: Moves Pill & Circular Glass Settings Button
+                  // ─────────────────────────────────────────────────────────
+                  _buildMovesAndPause(context),
+                ],
               ),
             ),
           );
@@ -102,10 +100,11 @@ class TopChromeBar extends StatelessWidget {
     return GestureDetector(
       onTap: onHome,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        constraints: const BoxConstraints(minHeight: 48),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
           color: const Color(0xE60A1028), // High-contrast deep navy glass
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(24),
           border: Border.all(
             color: const Color(0x80BA68C8),
             width: 1.5,
@@ -127,17 +126,17 @@ class TopChromeBar extends StatelessWidget {
           children: [
             Image.asset(
               'assets/images/app_logo.png',
-              width: 24,
-              height: 24,
+              width: 26,
+              height: 26,
             ),
-            const SizedBox(width: 6),
+            const SizedBox(width: 8),
             Stack(
               clipBehavior: Clip.none,
               children: [
                 Text(
                   'Primal',
                   style: TextStyle(
-                    fontSize: 22,
+                    fontSize: 20,
                     fontWeight: FontWeight.w900,
                     letterSpacing: 0.5,
                     foreground: Paint()
@@ -188,6 +187,7 @@ class TopChromeBar extends StatelessWidget {
         onTap: onOpenModeSelector,
         borderRadius: BorderRadius.circular(24),
         child: Container(
+          constraints: const BoxConstraints(minHeight: 48),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
           decoration: BoxDecoration(
             color: PrimalColors.glassPanel,
@@ -210,7 +210,7 @@ class TopChromeBar extends StatelessWidget {
                   Text(
                     _levelTitle(),
                     style: const TextStyle(
-                      fontSize: 14,
+                      fontSize: 15,
                       fontWeight: FontWeight.w800,
                       color: Colors.white,
                       letterSpacing: 0.2,
@@ -231,7 +231,7 @@ class TopChromeBar extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           const Icon(Icons.local_fire_department,
-                              size: 11, color: Colors.white),
+                              size: 12, color: Colors.white),
                           Text(
                             '$winStreak',
                             style: const TextStyle(
@@ -247,7 +247,7 @@ class TopChromeBar extends StatelessWidget {
                   const SizedBox(width: 4),
                   const Icon(
                     Icons.arrow_drop_down_rounded,
-                    size: 18,
+                    size: 20,
                     color: PrimalColors.accent,
                   ),
                   const SizedBox(width: 4),
@@ -256,14 +256,14 @@ class TopChromeBar extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       const Icon(Icons.star_rounded,
-                          size: 18, color: PrimalColors.starFilled),
+                          size: 19, color: PrimalColors.starFilled),
                       const SizedBox(width: 1),
                       const Icon(Icons.star_rounded,
-                          size: 18, color: PrimalColors.starFilled),
+                          size: 19, color: PrimalColors.starFilled),
                       const SizedBox(width: 1),
                       Icon(
                         Icons.star_rounded,
-                        size: 18,
+                        size: 19,
                         color: score >= 500
                             ? PrimalColors.starFilled
                             : PrimalColors.starEmpty,
@@ -272,7 +272,7 @@ class TopChromeBar extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 3),
               // Juicy golden segmented progress bar
               Container(
                 width: 90,
@@ -313,10 +313,11 @@ class TopChromeBar extends StatelessWidget {
       children: [
         // Moves Capsule
         Container(
+          constraints: const BoxConstraints(minHeight: 48),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
           decoration: BoxDecoration(
             color: PrimalColors.glassPanel,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(22),
             border: Border.all(color: PrimalColors.glassBorder, width: 1.5),
             boxShadow: const [
               BoxShadow(
@@ -343,14 +344,14 @@ class TopChromeBar extends StatelessWidget {
                 children: [
                   const Icon(
                     Icons.bolt_rounded,
-                    size: 16,
+                    size: 18,
                     color: Color(0xFFFFD54F),
                   ),
                   const SizedBox(width: 2),
                   Text(
                     '$shotsRemaining',
                     style: const TextStyle(
-                      fontSize: 16,
+                      fontSize: 17,
                       fontWeight: FontWeight.w900,
                       color: Color(0xFFFFD54F),
                       fontFeatures: [FontFeature.tabularFigures()],
@@ -362,17 +363,17 @@ class TopChromeBar extends StatelessWidget {
           ),
         ),
 
-        const SizedBox(width: 10),
+        const SizedBox(width: 8),
 
-        // Circular Glass Settings Button
+        // Circular Glass Settings Button (48x48dp mobile touch target)
         Material(
           color: Colors.transparent,
           child: InkWell(
             onTap: onSettings,
             borderRadius: BorderRadius.circular(24),
             child: Container(
-              width: 44,
-              height: 44,
+              width: 48,
+              height: 48,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: PrimalColors.glassPanel,
@@ -388,7 +389,7 @@ class TopChromeBar extends StatelessWidget {
               child: const Center(
                 child: Icon(
                   Icons.settings_rounded,
-                  size: 22,
+                  size: 24,
                   color: Colors.white,
                 ),
               ),

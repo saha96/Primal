@@ -61,7 +61,7 @@ class BottomActionBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
       child: LayoutBuilder(
         builder: (context, constraints) {
           return SizedBox(
@@ -69,28 +69,27 @@ class BottomActionBar extends StatelessWidget {
             child: FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.center,
-              child: SizedBox(
-                width: 580,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    // ─────────────────────────────────────────────────────────
-                    // LEFT: "Your Score" Capsule
-                    // ─────────────────────────────────────────────────────────
-                    _buildScoreCapsule(),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  // ─────────────────────────────────────────────────────────
+                  // LEFT: "Your Score" Capsule
+                  // ─────────────────────────────────────────────────────────
+                  _buildScoreCapsule(),
+                  const SizedBox(width: 8),
 
-                    // ─────────────────────────────────────────────────────────
-                    // CENTER: Action Buttons (Hammer, Undo, Hint)
-                    // ─────────────────────────────────────────────────────────
-                    _buildActionButtons(),
+                  // ─────────────────────────────────────────────────────────
+                  // CENTER: Action Buttons (Hammer, Undo, Hint)
+                  // ─────────────────────────────────────────────────────────
+                  _buildActionButtons(),
+                  const SizedBox(width: 8),
 
-                    // ─────────────────────────────────────────────────────────
-                    // RIGHT: Home Button or Continue CTA
-                    // ─────────────────────────────────────────────────────────
-                    _buildRightButton(),
-                  ],
-                ),
+                  // ─────────────────────────────────────────────────────────
+                  // RIGHT: Home Button or Continue CTA
+                  // ─────────────────────────────────────────────────────────
+                  _buildRightButton(),
+                ],
               ),
             ),
           );
@@ -101,10 +100,11 @@ class BottomActionBar extends StatelessWidget {
 
   Widget _buildScoreCapsule() {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      constraints: const BoxConstraints(minHeight: 48),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
         color: const Color(0xE60E1538), // High-contrast deep navy glass
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(24),
         border: Border.all(color: const Color(0x66B388FF), width: 1.5),
         boxShadow: const [
           BoxShadow(
@@ -152,7 +152,7 @@ class BottomActionBar extends StatelessWidget {
               Text(
                 _formatScore(score),
                 style: const TextStyle(
-                  fontSize: 16,
+                  fontSize: 15,
                   fontWeight: FontWeight.w900,
                   color: Colors.white,
                   fontFeatures: [FontFeature.tabularFigures()],
@@ -166,8 +166,8 @@ class BottomActionBar extends StatelessWidget {
   }
 
   Widget _buildActionButtons() {
-    const btnSize = 46.0;
-    const spacing = 10.0;
+    const btnSize = 48.0;
+    const spacing = 8.0;
 
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -227,8 +227,8 @@ class BottomActionBar extends StatelessWidget {
         onTap: onHome ?? onSettings,
         borderRadius: BorderRadius.circular(24),
         child: Container(
-          width: 44,
-          height: 44,
+          width: 48,
+          height: 48,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: const Color(0xE60E1538),
@@ -244,7 +244,7 @@ class BottomActionBar extends StatelessWidget {
           child: const Center(
             child: Icon(
               Icons.home_rounded,
-              size: 22,
+              size: 24,
               color: Colors.white,
             ),
           ),
@@ -372,7 +372,8 @@ class BottomActionBar extends StatelessWidget {
         onTap: onContinue,
         borderRadius: BorderRadius.circular(26),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          constraints: const BoxConstraints(minHeight: 48),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(26),
             gradient: const LinearGradient(

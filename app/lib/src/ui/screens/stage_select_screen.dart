@@ -97,6 +97,7 @@ class _StageSelectScreenState extends State<StageSelectScreen>
   @override
   void initState() {
     super.initState();
+    widget.profile.addListener(_onProfileChanged);
     _scrollController = ScrollController();
     _pulseController = AnimationController(
       vsync: this,
@@ -117,8 +118,15 @@ class _StageSelectScreenState extends State<StageSelectScreen>
     });
   }
 
+  void _onProfileChanged() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
   @override
   void dispose() {
+    widget.profile.removeListener(_onProfileChanged);
     _scrollController.dispose();
     _pulseController.dispose();
     super.dispose();
@@ -135,76 +143,86 @@ class _StageSelectScreenState extends State<StageSelectScreen>
 
   @override
   Widget build(BuildContext context) {
-    final unlocked = widget.profile.unlockedStage;
+    return ListenableBuilder(
+      listenable: widget.profile,
+      builder: (context, _) {
+        final unlocked = widget.profile.unlockedStage;
 
-    return Scaffold(
-      backgroundColor: const Color(0xFF070B1A),
-      body: Stack(
-        children: [
-          // Background celestial atmosphere
-          Positioned.fill(
-            child: Image.asset(
-              'assets/images/fantasy_bg_portrait.jpg',
-              fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => CustomPaint(
-                painter: FantasyLandscapePainter(animationPhase: 0.5),
-              ),
-            ),
-          ),
-          Positioned.fill(
-            child: Container(
-              color: const Color(0xE6060B1E),
-            ),
-          ),
-
-          SafeArea(
-            child: Column(
-              children: [
-                // Top Header Bar
-                _buildHeader(context),
-
-                // Realm Quick Tabs
-                _buildRealmTabs(),
-
-                // Scrollable Celestial Path
-                Expanded(
-                  child: ListView.builder(
-                    controller: _scrollController,
-                    physics: const BouncingScrollPhysics(),
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 20, vertical: 24),
-                    itemCount: 150,
-                    itemBuilder: (context, index) {
-                      final stageNum = index + 1;
-                      final isUnlocked = stageNum <= unlocked;
-                      final isCurrent = stageNum == unlocked;
-                      final stars = widget.profile.stageStars[stageNum] ?? 0;
-                      final realm = _realmForStage(stageNum);
-                      final isRealmStart = stageNum == realm.startStage;
-                      final isChestMilestone = stageNum % 10 == 0;
-
-                      return Column(
-                        children: [
-                          if (isRealmStart) _buildRealmBanner(realm),
-                          _buildStageRow(
-                            stage: stageNum,
-                            isUnlocked: isUnlocked,
-                            isCurrent: isCurrent,
-                            stars: stars,
-                            realm: realm,
-                          ),
-                          if (isChestMilestone) _buildChestVault(stageNum),
-                          if (index < 149) _buildConnectingPath(index),
-                        ],
-                      );
-                    },
+        return Scaffold(
+          backgroundColor: const Color(0xFF070B1A),
+          body: Stack(
+            children: [
+              // Background celestial atmosphere
+              Positioned.fill(
+                child: Image.asset(
+                  'assets/images/fantasy_bg_portrait.jpg',
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => CustomPaint(
+                    painter: FantasyLandscapePainter(animationPhase: 0.5),
                   ),
                 ),
-              ],
-            ),
+              ),
+              Positioned.fill(
+                child: Container(
+                  color: const Color(0xE6060B1E),
+                ),
+              ),
+
+              SafeArea(
+                child: Column(
+                  children: [
+                    // Top Header Bar
+                    _buildHeader(context),
+
+                    // Realm Quick Tabs
+                    _buildRealmTabs(),
+
+                    // Scrollable Celestial Path
+                    Expanded(
+                      child: ListView.builder(
+                        controller: _scrollController,
+                        physics: const BouncingScrollPhysics(),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 20, vertical: 24),
+                        itemCount: 151,
+                        itemBuilder: (context, index) {
+                          if (index == 150) {
+                            return _buildEndOfStagesCard();
+                          }
+
+                          final stageNum = index + 1;
+                          final isUnlocked = stageNum <= unlocked;
+                          final isCurrent = stageNum == unlocked;
+                          final stars =
+                              widget.profile.stageStars[stageNum] ?? 0;
+                          final realm = _realmForStage(stageNum);
+                          final isRealmStart = stageNum == realm.startStage;
+                          final isChestMilestone = stageNum % 10 == 0;
+
+                          return Column(
+                            children: [
+                              if (isRealmStart) _buildRealmBanner(realm),
+                              _buildStageRow(
+                                stage: stageNum,
+                                isUnlocked: isUnlocked,
+                                isCurrent: isCurrent,
+                                stars: stars,
+                                realm: realm,
+                              ),
+                              if (isChestMilestone) _buildChestVault(stageNum),
+                              _buildConnectingPath(index),
+                            ],
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 
@@ -560,15 +578,108 @@ class _StageSelectScreenState extends State<StageSelectScreen>
       height: 22,
       margin: const EdgeInsets.symmetric(vertical: 2),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
+        gradient: const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
-            const Color(0x66B388FF),
-            const Color(0x22B388FF),
+            Color(0x66B388FF),
+            Color(0x22B388FF),
           ],
         ),
         borderRadius: BorderRadius.circular(2),
+      ),
+    );
+  }
+
+  Widget _buildEndOfStagesCard() {
+    return Container(
+      margin: const EdgeInsets.only(top: 24, bottom: 48, left: 8, right: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color(0xFF2E1065),
+            Color(0xFF0F172A),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(
+          color: const Color(0xFFFFD54F).withValues(alpha: 0.8),
+          width: 1.6,
+        ),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x667C3AED),
+            blurRadius: 20,
+            spreadRadius: 2,
+            offset: Offset(0, 4),
+          ),
+          BoxShadow(
+            color: Color(0x40FFD54F),
+            blurRadius: 10,
+          ),
+        ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 56,
+            height: 56,
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: RadialGradient(
+                colors: [Color(0xFFFFD54F), Color(0xFFFF9100)],
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Color(0x80FFD54F),
+                  blurRadius: 16,
+                  spreadRadius: 2,
+                ),
+              ],
+            ),
+            child: const Icon(
+              Icons.auto_awesome_rounded,
+              size: 32,
+              color: Colors.black,
+            ),
+          ),
+          const SizedBox(height: 16),
+          const Text(
+            'برای مراحل جدید، منتظر آپدیت‌های جدید باشید',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w900,
+              color: Color(0xFFFFD54F),
+              letterSpacing: 0.3,
+            ),
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'Stay tuned for new stages in upcoming updates!',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF00E5FF),
+              letterSpacing: 0.5,
+            ),
+          ),
+          const SizedBox(height: 12),
+          const Text(
+            'شما تمام ۱۵۰ مرحله کیهانی را فتح کردید!\nقلمروهای بعدی و چالش‌های فراتر از بینهایت به زودی اضافه خواهند شد.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 12,
+              color: Colors.white70,
+              height: 1.4,
+            ),
+          ),
+        ],
       ),
     );
   }
