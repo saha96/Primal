@@ -101,7 +101,12 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
         widget.controller ?? GameController(initialStage: 1, profile: _profile);
     _haptics = widget.hapticService ?? const HapticService();
     _sound = widget.soundService ??
-        AdaptiveAudioEngine(enabled: _settings.soundEnabled, haptics: _haptics);
+        AdaptiveAudioEngine(
+          isEnabled: () => _settings.soundEnabled,
+          fallback:
+              AudioPlayerSoundService(isEnabled: () => _settings.soundEnabled),
+          haptics: _haptics,
+        );
     _telemetry = widget.telemetryService ?? const LocalTelemetryService();
 
     _displayBoard = _controller.state.board;
@@ -207,6 +212,7 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
     _pulseController.dispose();
     _landscapeController.dispose();
     _shakeAnimationController.dispose();
+    _sound.dispose();
     super.dispose();
   }
 
@@ -1009,19 +1015,31 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
                       overdriveActive: _controller.overdriveActive,
                       canUndo: _controller.canUndo,
                       onModeChanged: (newMode) {
+                        _sound.onUiClick();
                         _controller.switchMode(newMode);
                         _displayBoard = _controller.state.board;
                         _updateStatusForStage();
                       },
-                      onOpenModeSelector: _openStageSelect,
+                      onOpenModeSelector: () {
+                        _sound.onUiClick();
+                        _openStageSelect();
+                      },
                       onUndo: () {
+                        _sound.onUiClick();
                         _controller.undo();
                         _displayBoard = _controller.state.board;
                         _updateStatusForStage();
                       },
-                      onSettings: _openSettings,
-                      onHome: () => Navigator.of(context).maybePop(),
+                      onSettings: () {
+                        _sound.onUiClick();
+                        _openSettings();
+                      },
+                      onHome: () {
+                        _sound.onUiClick();
+                        Navigator.of(context).maybePop();
+                      },
                       onRestart: () {
+                        _sound.onUiClick();
                         _controller.restart();
                         _firstMoveCompletedInStage = false;
                         _displayBoard = _controller.state.board;

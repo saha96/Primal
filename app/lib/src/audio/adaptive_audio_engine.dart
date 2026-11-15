@@ -44,39 +44,43 @@ class PrimeAcoustics {
 /// Completely offline with zero binary bloat and zero network permissions.
 class AdaptiveAudioEngine implements SoundService {
   final bool enabled;
+  final bool Function()? isEnabled;
   final SoundService fallback;
   final HapticService haptics;
 
   const AdaptiveAudioEngine({
     this.enabled = true,
+    this.isEnabled,
     this.fallback = const SystemSoundService(),
     this.haptics = const HapticService(),
   });
 
+  bool get active => isEnabled?.call() ?? enabled;
+
   @override
   void onShotFired(int primeIndex) {
-    if (!enabled) return;
+    if (!active) return;
     fallback.onShotFired(primeIndex);
     haptics.onTargetTapped();
   }
 
   @override
   void onSoftThunk() {
-    if (!enabled) return;
+    if (!active) return;
     fallback.onSoftThunk();
     haptics.onSoftThunk();
   }
 
   @override
   void onTileDivided(int primeIndex) {
-    if (!enabled) return;
+    if (!active) return;
     fallback.onTileDivided(primeIndex);
     haptics.onTileDivided();
   }
 
   @override
   void onCrystalPopped(int primeIndex, int waveIndex) {
-    if (!enabled) return;
+    if (!active) return;
     fallback.onCrystalPopped(primeIndex, waveIndex);
     // Haptic crescendo synchronized with the wave frequency escalation
     haptics.onCrystalPopped(waveIndex);
@@ -84,50 +88,62 @@ class AdaptiveAudioEngine implements SoundService {
 
   @override
   void onChordWave(List<int> primeIndices, double multiplier) {
-    if (!enabled) return;
+    if (!active) return;
     fallback.onChordWave(primeIndices, multiplier);
     haptics.onChordWave(primeIndices.length);
   }
 
   @override
   void onVictory() {
-    if (!enabled) return;
+    if (!active) return;
     fallback.onVictory();
     haptics.onVictory();
   }
 
   @override
   void onGameOver() {
-    if (!enabled) return;
+    if (!active) return;
     fallback.onGameOver();
     haptics.onSoftThunk();
   }
 
   @override
   void onPityAssistGranted() {
-    if (!enabled) return;
+    if (!active) return;
     fallback.onPityAssistGranted();
     haptics.onVictory();
   }
 
   @override
   void onFeverOverdriveStarted() {
-    if (!enabled) return;
+    if (!active) return;
     fallback.onFeverOverdriveStarted();
     haptics.onChordWave(3);
   }
 
   @override
   void onMascotCheer() {
-    if (!enabled) return;
+    if (!active) return;
     fallback.onMascotCheer();
     haptics.onTargetTapped();
   }
 
   @override
   void onWeeklyChallengeComplete() {
-    if (!enabled) return;
+    if (!active) return;
     fallback.onWeeklyChallengeComplete();
     haptics.onVictory();
+  }
+
+  @override
+  void onUiClick() {
+    if (!active) return;
+    fallback.onUiClick();
+    haptics.onTargetTapped();
+  }
+
+  @override
+  void dispose() {
+    fallback.dispose();
   }
 }

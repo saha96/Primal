@@ -121,7 +121,7 @@ Primal/
 ## 🧪 Automated Test Verification
 
 * **Core Engine**: `cd packages/primal_core && dart test` (51 passing tests)
-* **Application & UI**: `cd app && flutter test` (38 passing tests)
+* **Application & UI**: `cd app && flutter test` (41 passing tests)
 * **Linter & Static Analysis**: `flutter analyze` (0 errors, 0 warnings)
 
 ---
