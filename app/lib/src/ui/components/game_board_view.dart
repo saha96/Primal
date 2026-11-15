@@ -29,6 +29,7 @@ class GameBoardView extends StatelessWidget {
   final int? activePrimeIndex;
   final double pulsePhase;
   final Set<String> bloomingCellKeys; // "x,y" keys
+  final Map<String, int> absorbingPrimes; // "x,y" -> primeIndex being absorbed
   final String? softThunkCellKey; // "x,y" key of rejected tap
   final (int, int)? ftueTarget; // (x, y) target for ghost-finger spotlight
   final (int, int)? idleHintTarget; // (x, y) target for 7s idle hint
@@ -44,6 +45,7 @@ class GameBoardView extends StatelessWidget {
     this.activePrimeIndex,
     this.pulsePhase = 0.0,
     this.bloomingCellKeys = const {},
+    this.absorbingPrimes = const {},
     this.softThunkCellKey,
     this.ftueTarget,
     this.idleHintTarget,
@@ -110,6 +112,7 @@ class GameBoardView extends StatelessWidget {
                       final cellKey = '$x,$y';
                       final tile = board.get(x, y);
                       final isBlooming = bloomingCellKeys.contains(cellKey);
+                      final absorbingPrime = absorbingPrimes[cellKey];
                       final isSoftThunk = softThunkCellKey == cellKey;
 
                       // FTUE Spotlight: dim other cells if FTUE is active
@@ -146,28 +149,43 @@ class GameBoardView extends StatelessWidget {
                             decoration: BoxDecoration(
                               color: tile == null
                                   ? const Color(0x240A1028)
-                                  : (isBlooming
-                                      ? const Color(0x33FFD54F)
-                                      : Colors.transparent),
+                                  : (absorbingPrime != null
+                                      ? PrimalColors.getPrimeColor(
+                                              absorbingPrime)
+                                          .withAlpha(50)
+                                      : (isBlooming
+                                          ? const Color(0x33FFD54F)
+                                          : Colors.transparent)),
                               borderRadius: BorderRadius.circular(14),
                               border: Border.all(
-                                color: isBlooming
-                                    ? const Color(0xFFFFD54F)
-                                    : (isFtueTarget
-                                        ? const Color(0xFF00E5FF)
-                                        : (isIdleHint
-                                            ? const Color(0xFFFFD54F)
-                                            : (tile == null
-                                                ? const Color(0x1A8CB4FF)
-                                                : const Color(0x14FFFFFF)))),
-                                width: isBlooming
+                                color: absorbingPrime != null
+                                    ? PrimalColors.getPrimeColor(absorbingPrime)
+                                    : (isBlooming
+                                        ? const Color(0xFFFFD54F)
+                                        : (isFtueTarget
+                                            ? const Color(0xFF00E5FF)
+                                            : (isIdleHint
+                                                ? const Color(0xFFFFD54F)
+                                                : (tile == null
+                                                    ? const Color(0x1A8CB4FF)
+                                                    : const Color(
+                                                        0x14FFFFFF))))),
+                                width: (isBlooming || absorbingPrime != null)
                                     ? 3.0
                                     : ((isFtueTarget || isIdleHint)
                                         ? 2.5
                                         : 1.0),
                               ),
                               boxShadow: [
-                                if (isBlooming)
+                                if (absorbingPrime != null)
+                                  BoxShadow(
+                                    color: PrimalColors.getPrimeColor(
+                                            absorbingPrime)
+                                        .withAlpha(200),
+                                    blurRadius: 22,
+                                    spreadRadius: 4,
+                                  )
+                                else if (isBlooming)
                                   const BoxShadow(
                                     color: Color(0xCCFFD54F),
                                     blurRadius: 20,
@@ -198,6 +216,7 @@ class GameBoardView extends StatelessWidget {
                                       painter: TilePainter(
                                         tile: tile,
                                         activePrimeIndex: activePrimeIndex,
+                                        absorbingPrimeIndex: absorbingPrime,
                                         pulsePhase: pulsePhase,
                                         isBlooming: isBlooming,
                                         mathMode: mathMode,

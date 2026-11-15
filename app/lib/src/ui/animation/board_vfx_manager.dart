@@ -204,9 +204,9 @@ class BoardVfxManager extends ChangeNotifier {
     }
     explosions.removeWhere((e) => e.isFinished);
 
-    // Advance blast waves (~280ms duration for visceral concussive domino ripple)
+    // Advance blast waves (~380ms duration for visceral, deliberate domino ripple)
     for (final w in blastWaves) {
-      w.progress += dt / 0.28;
+      w.progress += dt / 0.38;
     }
     blastWaves.removeWhere((w) => w.isFinished);
 

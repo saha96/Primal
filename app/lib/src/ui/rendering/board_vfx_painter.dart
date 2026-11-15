@@ -126,6 +126,23 @@ class BoardVfxPainter extends CustomPainter {
         false,
         pulsePaint,
       );
+
+      // Luminous energy sparks riding the shockwave crest towards neighbor cells
+      if (t > 0.12 && t < 0.90) {
+        final sparkDist = currentRadius * 0.92;
+        final sparkPos = Offset(
+          origin.dx + sparkDist * math.cos(angle),
+          origin.dy + sparkDist * math.sin(angle),
+        );
+        final sparkGlow = Paint()
+          ..color = color.withAlpha((alpha * 220).toInt())
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4);
+        canvas.drawCircle(sparkPos, 4.0 * (1.0 - t * 0.4), sparkGlow);
+
+        final sparkCore = Paint()
+          ..color = Colors.white.withAlpha((alpha * 255).toInt());
+        canvas.drawCircle(sparkPos, 2.0 * (1.0 - t * 0.4), sparkCore);
+      }
     }
   }
 

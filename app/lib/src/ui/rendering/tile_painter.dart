@@ -15,6 +15,7 @@ import 'prime_glyph_painter.dart';
 class TilePainter extends CustomPainter {
   final Tile tile;
   final int? activePrimeIndex;
+  final int? absorbingPrimeIndex;
   final double pulsePhase; // 0.0 .. 1.0 sine animation
   final bool isBlooming;
   final double telegraphAngle;
@@ -25,6 +26,7 @@ class TilePainter extends CustomPainter {
   TilePainter({
     required this.tile,
     this.activePrimeIndex,
+    this.absorbingPrimeIndex,
     this.pulsePhase = 0.0,
     this.isBlooming = false,
     this.telegraphAngle = 0.0,
@@ -86,10 +88,10 @@ class TilePainter extends CustomPainter {
     }
 
     // ─────────────────────────────────────────────────────────────
-    // DETONATION VFX: Starburst Core & Crystalline Shards
+    // DETONATION & ABSORPTION VFX: Starburst Core & Crystalline Shards
     // ─────────────────────────────────────────────────────────────
-    if (isBlooming) {
-      _drawDetonationVfx(canvas, center, baseRadius);
+    if (isBlooming || absorbingPrimeIndex != null) {
+      _drawDetonationVfx(canvas, center, baseRadius, absorbingPrimeIndex);
     }
 
     // ─────────────────────────────────────────────────────────────
@@ -393,23 +395,31 @@ class TilePainter extends CustomPainter {
       final primeIdx = tile.primeIndices[i];
       final isMatchingArmed = activePrimeIndex == primeIdx ||
           (activePrimeIndex != null && activePrimeIndex == -1);
+      final isAbsorbing = absorbingPrimeIndex == primeIdx ||
+          (absorbingPrimeIndex != null && absorbingPrimeIndex == -1);
       final primeColor = PrimalColors.getPrimeColor(primeIdx);
       final lightTint = PrimalColors.getPrimeLightTint(primeIdx);
       final darkShade = PrimalColors.getPrimeDarkShade(primeIdx);
 
-      // Synchrony pulse on matching segments (oscillate thickness & brightness)
-      final pulseSwell =
-          isMatchingArmed ? (1.0 + 0.22 * math.sin(pulsePhase * math.pi)) : 1.0;
+      // Synchrony pulse on matching segments (or dramatic swell on incoming absorbing wave)
+      final pulseSwell = isAbsorbing
+          ? 1.35
+          : (isMatchingArmed
+              ? (1.0 + 0.22 * math.sin(pulsePhase * math.pi))
+              : 1.0);
       final currentStroke = strokeWidth * pulseSwell;
 
-      // Neon pulse halo for matching prime
-      if (isMatchingArmed) {
+      // Neon pulse halo for matching or absorbing prime
+      if (isMatchingArmed || isAbsorbing) {
+        final glowColor = isAbsorbing ? Colors.white : primeColor;
         final pulseGlowPaint = Paint()
-          ..color = primeColor.withAlpha((160 * baseOpacity).toInt())
+          ..color = glowColor
+              .withAlpha((isAbsorbing ? 230 : 160 * baseOpacity).toInt())
           ..style = PaintingStyle.stroke
-          ..strokeWidth = currentStroke + 8
+          ..strokeWidth = currentStroke + (isAbsorbing ? 10 : 8)
           ..strokeCap = StrokeCap.round
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8);
+          ..maskFilter =
+              MaskFilter.blur(BlurStyle.normal, isAbsorbing ? 10 : 8);
         canvas.drawArc(
           rect,
           currentAngle,
@@ -481,21 +491,41 @@ class TilePainter extends CustomPainter {
     }
   }
 
-  void _drawDetonationVfx(Canvas canvas, Offset center, double baseRadius) {
-    // 1. Central golden-white starburst flare
+  void _drawDetonationVfx(
+    Canvas canvas,
+    Offset center,
+    double baseRadius, [
+    int? primeIdx,
+  ]) {
+    final auraColor = primeIdx != null
+        ? PrimalColors.getPrimeColor(primeIdx)
+        : const Color(0xFFFFEB3B);
+    final lightColor = primeIdx != null
+        ? PrimalColors.getPrimeLightTint(primeIdx)
+        : const Color(0xFF80D8FF);
+
+    // 1. Central prime-colored energy burst
     final corePaint = Paint()
-      ..color = Colors.white.withAlpha(240)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6);
-    canvas.drawCircle(center, baseRadius * 0.7, corePaint);
+      ..color = Colors.white.withAlpha(245)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5);
+    canvas.drawCircle(center, baseRadius * 0.75, corePaint);
 
     final sunburstPaint = Paint()
-      ..color = const Color(0xFFFFEB3B).withAlpha(180)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12);
-    canvas.drawCircle(center, baseRadius * 1.1, sunburstPaint);
+      ..color = auraColor.withAlpha(190)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 14);
+    canvas.drawCircle(center, baseRadius * 1.15, sunburstPaint);
 
-    // 2. Faceted Diamond Crystal Shards flying outward
+    // 2. High-contrast chromatic shock ring of this specific prime color
+    final ringPaint = Paint()
+      ..color = lightColor.withAlpha(230)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3.0;
+    canvas.drawCircle(
+        center, baseRadius * (1.0 + 0.25 * pulsePhase), ringPaint);
+
+    // 3. Faceted Diamond Crystal Shards flying outward
     final shardPaint = Paint()
-      ..color = const Color(0xFF80D8FF)
+      ..color = lightColor
       ..style = PaintingStyle.fill;
     final shardRimPaint = Paint()
       ..color = Colors.white
@@ -555,6 +585,7 @@ class TilePainter extends CustomPainter {
   bool shouldRepaint(covariant TilePainter oldDelegate) {
     return oldDelegate.tile != tile ||
         oldDelegate.activePrimeIndex != activePrimeIndex ||
+        oldDelegate.absorbingPrimeIndex != absorbingPrimeIndex ||
         oldDelegate.pulsePhase != pulsePhase ||
         oldDelegate.isBlooming != isBlooming ||
         oldDelegate.telegraphAngle != telegraphAngle ||

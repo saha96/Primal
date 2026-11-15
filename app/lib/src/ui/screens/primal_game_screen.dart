@@ -73,6 +73,7 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
   double _shakeIntensity = 0.0;
 
   final Set<String> _bloomingCellKeys = {};
+  final Map<String, int> _absorbingCellPrimes = {};
   String? _softThunkCellKey;
   (int, int)? _idleHintTarget;
   final List<FloatingPointText> _floatingTexts = [];
@@ -347,11 +348,13 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
     await Future.delayed(_motionDelay(120));
     if (!mounted) return;
     setState(() {
+      _absorbingCellPrimes['$x,$y'] = armedPrime;
       _bloomingCellKeys.add('$x,$y');
     });
-    await Future.delayed(_motionDelay(60));
+    await Future.delayed(_motionDelay(80));
     if (!mounted) return;
     setState(() {
+      _absorbingCellPrimes.remove('$x,$y');
       _bloomingCellKeys.remove('$x,$y');
     });
 
@@ -402,11 +405,13 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
       } else if (event is CrystalPoppedEvent) {
         // Critical mass overcharge bloom before explosion
         setState(() {
+          _absorbingCellPrimes['${event.x},${event.y}'] = event.primeIndex;
           _bloomingCellKeys.add('${event.x},${event.y}');
         });
         await Future.delayed(_motionDelay(70));
         if (!mounted) return;
         setState(() {
+          _absorbingCellPrimes.remove('${event.x},${event.y}');
           _bloomingCellKeys.remove('${event.x},${event.y}');
         });
 
@@ -511,22 +516,24 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
       }
 
       // 1. Physical shockwave absorption by adjacent neighbor tiles
-      final targetCellKeys = <String>{};
       for (final divide in waveDivides) {
-        targetCellKeys.add('${divide.x},${divide.y}');
+        _absorbingCellPrimes['${divide.x},${divide.y}'] =
+            divide.removedPrimeIndex;
+        _bloomingCellKeys.add('${divide.x},${divide.y}');
       }
       for (final pop in wavePops) {
-        targetCellKeys.add('${pop.x},${pop.y}');
+        _absorbingCellPrimes['${pop.x},${pop.y}'] = pop.primeIndex;
+        _bloomingCellKeys.add('${pop.x},${pop.y}');
       }
 
-      if (targetCellKeys.isNotEmpty) {
-        setState(() {
-          _bloomingCellKeys.addAll(targetCellKeys);
-        });
-        await Future.delayed(_motionDelay(90));
+      if (_absorbingCellPrimes.isNotEmpty) {
+        setState(() {});
+        await Future.delayed(_motionDelay(140));
         if (!mounted) return;
         setState(() {
-          _bloomingCellKeys.removeAll(targetCellKeys);
+          _bloomingCellKeys.clear();
+          _absorbingCellPrimes.clear();
+          _absorbingCellPrimes.clear();
         });
       }
 
@@ -552,11 +559,13 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
       for (final pop in wavePops) {
         // Critical mass overcharge anticipation!
         setState(() {
+          _absorbingCellPrimes['${pop.x},${pop.y}'] = pop.primeIndex;
           _bloomingCellKeys.add('${pop.x},${pop.y}');
         });
-        await Future.delayed(_motionDelay(60));
+        await Future.delayed(_motionDelay(70));
         if (!mounted) return;
         setState(() {
+          _absorbingCellPrimes.remove('${pop.x},${pop.y}');
           _bloomingCellKeys.remove('${pop.x},${pop.y}');
         });
 
@@ -629,6 +638,7 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
     setState(() {
       _displayBoard = _controller.state.board;
       _bloomingCellKeys.clear();
+      _absorbingCellPrimes.clear();
       _softThunkCellKey = null;
       _isAnimating = false;
     });
@@ -1163,6 +1173,7 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
                                           activePrimeIndex: armedPrimeIdx,
                                           pulsePhase: _pulseController.value,
                                           bloomingCellKeys: _bloomingCellKeys,
+                                          absorbingPrimes: _absorbingCellPrimes,
                                           softThunkCellKey: _softThunkCellKey,
                                           ftueTarget: _ftueTarget,
                                           idleHintTarget: _idleHintTarget ??
@@ -1227,6 +1238,7 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
                                       activePrimeIndex: armedPrimeIdx,
                                       pulsePhase: _pulseController.value,
                                       bloomingCellKeys: _bloomingCellKeys,
+                                      absorbingPrimes: _absorbingCellPrimes,
                                       softThunkCellKey: _softThunkCellKey,
                                       ftueTarget: _ftueTarget,
                                       idleHintTarget: _idleHintTarget ??
