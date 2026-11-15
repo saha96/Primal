@@ -1,7 +1,7 @@
 # 🔮 Primal: Factor Chain
 
 <p align="center">
-  <img src="assets/branding/primal_logo.png" alt="Primal: Factor Chain Logo" width="160" />
+  <img src="assets/branding/primal_logo.png" alt="Primal: Factor Chain Logo" width="180" style="border-radius: 36px; box-shadow: 0 12px 32px rgba(0,0,0,0.6);" />
 </p>
 
 <p align="center">
@@ -120,8 +120,8 @@ Primal/
 
 ## 🧪 Automated Test Verification
 
-* **Core Engine**: `cd packages/primal_core && dart test` (33 passing tests)
-* **Application & UI**: `cd app && flutter test` (19 passing tests)
+* **Core Engine**: `cd packages/primal_core && dart test` (51 passing tests)
+* **Application & UI**: `cd app && flutter test` (38 passing tests)
 * **Linter & Static Analysis**: `flutter analyze` (0 errors, 0 warnings)
 
 ---

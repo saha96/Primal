@@ -3,6 +3,7 @@ from PIL import Image, ImageDraw
 from collections import deque
 
 def remove_white_corners(img):
+    """Flood-fills from 4 corners to remove pure white background canvas outside the squircle."""
     img = img.convert("RGBA")
     w, h = img.size
     pixels = img.load()
@@ -15,8 +16,8 @@ def remove_white_corners(img):
     while queue:
         x, y = queue.popleft()
         r, g, b, a = pixels[x, y]
-        # Treat near-white pixels as background
-        if r > 215 and g > 215 and b > 215:
+        # Treat near-white pixels outside the squircle as transparent
+        if r > 235 and g > 235 and b > 235:
             pixels[x, y] = (0, 0, 0, 0)
             for dx, dy in [(-1, 0), (1, 0), (0, -1), (0, 1)]:
                 nx, ny = x + dx, y + dy
@@ -26,23 +27,18 @@ def remove_white_corners(img):
     return img
 
 def create_circular_icon(img, size):
-    # Resize image to size
+    """Creates a circular icon with transparent corners."""
     resized = img.resize((size, size), Image.Resampling.LANCZOS)
-    # Mask to a circle
     mask = Image.new("L", (size, size), 0)
     draw = ImageDraw.Draw(mask)
     draw.ellipse((0, 0, size, size), fill=255)
     
-    # Base background circle with dark indigo
-    base = Image.new("RGBA", (size, size), (11, 17, 44, 255))
-    base.paste(resized, (0, 0), resized)
-    
     output = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    output.paste(base, (0, 0), mask)
+    output.paste(resized, (0, 0), mask)
     return output
 
 def create_adaptive_foreground(img, canvas_size):
-    # In Android adaptive icons, safe zone is inner ~66-72%
+    """Creates an Android adaptive icon foreground centered inside the ~72% safe zone."""
     safe_size = int(canvas_size * 0.72)
     resized = img.resize((safe_size, safe_size), Image.Resampling.LANCZOS)
     
@@ -53,31 +49,42 @@ def create_adaptive_foreground(img, canvas_size):
 
 def main():
     repo_root = r"c:\Users\Workspace\AppData\Roaming\MobaXterm\home\saha96\Primal"
-    logo_src = os.path.join(repo_root, "assets", "design", "app_icon_raw.jpg")
+    logo_src = r"C:\Users\Workspace\Downloads\Crystal Orb Icon@2x.png"
     
-    print("Loading original logo:", logo_src)
+    print("Loading chosen logo:", logo_src)
     raw_logo = Image.open(logo_src)
     clean_logo = remove_white_corners(raw_logo)
     
-    # Save clean transparent logo
-    clean_logo_path = os.path.join(repo_root, "assets", "branding", "primal_logo.png")
+    # 1. Save master high-resolution logos in assets
+    branding_dir = os.path.join(repo_root, "assets", "branding")
+    os.makedirs(branding_dir, exist_ok=True)
+    clean_logo_path = os.path.join(branding_dir, "primal_logo.png")
     clean_logo.save(clean_logo_path, "PNG")
-    app_logo_path = os.path.join(repo_root, "app", "assets", "images", "app_logo.png")
+    clean_logo.save(os.path.join(branding_dir, "primal_logo_transparent.png"), "PNG")
+
+    # Save to app assets
+    app_images_dir = os.path.join(repo_root, "app", "assets", "images")
+    os.makedirs(app_images_dir, exist_ok=True)
+    app_logo_path = os.path.join(app_images_dir, "app_logo.png")
     clean_logo.save(app_logo_path, "PNG")
     print("Clean transparent logo saved to branding and app assets.")
 
-    # Android Res setup
+    # Also copy to artifacts directory for visual inspection and tracking
+    brain_dir = r"C:\Users\Workspace\.gemini\antigravity\brain\fa9c9e5d-2856-4b41-a2ee-40bc4c675bcb"
+    clean_logo.save(os.path.join(brain_dir, "crystal_orb_logo.png"), "PNG")
+
+    # 2. Android Res setup
     android_res = os.path.join(repo_root, "app", "android", "app", "src", "main", "res")
     
-    # 1. Colors.xml
+    # Colors.xml - exact matching deep cosmic indigo background
     values_dir = os.path.join(android_res, "values")
     os.makedirs(values_dir, exist_ok=True)
     colors_xml_path = os.path.join(values_dir, "colors.xml")
     with open(colors_xml_path, "w", encoding="utf-8") as f:
-        f.write('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#0B112C</color>\n</resources>\n')
-    print("Created colors.xml with #0B112C")
+        f.write('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#1E1455</color>\n</resources>\n')
+    print("Created colors.xml with #1E1455")
 
-    # 2. Adaptive Icon XMLs in mipmap-anydpi-v26
+    # Adaptive Icon XMLs in mipmap-anydpi-v26
     anydpi_dir = os.path.join(android_res, "mipmap-anydpi-v26")
     os.makedirs(anydpi_dir, exist_ok=True)
     adaptive_xml = (
@@ -109,13 +116,11 @@ def main():
         legacy_size = specs["legacy"]
         adaptive_size = specs["adaptive"]
         
-        # Legacy square ic_launcher.png (with dark background, NO white corners!)
-        legacy_bg = Image.new("RGBA", (legacy_size, legacy_size), (11, 17, 44, 255))
+        # Legacy squircle ic_launcher.png
         resized_clean = clean_logo.resize((legacy_size, legacy_size), Image.Resampling.LANCZOS)
-        legacy_bg.paste(resized_clean, (0, 0), resized_clean)
-        legacy_bg.save(os.path.join(folder_path, "ic_launcher.png"), "PNG")
+        resized_clean.save(os.path.join(folder_path, "ic_launcher.png"), "PNG")
         
-        # Legacy round ic_launcher_round.png (perfect circle with alpha=0 corners)
+        # Legacy round ic_launcher_round.png
         round_icon = create_circular_icon(clean_logo, legacy_size)
         round_icon.save(os.path.join(folder_path, "ic_launcher_round.png"), "PNG")
         
@@ -125,7 +130,7 @@ def main():
         
         print(f"Generated {folder}: ic_launcher.png ({legacy_size}x{legacy_size}), ic_launcher_round.png ({legacy_size}x{legacy_size}), ic_launcher_foreground.png ({adaptive_size}x{adaptive_size})")
 
-    # 4. Web & Windows icons
+    # 4. Web icons
     web_dir = os.path.join(repo_root, "app", "web")
     web_icons_dir = os.path.join(web_dir, "icons")
     os.makedirs(web_icons_dir, exist_ok=True)
@@ -135,7 +140,9 @@ def main():
     clean_logo.resize((192, 192), Image.Resampling.LANCZOS).save(os.path.join(web_icons_dir, "Icon-maskable-192.png"), "PNG")
     clean_logo.resize((512, 512), Image.Resampling.LANCZOS).save(os.path.join(web_icons_dir, "Icon-512.png"), "PNG")
     clean_logo.resize((512, 512), Image.Resampling.LANCZOS).save(os.path.join(web_icons_dir, "Icon-maskable-512.png"), "PNG")
+    print("Generated Web icons & favicon.")
 
+    # 5. Windows multi-res ICO
     windows_res = os.path.join(repo_root, "app", "windows", "runner", "resources")
     os.makedirs(windows_res, exist_ok=True)
     clean_logo.save(
@@ -143,7 +150,9 @@ def main():
         format="ICO",
         sizes=[(16, 16), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)]
     )
-    print("All multi-platform icons successfully updated with ZERO white corners!")
+    print("Generated Windows multi-res app_icon.ico.")
+
+    print("\nSUCCESS: All application icon formats and assets have been upgraded with Crystal Orb Icon!")
 
 if __name__ == "__main__":
     main()
