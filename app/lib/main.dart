@@ -45,7 +45,6 @@ class _PrimalAppState extends State<PrimalApp> {
           ],
           supportedLocales: const [
             Locale('en'),
-            Locale('fa'),
           ],
           home: HomeScreen(settings: _settings),
         );

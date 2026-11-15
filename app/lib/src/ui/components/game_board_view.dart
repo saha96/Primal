@@ -137,27 +137,43 @@ class GameBoardView extends StatelessWidget {
                           behavior: HitTestBehavior.opaque,
                           onTap: () => onCellTap(x, y),
                           child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 120),
-                            transform: isSoftThunk
-                                ? Matrix4.translationValues(3.0, 0.0, 0.0)
-                                : Matrix4.identity(),
+                            duration: const Duration(milliseconds: 140),
+                            transform: isBlooming
+                                ? Matrix4.diagonal3Values(1.18, 1.18, 1.0)
+                                : (isSoftThunk
+                                    ? Matrix4.translationValues(3.0, 0.0, 0.0)
+                                    : Matrix4.identity()),
                             decoration: BoxDecoration(
                               color: tile == null
                                   ? const Color(0x240A1028)
-                                  : Colors.transparent,
+                                  : (isBlooming
+                                      ? const Color(0x33FFD54F)
+                                      : Colors.transparent),
                               borderRadius: BorderRadius.circular(14),
                               border: Border.all(
-                                color: isFtueTarget
-                                    ? const Color(0xFF00E5FF)
-                                    : (isIdleHint
-                                        ? const Color(0xFFFFD54F)
-                                        : (tile == null
-                                            ? const Color(0x1A8CB4FF)
-                                            : const Color(0x14FFFFFF))),
-                                width: (isFtueTarget || isIdleHint) ? 2.5 : 1.0,
+                                color: isBlooming
+                                    ? const Color(0xFFFFD54F)
+                                    : (isFtueTarget
+                                        ? const Color(0xFF00E5FF)
+                                        : (isIdleHint
+                                            ? const Color(0xFFFFD54F)
+                                            : (tile == null
+                                                ? const Color(0x1A8CB4FF)
+                                                : const Color(0x14FFFFFF)))),
+                                width: isBlooming
+                                    ? 3.0
+                                    : ((isFtueTarget || isIdleHint)
+                                        ? 2.5
+                                        : 1.0),
                               ),
                               boxShadow: [
-                                if (isFtueTarget)
+                                if (isBlooming)
+                                  const BoxShadow(
+                                    color: Color(0xCCFFD54F),
+                                    blurRadius: 20,
+                                    spreadRadius: 3,
+                                  )
+                                else if (isFtueTarget)
                                   const BoxShadow(
                                     color: Color(0x8000E5FF),
                                     blurRadius: 12,

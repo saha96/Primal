@@ -80,45 +80,78 @@ class BoardVfxPainter extends CustomPainter {
     final perp = dist > 0
         ? Offset(-delta.dy / dist, delta.dx / dist)
         : const Offset(0, 1);
-    final jitter = math.sin(t * math.pi * 4) * 8.0 * (1.0 - t);
-    final mid = Offset.lerp(source, currentEnd, 0.5)! + perp * jitter;
 
+    // Multi-segment electric lightning path
     final beamPath = Path();
     beamPath.moveTo(source.dx, source.dy);
-    beamPath.quadraticBezierTo(mid.dx, mid.dy, currentEnd.dx, currentEnd.dy);
+    const int segments = 12;
+    for (int i = 1; i <= segments; i++) {
+      final frac = (i / segments) * t;
+      final straight = Offset.lerp(source, target, frac)!;
+      if (i == segments) {
+        beamPath.lineTo(currentEnd.dx, currentEnd.dy);
+      } else {
+        // High-frequency harmonic electric jitter
+        final harmonic =
+            math.sin(frac * math.pi * 6 + t * 14.0) * 10.0 * (1.0 - frac * 0.4);
+        beamPath.lineTo(
+          straight.dx + perp.dx * harmonic,
+          straight.dy + perp.dy * harmonic,
+        );
+      }
+    }
 
-    // Outer neon glow beam
+    // Layer 1: Broad neon plasma field
     final glowPaint = Paint()
-      ..color = color.withAlpha(((1.0 - t * 0.4) * 220).toInt())
+      ..color = color.withAlpha(((1.0 - t * 0.3) * 230).toInt())
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 7.0
+      ..strokeWidth = 9.0
       ..strokeCap = StrokeCap.round
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8);
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10);
     canvas.drawPath(beamPath, glowPaint);
 
-    // Inner bright laser core
-    final corePaint = Paint()
-      ..color = Colors.white.withAlpha(((1.0 - t * 0.2) * 255).toInt())
+    // Layer 2: Electric laser mid-beam
+    final midPaint = Paint()
+      ..color = lightColor.withAlpha(((1.0 - t * 0.2) * 255).toInt())
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.8
+      ..strokeWidth = 4.2
+      ..strokeCap = StrokeCap.round
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3);
+    canvas.drawPath(beamPath, midPaint);
+
+    // Layer 3: Ultra-bright white lightning core
+    final corePaint = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.2
       ..strokeCap = StrokeCap.round;
     canvas.drawPath(beamPath, corePaint);
 
-    // Front energy head
-    final headPaint = Paint()
-      ..color = lightColor
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4);
-    canvas.drawCircle(currentEnd, 7.0, headPaint);
+    // Front energy head: Diamond plasma bullet
+    final headGlow = Paint()
+      ..color = color.withAlpha(240)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6);
+    canvas.drawCircle(currentEnd, 9.0, headGlow);
 
-    // Impact ripple at target when beam arrives
-    if (t > 0.45) {
-      final rippleT = (t - 0.45) / 0.55;
-      final rippleRadius = 6.0 + rippleT * 28.0;
+    final headCore = Paint()..color = Colors.white;
+    canvas.drawCircle(currentEnd, 4.5, headCore);
+
+    // Impact ripples at target when beam arrives (t >= 0.38)
+    if (t > 0.38) {
+      final rippleT = (t - 0.38) / 0.62;
+      final rippleRadius = 8.0 + rippleT * 38.0;
       final ripplePaint = Paint()
-        ..color = color.withAlpha(((1.0 - rippleT) * 240).toInt())
+        ..color = color.withAlpha(((1.0 - rippleT) * 255).toInt())
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.5;
+        ..strokeWidth = (3.0 * (1.0 - rippleT)).clamp(0.8, 3.0);
       canvas.drawCircle(target, rippleRadius, ripplePaint);
+
+      final innerRippleRadius = 4.0 + rippleT * 22.0;
+      final innerRipplePaint = Paint()
+        ..color = Colors.white.withAlpha(((1.0 - rippleT) * 200).toInt())
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5;
+      canvas.drawCircle(target, innerRippleRadius, innerRipplePaint);
     }
   }
 
@@ -179,35 +212,45 @@ class BoardVfxPainter extends CustomPainter {
     final lightColor = PrimalColors.getPrimeLightTint(e.primeIndex);
     final alpha = (1.0 - t).clamp(0.0, 1.0);
 
-    // 1. Dual expanding shockwave rings
+    // 1. Triple expanding shockwave rings
     // Primary sharp ring
-    final shockRadius1 = 6.0 + math.pow(t, 0.6) * 46.0;
+    final shockRadius1 = 8.0 + math.pow(t, 0.58) * 52.0;
     final shockPaint1 = Paint()
-      ..color = color.withAlpha((alpha * 240).toInt())
+      ..color = color.withAlpha((alpha * 255).toInt())
       ..style = PaintingStyle.stroke
-      ..strokeWidth = (3.5 * (1.0 - t)).clamp(1.0, 3.5)
+      ..strokeWidth = (4.0 * (1.0 - t)).clamp(1.2, 4.0)
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3);
     canvas.drawCircle(center, shockRadius1, shockPaint1);
 
     // Secondary softer outer ring
-    final shockRadius2 = 10.0 + math.pow(t, 0.45) * 60.0;
+    final shockRadius2 = 14.0 + math.pow(t, 0.45) * 74.0;
     final shockPaint2 = Paint()
-      ..color = lightColor.withAlpha((alpha * 150).toInt())
+      ..color = lightColor.withAlpha((alpha * 170).toInt())
       ..style = PaintingStyle.stroke
-      ..strokeWidth = (2.0 * (1.0 - t)).clamp(0.5, 2.0)
+      ..strokeWidth = (2.5 * (1.0 - t)).clamp(0.8, 2.5)
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6);
     canvas.drawCircle(center, shockRadius2, shockPaint2);
 
-    // 2. Central starburst flare (4-point star cross)
-    if (t < 0.35) {
-      final flashT = t / 0.35;
-      final flashLength = 24.0 * (1.0 - flashT);
+    // Tertiary atmospheric ripple
+    final shockRadius3 = 18.0 + math.pow(t, 0.35) * 96.0;
+    final shockPaint3 = Paint()
+      ..color = Colors.white.withAlpha((alpha * 90).toInt())
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.0;
+    canvas.drawCircle(center, shockRadius3, shockPaint3);
+
+    // 2. Central 8-Point Supernova Starburst Flare
+    if (t < 0.38) {
+      final flashT = t / 0.38;
+      final flashLength = 28.0 * (1.0 - flashT);
+      final diagLength = flashLength * 0.707;
       final flashPaint = Paint()
         ..color = Colors.white.withAlpha(((1.0 - flashT) * 255).toInt())
-        ..strokeWidth = 2.4
+        ..strokeWidth = 2.8
         ..strokeCap = StrokeCap.round
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3);
 
+      // Cardinal axes
       canvas.drawLine(
         Offset(center.dx - flashLength, center.dy),
         Offset(center.dx + flashLength, center.dy),
@@ -216,6 +259,17 @@ class BoardVfxPainter extends CustomPainter {
       canvas.drawLine(
         Offset(center.dx, center.dy - flashLength),
         Offset(center.dx, center.dy + flashLength),
+        flashPaint,
+      );
+      // Diagonal axes
+      canvas.drawLine(
+        Offset(center.dx - diagLength, center.dy - diagLength),
+        Offset(center.dx + diagLength, center.dy + diagLength),
+        flashPaint,
+      );
+      canvas.drawLine(
+        Offset(center.dx - diagLength, center.dy + diagLength),
+        Offset(center.dx + diagLength, center.dy - diagLength),
         flashPaint,
       );
     }

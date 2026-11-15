@@ -8,7 +8,7 @@ class SettingsController extends ChangeNotifier {
   bool _reducedMotion = false;
   bool _soundEnabled = true;
   bool _hapticsEnabled = true;
-  Locale _locale = const Locale('en');
+  static const Locale _locale = Locale('en');
 
   bool get mathMode => _mathMode;
   bool get colorblindMode => _colorblindMode;
@@ -25,10 +25,6 @@ class SettingsController extends ChangeNotifier {
       _reducedMotion = data['reducedMotion'] as bool? ?? _reducedMotion;
       _soundEnabled = data['soundEnabled'] as bool? ?? _soundEnabled;
       _hapticsEnabled = data['hapticsEnabled'] as bool? ?? _hapticsEnabled;
-      final lang = data['languageCode'] as String?;
-      if (lang != null && (lang == 'en' || lang == 'fa')) {
-        _locale = Locale(lang);
-      }
       notifyListeners();
     }
   }
@@ -40,7 +36,7 @@ class SettingsController extends ChangeNotifier {
       'reducedMotion': _reducedMotion,
       'soundEnabled': _soundEnabled,
       'hapticsEnabled': _hapticsEnabled,
-      'languageCode': _locale.languageCode,
+      'languageCode': 'en',
     });
   }
 
@@ -70,19 +66,6 @@ class SettingsController extends ChangeNotifier {
 
   void toggleHaptics() {
     _hapticsEnabled = !_hapticsEnabled;
-    notifyListeners();
-    _save();
-  }
-
-  void setLocale(Locale locale) {
-    _locale = locale;
-    notifyListeners();
-    _save();
-  }
-
-  void toggleLocale() {
-    _locale =
-        _locale.languageCode == 'en' ? const Locale('fa') : const Locale('en');
     notifyListeners();
     _save();
   }

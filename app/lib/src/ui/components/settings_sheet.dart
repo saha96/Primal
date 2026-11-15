@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import '../../state/settings_controller.dart';
 
 /// Overhauled Modern Glass Settings & Accessibility Modal Sheet.
-/// Features card-based grouped preferences, ambient icons, full-card touch targets,
-/// bilingual Persian/English subtitles, and modern adaptive switches.
+/// Features Bento-Grid grouped preferences, ambient icons, full-card touch targets,
+/// clean English descriptions, and modern adaptive switches.
 class SettingsSheet extends StatelessWidget {
   final SettingsController settings;
   final VoidCallback? onRestart;
@@ -89,7 +89,7 @@ class SettingsSheet extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            'تنظیمات و دسترسی‌پذیری بازی',
+                            'Customize feedback, presentation, and gameplay',
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
@@ -111,7 +111,6 @@ class SettingsSheet extends StatelessWidget {
                             child: _ActionPillButton(
                               icon: Icons.refresh_rounded,
                               label: 'Restart Stage',
-                              persianLabel: 'شروع مجدد',
                               primaryColor: const Color(0xFFFFB300),
                               onPressed: () {
                                 Navigator.of(context).pop();
@@ -126,7 +125,6 @@ class SettingsSheet extends StatelessWidget {
                             child: _ActionPillButton(
                               icon: Icons.home_rounded,
                               label: 'Main Menu',
-                              persianLabel: 'منوی اصلی',
                               primaryColor: const Color(0xFF00E5FF),
                               onPressed: () {
                                 Navigator.of(context).pop();
@@ -142,7 +140,6 @@ class SettingsSheet extends StatelessWidget {
                   // ──────── SECTION 1: Audio & Haptics ────────
                   _buildSectionHeader(
                     title: 'AUDIO & SENSORY',
-                    persianTitle: 'صدا و لرزش لمسی',
                     icon: Icons.music_note_rounded,
                   ),
                   const SizedBox(height: 8),
@@ -150,7 +147,8 @@ class SettingsSheet extends StatelessWidget {
                     icon: Icons.volume_up_rounded,
                     iconColor: const Color(0xFF00E5FF),
                     title: 'Sound Effects',
-                    persianSubtitle: 'صداهای شلیک و انفجار · Acoustic feedback',
+                    subtitle:
+                        'Acoustic tone feedback on shots and crystal pops',
                     value: settings.soundEnabled,
                     onChanged: (_) => settings.toggleSound(),
                   ),
@@ -158,7 +156,7 @@ class SettingsSheet extends StatelessWidget {
                     icon: Icons.vibration_rounded,
                     iconColor: const Color(0xFFE040FB),
                     title: 'Haptic Feedback',
-                    persianSubtitle: 'لرزش لمسی زنجیره‌ها · Tactile vibrations',
+                    subtitle: 'Tactile vibrations for domino chain reactions',
                     value: settings.hapticsEnabled,
                     onChanged: (_) => settings.toggleHaptics(),
                   ),
@@ -167,7 +165,6 @@ class SettingsSheet extends StatelessWidget {
                   // ──────── SECTION 2: Accessibility & Presentation ────────
                   _buildSectionHeader(
                     title: 'ACCESSIBILITY & GRAPHICS',
-                    persianTitle: 'دسترسی‌پذیری و نمایش',
                     icon: Icons.visibility_rounded,
                   ),
                   const SizedBox(height: 8),
@@ -175,8 +172,7 @@ class SettingsSheet extends StatelessWidget {
                     icon: Icons.calculate_rounded,
                     iconColor: const Color(0xFFFFB300),
                     title: 'Math Mode',
-                    persianSubtitle:
-                        'نمایش مقادیر عددی روی حلقه‌ها · Exact integer values',
+                    subtitle: 'Overlay exact integer values over factor rings',
                     value: settings.mathMode,
                     onChanged: (_) => settings.toggleMathMode(),
                   ),
@@ -184,8 +180,7 @@ class SettingsSheet extends StatelessWidget {
                     icon: Icons.remove_red_eye_rounded,
                     iconColor: const Color(0xFF00E676),
                     title: 'Colorblind Mode',
-                    persianSubtitle:
-                        'نمادهای هندسی اختصاصی اعداد اول · Geometric glyphs',
+                    subtitle: 'Show distinct geometric glyphs per prime',
                     value: settings.colorblindMode,
                     onChanged: (_) => settings.toggleColorblindMode(),
                   ),
@@ -193,8 +188,8 @@ class SettingsSheet extends StatelessWidget {
                     icon: Icons.motion_photos_off_rounded,
                     iconColor: const Color(0xFF29B6F6),
                     title: 'Reduced Motion',
-                    persianSubtitle:
-                        'حذف انیمیشن‌های سنگین · Skip heavy animations',
+                    subtitle:
+                        'Skip animations and domino pacing for instant play',
                     value: settings.reducedMotion,
                     onChanged: (_) => settings.toggleReducedMotion(),
                   ),
@@ -231,7 +226,7 @@ class SettingsSheet extends StatelessWidget {
                                 ],
                               ),
                               content: const Text(
-                                'تمام ستاره‌ها، سکه‌ها و پیشرفت مراحل شما پاک خواهد شد. این عملیات قابل بازگشت نیست.\n\nAll stars, coins, high scores, and stage progress will be reset permanently.',
+                                'All stars, coins, high scores, and stage progress will be reset permanently. This action cannot be undone.',
                                 style: TextStyle(
                                   color: Color(0xFFB0BEC5),
                                   fontSize: 13,
@@ -241,7 +236,7 @@ class SettingsSheet extends StatelessWidget {
                               actions: [
                                 TextButton(
                                   onPressed: () => Navigator.of(ctx).pop(),
-                                  child: const Text('Cancel / انصراف',
+                                  child: const Text('Cancel',
                                       style: TextStyle(color: Colors.white70)),
                                 ),
                                 ElevatedButton(
@@ -257,7 +252,7 @@ class SettingsSheet extends StatelessWidget {
                                     Navigator.of(context).pop();
                                     onClearData!();
                                   },
-                                  child: const Text('Clear / پاک کردن داده‌ها'),
+                                  child: const Text('Reset All Data'),
                                 ),
                               ],
                             ),
@@ -280,7 +275,7 @@ class SettingsSheet extends StatelessWidget {
                                   size: 18, color: Color(0xFFFF5252)),
                               SizedBox(width: 8),
                               Text(
-                                'Clear Saved Game Data · پاک‌سازی اطلاعات بازی',
+                                'Clear Saved Game Data',
                                 style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w700,
@@ -311,7 +306,7 @@ class SettingsSheet extends StatelessWidget {
                       ),
                       onPressed: () => Navigator.of(context).pop(),
                       child: const Text(
-                        'Done / بستن',
+                        'Done',
                         style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w800,
@@ -331,7 +326,6 @@ class SettingsSheet extends StatelessWidget {
 
   Widget _buildSectionHeader({
     required String title,
-    required String persianTitle,
     required IconData icon,
   }) {
     return Row(
@@ -347,32 +341,21 @@ class SettingsSheet extends StatelessWidget {
             letterSpacing: 1.0,
           ),
         ),
-        const SizedBox(width: 6),
-        Text(
-          '($persianTitle)',
-          style: const TextStyle(
-            fontSize: 10,
-            fontWeight: FontWeight.w600,
-            color: Color(0x80FFFFFF),
-          ),
-        ),
       ],
     );
   }
 }
 
-/// Action Button with glowing border and dual labels
+/// Action Button with glowing border
 class _ActionPillButton extends StatelessWidget {
   final IconData icon;
   final String label;
-  final String persianLabel;
   final Color primaryColor;
   final VoidCallback onPressed;
 
   const _ActionPillButton({
     required this.icon,
     required this.label,
-    required this.persianLabel,
     required this.primaryColor,
     required this.onPressed,
   });
@@ -385,6 +368,7 @@ class _ActionPillButton extends StatelessWidget {
         onTap: onPressed,
         borderRadius: BorderRadius.circular(18),
         child: Container(
+          constraints: const BoxConstraints(minHeight: 48),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
             color: primaryColor.withValues(alpha: 0.12),
@@ -399,27 +383,13 @@ class _ActionPillButton extends StatelessWidget {
             children: [
               Icon(icon, size: 20, color: primaryColor),
               const SizedBox(width: 8),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    label,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 12,
-                      color: Colors.white,
-                    ),
-                  ),
-                  Text(
-                    persianLabel,
-                    style: TextStyle(
-                      fontSize: 9,
-                      fontWeight: FontWeight.w600,
-                      color: primaryColor,
-                    ),
-                  ),
-                ],
+              Text(
+                label,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 13,
+                  color: Colors.white,
+                ),
               ),
             ],
           ),
@@ -434,7 +404,7 @@ class _ModernSettingCard extends StatelessWidget {
   final IconData icon;
   final Color iconColor;
   final String title;
-  final String persianSubtitle;
+  final String subtitle;
   final bool value;
   final ValueChanged<bool> onChanged;
 
@@ -442,7 +412,7 @@ class _ModernSettingCard extends StatelessWidget {
     required this.icon,
     required this.iconColor,
     required this.title,
-    required this.persianSubtitle,
+    required this.subtitle,
     required this.value,
     required this.onChanged,
   });
@@ -502,7 +472,7 @@ class _ModernSettingCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        persianSubtitle,
+                        subtitle,
                         style: const TextStyle(
                           fontSize: 11,
                           color: Color(0xFF94A3B8),

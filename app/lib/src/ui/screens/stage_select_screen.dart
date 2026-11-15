@@ -73,7 +73,7 @@ const List<StageRealm> kStageRealms = [
 ];
 
 /// Dedicated Saga Map & Stage Selection Screen
-/// "Journey to Infinite Primes" (سفر به سوی اعداد اول بی‌نهایت).
+/// "Journey to Infinite Primes".
 class StageSelectScreen extends StatefulWidget {
   final SettingsController settings;
   final PlayerProfile profile;

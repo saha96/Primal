@@ -334,7 +334,7 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
     final stepResult = _controller.fire(x, y);
 
     // ─────────────────────────────────────────────────────────────
-    // STEP 1: Launch Projectile Animation (travels from dock to tile)
+    // STEP 1: Launch Projectile Animation & Magnetic Intake
     // ─────────────────────────────────────────────────────────────
     _sound.onShotFired(armedPrime);
     _vfxManager.spawnShotProjectile(
@@ -343,11 +343,20 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
       primeIndex: armedPrime,
     );
 
-    await Future.delayed(_motionDelay(240));
+    // Magnetic intake anticipation on target tile
+    await Future.delayed(_motionDelay(120));
     if (!mounted) return;
+    setState(() {
+      _bloomingCellKeys.add('$x,$y');
+    });
+    await Future.delayed(_motionDelay(60));
+    if (!mounted) return;
+    setState(() {
+      _bloomingCellKeys.remove('$x,$y');
+    });
 
     // ─────────────────────────────────────────────────────────────
-    // STEP 2: Initial Target Tile Impact (Wave 0 / Wave 1)
+    // STEP 2: Initial Target Tile Impact & Detonation (Wave 0 / Wave 1)
     // ─────────────────────────────────────────────────────────────
     final events = stepResult.events;
 
@@ -373,6 +382,8 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
             _statusText =
                 '❄️ Ice cracked! (${event.remainingLayers} layers left)';
           });
+          await Future.delayed(_motionDelay(70));
+          if (!mounted) return;
         }
       } else if (event is TileDividedEvent) {
         _sound.onTileDivided(event.removedPrimeIndex);
@@ -385,10 +396,23 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
             _statusText =
                 'Divided factor ${PrimePool.isWildcard(event.removedPrimeIndex) ? "Wildcard" : PrimePool.getPrime(event.removedPrimeIndex)}';
           });
+          await Future.delayed(_motionDelay(70));
+          if (!mounted) return;
         }
       } else if (event is CrystalPoppedEvent) {
+        // Critical mass overcharge bloom before explosion
+        setState(() {
+          _bloomingCellKeys.add('${event.x},${event.y}');
+        });
+        await Future.delayed(_motionDelay(70));
+        if (!mounted) return;
+        setState(() {
+          _bloomingCellKeys.remove('${event.x},${event.y}');
+        });
+
         _sound.onCrystalPopped(event.primeIndex, event.wave);
         _haptics.onCrystalPopped(event.wave);
+        _triggerScreenShake(event.wave);
         _vfxManager.spawnExplosion(
           x: event.x,
           y: event.y,
@@ -412,8 +436,11 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
             gridY: event.y,
             createdAtSeconds: 0,
           ));
-          _statusText = 'Wave ${event.wave}: Crystal detonated!';
+          _statusText = 'Wave 1: Crystal detonated!';
         });
+
+        await Future.delayed(_motionDelay(80));
+        if (!mounted) return;
       }
     }
 
@@ -428,7 +455,7 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
     final sortedWaves = remainingWaves.toList()..sort();
 
     for (final wave in sortedWaves) {
-      await Future.delayed(_motionDelay(140));
+      await Future.delayed(_motionDelay(80));
       if (!mounted) return;
 
       final waveDivides = events
@@ -473,26 +500,38 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
             createdAtSeconds: 0,
           ));
         });
+        await Future.delayed(_motionDelay(70));
+        if (!mounted) return;
       }
 
-      // Spawn contagion energy beams from previous pop locations
+      // 1. Spawn contagion energy arcs from previous pop locations
+      final targetLocations = <({int x, int y, int primeIndex})>[];
       for (final divide in waveDivides) {
+        targetLocations.add(
+            (x: divide.x, y: divide.y, primeIndex: divide.removedPrimeIndex));
+      }
+      for (final pop in wavePops) {
+        targetLocations.add((x: pop.x, y: pop.y, primeIndex: pop.primeIndex));
+      }
+
+      for (final target in targetLocations) {
         final origin = lastPoppedLocations.isNotEmpty
             ? lastPoppedLocations.first
-            : (x: x, y: y, primeIndex: divide.removedPrimeIndex);
+            : (x: x, y: y, primeIndex: target.primeIndex);
         _vfxManager.spawnContagionBeam(
           sourceX: origin.x,
           sourceY: origin.y,
-          targetX: divide.x,
-          targetY: divide.y,
-          primeIndex: divide.removedPrimeIndex,
+          targetX: target.x,
+          targetY: target.y,
+          primeIndex: target.primeIndex,
         );
       }
 
-      await Future.delayed(_motionDelay(120));
+      // 2. Wait for electric plasma beams to travel across board and strike neighbors
+      await Future.delayed(_motionDelay(150));
       if (!mounted) return;
 
-      // Apply divisions in this wave
+      // 3. Apply divisions in this wave
       for (final divide in waveDivides) {
         _sound.onTileDivided(divide.removedPrimeIndex);
         _haptics.onTileDivided();
@@ -504,10 +543,24 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
           });
         }
       }
+      if (waveDivides.isNotEmpty) {
+        await Future.delayed(_motionDelay(70));
+        if (!mounted) return;
+      }
 
-      // Apply crystal pops in this wave with screen shake & floating callouts
+      // 4. Staggered crystal detonations in this wave for tactile machine-gun pop rhythm!
       final nextPoppedLocations = <({int x, int y, int primeIndex})>[];
       for (final pop in wavePops) {
+        // Critical mass overcharge anticipation!
+        setState(() {
+          _bloomingCellKeys.add('${pop.x},${pop.y}');
+        });
+        await Future.delayed(_motionDelay(60));
+        if (!mounted) return;
+        setState(() {
+          _bloomingCellKeys.remove('${pop.x},${pop.y}');
+        });
+
         _sound.onCrystalPopped(pop.primeIndex, pop.wave);
         _haptics.onCrystalPopped(pop.wave);
         _triggerScreenShake(pop.wave);
@@ -529,25 +582,39 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
             points: wavePoints,
           );
           _floatingTexts.add(FloatingPointText(
-            text: pop.wave >= 3 ? 'CASCADE +$wavePoints!' : '+$wavePoints',
+            text: pop.wave >= 3
+                ? 'CASCADE x${pop.wave} +$wavePoints!'
+                : '+$wavePoints',
             color: PrimalColors.getPrimeColor(pop.primeIndex),
             gridX: pop.x,
             gridY: pop.y,
             createdAtSeconds: 0,
           ));
-          _statusText = 'Wave ${pop.wave}: Cascade reaction!';
+          _statusText = pop.wave >= 3
+              ? '⚡ WAVE ${pop.wave} CHAIN REACTION!'
+              : 'Wave ${pop.wave}: Cascade reaction!';
         });
+
+        // Micro-stagger between simultaneous pops in the same wave
+        if (wavePops.length > 1) {
+          await Future.delayed(_motionDelay(70));
+          if (!mounted) return;
+        }
       }
 
       if (nextPoppedLocations.isNotEmpty) {
         lastPoppedLocations = nextPoppedLocations;
       }
+
+      // Intermission between cascade waves
+      await Future.delayed(_motionDelay(70));
+      if (!mounted) return;
     }
 
     // ─────────────────────────────────────────────────────────────
     // STEP 4: Final State Sync & Game Over / Victory Check
     // ─────────────────────────────────────────────────────────────
-    await Future.delayed(_motionDelay(80));
+    await Future.delayed(_motionDelay(50));
     if (!mounted) return;
 
     if (events.any((e) => e is OverdriveTriggeredEvent)) {
@@ -606,8 +673,8 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
       _statusText = '🌟 PRIMAL RUSH: Extra shots converting into bonus gold!';
     });
 
-    for (int i = 0; i < remaining && i < 8; i++) {
-      await Future.delayed(_motionDelay(110));
+    for (int i = 0; i < remaining && i < 6; i++) {
+      await Future.delayed(_motionDelay(40));
       if (!mounted) return;
 
       final targetX = (i * 2 + 1) % _controller.state.board.width;
@@ -633,7 +700,7 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
       });
     }
 
-    await Future.delayed(_motionDelay(250));
+    await Future.delayed(_motionDelay(60));
   }
 
   void _triggerHint() {

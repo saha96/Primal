@@ -109,7 +109,7 @@ class BoardVfxManager extends ChangeNotifier {
     if (reducedMotion) return;
     final shards = <ShardParticle>[];
     final random = math.Random(x * 31 + y * 17);
-    const count = 16;
+    const count = 20;
 
     for (int i = 0; i < count; i++) {
       final angle =
@@ -155,21 +155,21 @@ class BoardVfxManager extends ChangeNotifier {
   void update(double dt) {
     if (!hasActiveVfx) return;
 
-    // Advance projectiles (~140ms total travel time)
+    // Advance projectiles (~180ms total travel time for crisp kinetic flight)
     for (final p in projectiles) {
-      p.progress += dt / 0.14;
+      p.progress += dt / 0.18;
     }
     projectiles.removeWhere((p) => p.isFinished);
 
-    // Advance explosions (~300ms duration)
+    // Advance explosions (~380ms duration for dramatic shockwaves & tumbling shards)
     for (final e in explosions) {
-      e.progress += dt / 0.30;
+      e.progress += dt / 0.38;
     }
     explosions.removeWhere((e) => e.isFinished);
 
-    // Advance contagion beams (~160ms duration)
+    // Advance contagion beams (~220ms duration for tracking domino energy transfer)
     for (final b in contagionBeams) {
-      b.progress += dt / 0.16;
+      b.progress += dt / 0.22;
     }
     contagionBeams.removeWhere((b) => b.isFinished);
 
