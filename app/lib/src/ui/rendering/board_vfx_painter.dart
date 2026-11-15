@@ -4,12 +4,14 @@ import '../../theme/primal_colors.dart';
 import '../animation/board_vfx_manager.dart';
 
 /// CustomPainter rendering live visual effects:
-/// 1. Flying shot comet projectiles
-/// 2. Crystalline detonations with expanding shockwaves and tumbling diamond shards
-/// 3. Contagion shockwave beams propagating domino reactions to neighboring tiles
+/// 1. Radial blast shockwaves rippling into immediate adjacent neighbor cells
+/// 2. Flying shot comet projectiles
+/// 3. Crystalline detonations with expanding shockwaves and tumbling diamond shards
+/// 4. Contagion beams (legacy support)
 class BoardVfxPainter extends CustomPainter {
   final List<ProjectileVfx> projectiles;
   final List<ExplosionVfx> explosions;
+  final List<BlastWaveVfx> blastWaves;
   final List<ContagionBeamVfx> contagionBeams;
   final int boardWidth;
   final int boardHeight;
@@ -17,6 +19,7 @@ class BoardVfxPainter extends CustomPainter {
   BoardVfxPainter({
     required this.projectiles,
     required this.explosions,
+    this.blastWaves = const [],
     required this.contagionBeams,
     required this.boardWidth,
     required this.boardHeight,
@@ -43,24 +46,86 @@ class BoardVfxPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (boardWidth <= 0 || boardHeight <= 0) return;
 
-    // 1. Draw Contagion Beams (propagating domino reactions between neighbors)
+    // 1. Draw Radial Blast Shockwaves (concussive ripples spreading to adjacent neighbors)
+    for (final wave in blastWaves) {
+      final originPos = _getCellCenter(wave.originX, wave.originY, size);
+      _drawBlastWave(canvas, originPos, wave, size);
+    }
+
+    // 2. Draw Contagion Beams (if any)
     for (final beam in contagionBeams) {
       final sourcePos = _getCellCenter(beam.sourceX, beam.sourceY, size);
       final targetPos = _getCellCenter(beam.targetX, beam.targetY, size);
       _drawContagionBeam(canvas, sourcePos, targetPos, beam);
     }
 
-    // 2. Draw Flying Projectiles (from bottom launcher to target tile)
+    // 3. Draw Flying Projectiles (from bottom launcher to target tile)
     for (final p in projectiles) {
       final targetPos = _getCellCenter(p.targetX, p.targetY, size);
       final startPos = Offset(targetPos.dx, size.height + 40);
       _drawProjectile(canvas, startPos, targetPos, p);
     }
 
-    // 3. Draw Detonations (explosions, shockwaves, crystal shards)
+    // 4. Draw Detonations (explosions, tumbling crystal shards)
     for (final e in explosions) {
       final center = _getCellCenter(e.x, e.y, size);
       _drawExplosion(canvas, center, e);
+    }
+  }
+
+  void _drawBlastWave(
+      Canvas canvas, Offset origin, BlastWaveVfx wave, Size size) {
+    const cellSpacing = 6.0;
+    final totalSpacingX = cellSpacing * (boardWidth - 1);
+    final totalSpacingY = cellSpacing * (boardHeight - 1);
+    final cellWidth = (size.width - totalSpacingX) / boardWidth;
+    final cellHeight = (size.height - totalSpacingY) / boardHeight;
+    final cellSize = cellWidth < cellHeight ? cellWidth : cellHeight;
+    final neighborDistance = cellSize + cellSpacing;
+
+    final t = wave.progress.clamp(0.0, 1.0);
+    final easeT = Curves.easeOutCubic.transform(t);
+    final currentRadius =
+        neighborDistance * (0.25 + (wave.maxRadius - 0.25) * easeT);
+
+    final color = PrimalColors.getPrimeColor(wave.primeIndex);
+    final lightColor = PrimalColors.getPrimeLightTint(wave.primeIndex);
+    final alpha = (1.0 - t).clamp(0.0, 1.0);
+
+    // 1. Broad outer plasma shockwave
+    final glowPaint = Paint()
+      ..color = color.withAlpha((alpha * 190).toInt())
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = (5.5 * (1.0 - t * 0.4)).clamp(1.4, 5.5)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6);
+    canvas.drawCircle(origin, currentRadius, glowPaint);
+
+    // 2. High-energy neon core ring
+    final corePaint = Paint()
+      ..color = lightColor.withAlpha((alpha * 240).toInt())
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = (2.2 * (1.0 - t * 0.3)).clamp(1.0, 2.2);
+    canvas.drawCircle(origin, currentRadius, corePaint);
+
+    // 3. Directional shock crests aimed at the 4 cardinal adjacent neighbors
+    final pulsePaint = Paint()
+      ..color = Colors.white.withAlpha((alpha * 255).toInt())
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.4
+      ..strokeCap = StrokeCap.round;
+
+    const pulseArc = math.pi / 5.2; // ~34 degree crest
+    // Cardinal angles: East (0), South (pi/2), West (pi), North (3pi/2)
+    const cardinalAngles = [0.0, math.pi / 2, math.pi, 3 * math.pi / 2];
+
+    for (final angle in cardinalAngles) {
+      canvas.drawArc(
+        Rect.fromCircle(center: origin, radius: currentRadius),
+        angle - pulseArc / 2,
+        pulseArc,
+        false,
+        pulsePaint,
+      );
     }
   }
 
@@ -91,7 +156,6 @@ class BoardVfxPainter extends CustomPainter {
       if (i == segments) {
         beamPath.lineTo(currentEnd.dx, currentEnd.dy);
       } else {
-        // High-frequency harmonic electric jitter
         final harmonic =
             math.sin(frac * math.pi * 6 + t * 14.0) * 10.0 * (1.0 - frac * 0.4);
         beamPath.lineTo(
@@ -101,7 +165,6 @@ class BoardVfxPainter extends CustomPainter {
       }
     }
 
-    // Layer 1: Broad neon plasma field
     final glowPaint = Paint()
       ..color = color.withAlpha(((1.0 - t * 0.3) * 230).toInt())
       ..style = PaintingStyle.stroke
@@ -110,7 +173,6 @@ class BoardVfxPainter extends CustomPainter {
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10);
     canvas.drawPath(beamPath, glowPaint);
 
-    // Layer 2: Electric laser mid-beam
     final midPaint = Paint()
       ..color = lightColor.withAlpha(((1.0 - t * 0.2) * 255).toInt())
       ..style = PaintingStyle.stroke
@@ -119,7 +181,6 @@ class BoardVfxPainter extends CustomPainter {
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3);
     canvas.drawPath(beamPath, midPaint);
 
-    // Layer 3: Ultra-bright white lightning core
     final corePaint = Paint()
       ..color = Colors.white
       ..style = PaintingStyle.stroke
@@ -127,7 +188,6 @@ class BoardVfxPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round;
     canvas.drawPath(beamPath, corePaint);
 
-    // Front energy head: Diamond plasma bullet
     final headGlow = Paint()
       ..color = color.withAlpha(240)
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6);
@@ -135,24 +195,6 @@ class BoardVfxPainter extends CustomPainter {
 
     final headCore = Paint()..color = Colors.white;
     canvas.drawCircle(currentEnd, 4.5, headCore);
-
-    // Impact ripples at target when beam arrives (t >= 0.38)
-    if (t > 0.38) {
-      final rippleT = (t - 0.38) / 0.62;
-      final rippleRadius = 8.0 + rippleT * 38.0;
-      final ripplePaint = Paint()
-        ..color = color.withAlpha(((1.0 - rippleT) * 255).toInt())
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = (3.0 * (1.0 - rippleT)).clamp(0.8, 3.0);
-      canvas.drawCircle(target, rippleRadius, ripplePaint);
-
-      final innerRippleRadius = 4.0 + rippleT * 22.0;
-      final innerRipplePaint = Paint()
-        ..color = Colors.white.withAlpha(((1.0 - rippleT) * 200).toInt())
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.5;
-      canvas.drawCircle(target, innerRippleRadius, innerRipplePaint);
-    }
   }
 
   void _drawProjectile(
@@ -162,18 +204,15 @@ class BoardVfxPainter extends CustomPainter {
     ProjectileVfx p,
   ) {
     final t = p.progress.clamp(0.0, 1.0);
-    // Smooth cubic acceleration
     final easedT = t * t * (3.0 - 2.0 * t);
     final color = PrimalColors.getPrimeColor(p.primeIndex);
     final lightColor = PrimalColors.getPrimeLightTint(p.primeIndex);
 
-    // Arc trajectory with subtle lateral curve
     final curveOffset =
         (target.dx - start.dx).sign * 14.0 * math.sin(easedT * math.pi);
     final straightPos = Offset.lerp(start, target, easedT)!;
     final currentPos = Offset(straightPos.dx + curveOffset, straightPos.dy);
 
-    // Stardust trail
     for (int i = 1; i <= 5; i++) {
       final trailFraction = (easedT - (i * 0.05)).clamp(0.0, 1.0);
       final trailStraight = Offset.lerp(start, target, trailFraction)!;
@@ -189,19 +228,16 @@ class BoardVfxPainter extends CustomPainter {
       canvas.drawCircle(trailPos, 7.0 - (i * 1.0), trailPaint);
     }
 
-    // Outer neon halo
     final glowPaint = Paint()
       ..color = color.withAlpha(230)
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12);
     canvas.drawCircle(currentPos, 13.0, glowPaint);
 
-    // Core projectile orb
     final corePaint = Paint()
       ..color = lightColor
       ..style = PaintingStyle.fill;
     canvas.drawCircle(currentPos, 7.5, corePaint);
 
-    // White center sparkle
     final starPaint = Paint()..color = Colors.white;
     canvas.drawCircle(currentPos, 3.5, starPaint);
   }
@@ -213,7 +249,6 @@ class BoardVfxPainter extends CustomPainter {
     final alpha = (1.0 - t).clamp(0.0, 1.0);
 
     // 1. Triple expanding shockwave rings
-    // Primary sharp ring
     final shockRadius1 = 8.0 + math.pow(t, 0.58) * 52.0;
     final shockPaint1 = Paint()
       ..color = color.withAlpha((alpha * 255).toInt())
@@ -222,7 +257,6 @@ class BoardVfxPainter extends CustomPainter {
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3);
     canvas.drawCircle(center, shockRadius1, shockPaint1);
 
-    // Secondary softer outer ring
     final shockRadius2 = 14.0 + math.pow(t, 0.45) * 74.0;
     final shockPaint2 = Paint()
       ..color = lightColor.withAlpha((alpha * 170).toInt())
@@ -231,7 +265,6 @@ class BoardVfxPainter extends CustomPainter {
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6);
     canvas.drawCircle(center, shockRadius2, shockPaint2);
 
-    // Tertiary atmospheric ripple
     final shockRadius3 = 18.0 + math.pow(t, 0.35) * 96.0;
     final shockPaint3 = Paint()
       ..color = Colors.white.withAlpha((alpha * 90).toInt())
@@ -250,7 +283,6 @@ class BoardVfxPainter extends CustomPainter {
         ..strokeCap = StrokeCap.round
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3);
 
-      // Cardinal axes
       canvas.drawLine(
         Offset(center.dx - flashLength, center.dy),
         Offset(center.dx + flashLength, center.dy),
@@ -261,7 +293,6 @@ class BoardVfxPainter extends CustomPainter {
         Offset(center.dx, center.dy + flashLength),
         flashPaint,
       );
-      // Diagonal axes
       canvas.drawLine(
         Offset(center.dx - diagLength, center.dy - diagLength),
         Offset(center.dx + diagLength, center.dy + diagLength),
@@ -278,9 +309,7 @@ class BoardVfxPainter extends CustomPainter {
     for (final shard in e.shards) {
       final shardPos = Offset(
         center.dx + shard.vx * t,
-        center.dy +
-            shard.vy * t +
-            30.0 * t * t, // natural gravity parabolic arc
+        center.dy + shard.vy * t + 30.0 * t * t,
       );
       final currentRotation = shard.baseRotation + shard.rotSpeed * t;
       final shardSize = shard.size * (1.0 - t * 0.35);
@@ -313,6 +342,6 @@ class BoardVfxPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant BoardVfxPainter oldDelegate) {
-    return true; // Live animating particle layer
+    return true;
   }
 }

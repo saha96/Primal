@@ -233,6 +233,7 @@ class GameBoardView extends StatelessWidget {
                               painter: BoardVfxPainter(
                                 projectiles: vfxManager!.projectiles,
                                 explosions: vfxManager!.explosions,
+                                blastWaves: vfxManager!.blastWaves,
                                 contagionBeams: vfxManager!.contagionBeams,
                                 boardWidth: board.width,
                                 boardHeight: board.height,

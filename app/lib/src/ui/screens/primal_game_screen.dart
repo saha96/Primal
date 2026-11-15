@@ -418,6 +418,11 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
           y: event.y,
           primeIndex: event.primeIndex,
         );
+        _vfxManager.spawnBlastWave(
+          x: event.x,
+          y: event.y,
+          primeIndex: event.primeIndex,
+        );
         lastPoppedLocations
             .add((x: event.x, y: event.y, primeIndex: event.primeIndex));
 
@@ -490,6 +495,7 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
       for (final stone in stoneDestructions) {
         _sound.onCrystalPopped(0, wave);
         _vfxManager.spawnExplosion(x: stone.x, y: stone.y, primeIndex: 0);
+        _vfxManager.spawnBlastWave(x: stone.x, y: stone.y, primeIndex: 0);
         setState(() {
           _displayBoard = _displayBoard.set(stone.x, stone.y, null);
           _floatingTexts.add(FloatingPointText(
@@ -504,34 +510,27 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
         if (!mounted) return;
       }
 
-      // 1. Spawn contagion energy arcs from previous pop locations
-      final targetLocations = <({int x, int y, int primeIndex})>[];
+      // 1. Physical shockwave absorption by adjacent neighbor tiles
+      final targetCellKeys = <String>{};
       for (final divide in waveDivides) {
-        targetLocations.add(
-            (x: divide.x, y: divide.y, primeIndex: divide.removedPrimeIndex));
+        targetCellKeys.add('${divide.x},${divide.y}');
       }
       for (final pop in wavePops) {
-        targetLocations.add((x: pop.x, y: pop.y, primeIndex: pop.primeIndex));
+        targetCellKeys.add('${pop.x},${pop.y}');
       }
 
-      for (final target in targetLocations) {
-        final origin = lastPoppedLocations.isNotEmpty
-            ? lastPoppedLocations.first
-            : (x: x, y: y, primeIndex: target.primeIndex);
-        _vfxManager.spawnContagionBeam(
-          sourceX: origin.x,
-          sourceY: origin.y,
-          targetX: target.x,
-          targetY: target.y,
-          primeIndex: target.primeIndex,
-        );
+      if (targetCellKeys.isNotEmpty) {
+        setState(() {
+          _bloomingCellKeys.addAll(targetCellKeys);
+        });
+        await Future.delayed(_motionDelay(90));
+        if (!mounted) return;
+        setState(() {
+          _bloomingCellKeys.removeAll(targetCellKeys);
+        });
       }
 
-      // 2. Wait for electric plasma beams to travel across board and strike neighbors
-      await Future.delayed(_motionDelay(150));
-      if (!mounted) return;
-
-      // 3. Apply divisions in this wave
+      // 2. Apply factor divisions in this wave
       for (final divide in waveDivides) {
         _sound.onTileDivided(divide.removedPrimeIndex);
         _haptics.onTileDivided();
@@ -544,11 +543,11 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
         }
       }
       if (waveDivides.isNotEmpty) {
-        await Future.delayed(_motionDelay(70));
+        await Future.delayed(_motionDelay(60));
         if (!mounted) return;
       }
 
-      // 4. Staggered crystal detonations in this wave for tactile machine-gun pop rhythm!
+      // 3. Staggered crystal detonations: Each exploded tile sends shockwaves to its neighbors!
       final nextPoppedLocations = <({int x, int y, int primeIndex})>[];
       for (final pop in wavePops) {
         // Critical mass overcharge anticipation!
@@ -566,6 +565,11 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
         _triggerScreenShake(pop.wave);
 
         _vfxManager.spawnExplosion(
+          x: pop.x,
+          y: pop.y,
+          primeIndex: pop.primeIndex,
+        );
+        _vfxManager.spawnBlastWave(
           x: pop.x,
           y: pop.y,
           primeIndex: pop.primeIndex,
@@ -800,6 +804,7 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
         stage: _controller.currentStage,
         score: _controller.state.score,
         maxChain: _controller.state.maxChain,
+        stars: stars,
         onShare: () => _openShareDialog(),
         onReplay: () {
           Navigator.of(context).pop();

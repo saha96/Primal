@@ -2,6 +2,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../theme/primal_colors.dart';
+import 'tactile_3d_button.dart';
 
 /// Celebratory summary dialog showcasing peak cascades and domino reactions
 class CascadeReplayDialog extends StatelessWidget {
@@ -180,17 +181,12 @@ class CascadeReplayDialog extends StatelessWidget {
                     Row(
                       children: [
                         Expanded(
-                          child: OutlinedButton.icon(
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: Colors.white,
-                              side: BorderSide(
-                                color: Colors.white.withValues(alpha: 0.3),
-                              ),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                            ),
+                          child: Tactile3DButton(
+                            label: 'Share',
+                            icon: Icons.share_rounded,
+                            style: TactileButtonStyle.glass,
+                            height: 48,
+                            fontSize: 13,
                             onPressed: () {
                               Clipboard.setData(ClipboardData(
                                 text:
@@ -203,29 +199,17 @@ class CascadeReplayDialog extends StatelessWidget {
                                 ),
                               );
                             },
-                            icon: const Icon(Icons.share, size: 18),
-                            label: const Text('Share'),
                           ),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
-                          child: ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: PrimalColors.solarGold,
-                              foregroundColor: Colors.black,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                            ),
+                          child: Tactile3DButton(
+                            label: 'Continue',
+                            icon: Icons.arrow_forward_rounded,
+                            style: TactileButtonStyle.gold,
+                            height: 48,
+                            fontSize: 13,
                             onPressed: onContinue,
-                            child: const Text(
-                              'Continue',
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 15,
-                              ),
-                            ),
                           ),
                         ),
                       ],

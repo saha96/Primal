@@ -54,7 +54,26 @@ class ExplosionVfx {
   bool get isFinished => progress >= 1.0;
 }
 
-/// Shockwave / laser contagion beam radiating from exploded tile to neighbor
+/// Expanding radial blast shockwave rippling into adjacent neighbor cells
+class BlastWaveVfx {
+  final int originX;
+  final int originY;
+  final int primeIndex;
+  final double maxRadius;
+  double progress; // 0.0 .. 1.0
+
+  BlastWaveVfx({
+    required this.originX,
+    required this.originY,
+    required this.primeIndex,
+    this.maxRadius = 1.35,
+    this.progress = 0.0,
+  });
+
+  bool get isFinished => progress >= 1.0;
+}
+
+/// Shockwave / laser contagion beam radiating from exploded tile to neighbor (legacy / test support)
 class ContagionBeamVfx {
   final int sourceX;
   final int sourceY;
@@ -80,11 +99,13 @@ class BoardVfxManager extends ChangeNotifier {
   bool reducedMotion = false;
   final List<ProjectileVfx> projectiles = [];
   final List<ExplosionVfx> explosions = [];
+  final List<BlastWaveVfx> blastWaves = [];
   final List<ContagionBeamVfx> contagionBeams = [];
 
   bool get hasActiveVfx =>
       projectiles.isNotEmpty ||
       explosions.isNotEmpty ||
+      blastWaves.isNotEmpty ||
       contagionBeams.isNotEmpty;
 
   void spawnShotProjectile({
@@ -133,6 +154,22 @@ class BoardVfxManager extends ChangeNotifier {
     notifyListeners();
   }
 
+  void spawnBlastWave({
+    required int x,
+    required int y,
+    required int primeIndex,
+    double maxRadius = 1.35,
+  }) {
+    if (reducedMotion) return;
+    blastWaves.add(BlastWaveVfx(
+      originX: x,
+      originY: y,
+      primeIndex: primeIndex,
+      maxRadius: maxRadius,
+    ));
+    notifyListeners();
+  }
+
   void spawnContagionBeam({
     required int sourceX,
     required int sourceY,
@@ -167,7 +204,13 @@ class BoardVfxManager extends ChangeNotifier {
     }
     explosions.removeWhere((e) => e.isFinished);
 
-    // Advance contagion beams (~220ms duration for tracking domino energy transfer)
+    // Advance blast waves (~280ms duration for visceral concussive domino ripple)
+    for (final w in blastWaves) {
+      w.progress += dt / 0.28;
+    }
+    blastWaves.removeWhere((w) => w.isFinished);
+
+    // Advance contagion beams (~220ms duration)
     for (final b in contagionBeams) {
       b.progress += dt / 0.22;
     }
@@ -179,6 +222,7 @@ class BoardVfxManager extends ChangeNotifier {
   void clear() {
     projectiles.clear();
     explosions.clear();
+    blastWaves.clear();
     contagionBeams.clear();
     notifyListeners();
   }

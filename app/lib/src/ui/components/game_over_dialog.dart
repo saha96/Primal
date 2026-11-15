@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
-import '../../theme/primal_colors.dart';
 import '../../theme/primal_typography.dart';
+import 'tactile_3d_button.dart';
 
 /// Game Over dialog displayed when shot budget is exhausted with tiles remaining.
+/// Features a cosmic defeat crest, tactical advice, and tactile 3D retry action.
 class GameOverDialog extends StatelessWidget {
   final int stage;
   final VoidCallback onRetry;
@@ -16,58 +17,115 @@ class GameOverDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Dialog(
-      child: Padding(
-        padding: const EdgeInsets.all(24.0),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 56,
-              height: 56,
-              decoration: BoxDecoration(
-                color: PrimalColors.error.withAlpha(40),
-                shape: BoxShape.circle,
-                border: Border.all(color: PrimalColors.error, width: 2),
-              ),
-              child: const Icon(
-                Icons.close_rounded,
-                color: PrimalColors.error,
-                size: 32,
-              ),
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+      child: Container(
+        constraints: const BoxConstraints(maxWidth: 380),
+        decoration: BoxDecoration(
+          color: const Color(0xFF0F172A),
+          borderRadius: BorderRadius.circular(28),
+          border: Border.all(
+            color: const Color(0x66FF1744),
+            width: 1.5,
+          ),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x55FF1744),
+              blurRadius: 28,
+              offset: Offset(0, 8),
             ),
-            const SizedBox(height: 16),
-            const Text('BUDGET EXHAUSTED',
-                style: PrimalTypography.displayMedium),
-            const SizedBox(height: 6),
-            Text(
-              'No shots remaining. Aim for higher domino cascades to conserve shots!',
-              textAlign: TextAlign.center,
-              style: PrimalTypography.bodyMedium
-                  .copyWith(color: PrimalColors.textMuted),
-            ),
-            const SizedBox(height: 24),
-
-            // Action
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: PrimalColors.accent,
-                  foregroundColor: Colors.black,
-                  elevation: 0,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                onPressed: onRetry,
-                child: const Text(
-                  'TRY AGAIN',
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
-              ),
+            BoxShadow(
+              color: Color(0xD2000000),
+              blurRadius: 40,
+              offset: Offset(0, 16),
             ),
           ],
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Defeat Emblem with Pulsing Crimson Glow
+              Container(
+                width: 72,
+                height: 72,
+                decoration: BoxDecoration(
+                  gradient: const RadialGradient(
+                    colors: [
+                      Color(0x66FF1744),
+                      Color(0x11FF1744),
+                    ],
+                  ),
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: const Color(0xFFFF1744),
+                    width: 2.0,
+                  ),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x55FF1744),
+                      blurRadius: 16,
+                    ),
+                  ],
+                ),
+                child: const Center(
+                  child: Icon(
+                    Icons.heart_broken_rounded,
+                    color: Color(0xFFFF5252),
+                    size: 38,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+
+              // Title
+              const Text(
+                'BUDGET EXHAUSTED',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 1.2,
+                  color: Color(0xFFFF8A80),
+                ),
+              ),
+              const SizedBox(height: 8),
+
+              // Subtitle & Tactical Advice
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                decoration: BoxDecoration(
+                  color: const Color(0x221E293B),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0x33FF1744)),
+                ),
+                child: Text(
+                  'No shots remaining for Stage $stage.\nTrigger larger cascades to divide multiple neighbor blocks!',
+                  textAlign: TextAlign.center,
+                  style: PrimalTypography.bodyMedium.copyWith(
+                    color: const Color(0xFFCBD5E1),
+                    fontSize: 13,
+                    height: 1.4,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 24),
+
+              // Tactile 3D Action Button
+              Tactile3DButton(
+                label: 'TRY AGAIN',
+                icon: Icons.refresh_rounded,
+                style: TactileButtonStyle.crimson,
+                isFullWidth: true,
+                height: 52,
+                fontSize: 15,
+                onPressed: onRetry,
+              ),
+            ],
+          ),
         ),
       ),
     );
