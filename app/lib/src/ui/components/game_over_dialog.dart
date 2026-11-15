@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:primal_core/primal_core.dart';
 import '../../theme/primal_typography.dart';
 import 'tactile_3d_button.dart';
 
@@ -6,16 +7,34 @@ import 'tactile_3d_button.dart';
 /// Features a cosmic defeat crest, tactical advice, and tactile 3D retry action.
 class GameOverDialog extends StatelessWidget {
   final int stage;
+  final GameMode mode;
+  final int score;
   final VoidCallback onRetry;
+  final VoidCallback? onExit;
 
   const GameOverDialog({
     super.key,
     required this.stage,
+    this.mode = GameMode.levels,
+    this.score = 0,
     required this.onRetry,
+    this.onExit,
   });
+
+  String _formatNumber(int number) {
+    return number.toString().replaceAllMapped(
+          RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+          (Match m) => '${m[1]},',
+        );
+  }
 
   @override
   Widget build(BuildContext context) {
+    final isContinuum = mode == GameMode.endless;
+    final title = isContinuum ? 'AMMO DEPLETED' : 'BUDGET EXHAUSTED';
+    final advice = isContinuum
+        ? 'Final Score: ${_formatNumber(score)} pts\nChain 2+ wave cascades to replenish ammo and sustain the flow!'
+        : 'No shots remaining for Stage $stage.\nTrigger larger cascades to divide multiple neighbor blocks!';
     return Dialog(
       backgroundColor: Colors.transparent,
       elevation: 0,
@@ -81,10 +100,10 @@ class GameOverDialog extends StatelessWidget {
               const SizedBox(height: 20),
 
               // Title
-              const Text(
-                'BUDGET EXHAUSTED',
+              Text(
+                title,
                 textAlign: TextAlign.center,
-                style: TextStyle(
+                style: const TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.w900,
                   letterSpacing: 1.2,
@@ -103,7 +122,7 @@ class GameOverDialog extends StatelessWidget {
                   border: Border.all(color: const Color(0x33FF1744)),
                 ),
                 child: Text(
-                  'No shots remaining for Stage $stage.\nTrigger larger cascades to divide multiple neighbor blocks!',
+                  advice,
                   textAlign: TextAlign.center,
                   style: PrimalTypography.bodyMedium.copyWith(
                     color: const Color(0xFFCBD5E1),
@@ -114,7 +133,7 @@ class GameOverDialog extends StatelessWidget {
               ),
               const SizedBox(height: 24),
 
-              // Tactile 3D Action Button
+              // Tactile 3D Action Button (Try Again)
               Tactile3DButton(
                 label: 'TRY AGAIN',
                 icon: Icons.refresh_rounded,
@@ -124,6 +143,22 @@ class GameOverDialog extends StatelessWidget {
                 fontSize: 15,
                 onPressed: onRetry,
               ),
+
+              if (onExit != null) ...[
+                const SizedBox(height: 10),
+                TextButton(
+                  onPressed: onExit,
+                  child: const Text(
+                    'EXIT TO MENU',
+                    style: TextStyle(
+                      color: Colors.white60,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 12,
+                      letterSpacing: 0.8,
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
         ),

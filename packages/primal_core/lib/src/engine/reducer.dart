@@ -470,7 +470,63 @@ StepResult _applyCommonTurnProcessing(
   bool isWon = false;
   bool isGameOver = false;
 
-  if (state.mode == GameMode.endless || state.mode == GameMode.weekly) {
+  if (state.mode == GameMode.endless && state.rowInterval == 0) {
+    // === CONTINUUM: GRAVITY CASCADE & DYNAMIC AMMO PRESSURE ===
+    final poppedCount = events.whereType<CrystalPoppedEvent>().length;
+
+    // 1. Column Gravity & Top Refill when any tiles pop
+    if (poppedCount > 0) {
+      final (gravityBoard, refilled) =
+          EndlessEngine.applyGravityAndRefillFromTop(
+        board: currentBoard,
+        shotQueue: shotQueue,
+        score: currentScore,
+        movesPlayed: state.history.length,
+        rng: Pcg32(currentScore +
+            (nextShotsRemaining * 31) +
+            (state.history.length * 101)),
+        mutation: state.activeMutation,
+      );
+      currentBoard = gravityBoard;
+      if (refilled.isNotEmpty) {
+        events.add(const RowSpawnedEvent());
+      }
+    }
+
+    // 2. Dynamic Ammo Replenishment
+    nextShotsRemaining = EndlessEngine.calculateEndlessShotReplenishment(
+      currentShots: state.shotsRemaining,
+      waveMax: waveMax,
+      poppedTileCount: poppedCount,
+      isFeverActive: nextIsFeverActive,
+    );
+
+    // 3. Defeat Condition: Ammo Depleted or Board Deadlocked
+    if (nextShotsRemaining <= 0) {
+      isGameOver = true;
+      events.add(const GameOverEvent('Ammo exhausted'));
+    } else if (EndlessEngine.isBoardDeadlocked(
+        board: currentBoard, shotQueue: shotQueue)) {
+      isGameOver = true;
+      events.add(const GameOverEvent('No valid prime factor moves available'));
+    }
+
+    // 4. Refill shot queue using Demand-Weighted Bag
+    final refillRng = Pcg32((currentScore ^ (nextShotsRemaining + 1)) +
+        shotQueue.length * 7919 +
+        101);
+    final refilled = EndlessEngine.refillQueue(
+      currentQueue: shotQueue,
+      board: currentBoard,
+      activeKey: const [0, 1, 2, 3],
+      rng: refillRng,
+      mutation: state.activeMutation,
+      targetQueueLength: 5,
+    );
+    shotQueue
+      ..clear()
+      ..addAll(refilled);
+  } else if (state.mode == GameMode.endless || state.mode == GameMode.weekly) {
     if (waveMax >= 3) {
       // Overdrive: cascades of 3+ waves freeze pressure countdown!
       events.add(OverdriveTriggeredEvent(waveMax));

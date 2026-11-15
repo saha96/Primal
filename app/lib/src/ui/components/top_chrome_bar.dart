@@ -322,24 +322,36 @@ class TopChromeBar extends StatelessWidget {
   }
 
   Widget _buildMovesAndPause(BuildContext context) {
+    final isLowAmmo = mode == GameMode.endless && shotsRemaining <= 3;
+    final capsuleColor =
+        isLowAmmo ? const Color(0x44FF1744) : PrimalColors.glassPanel;
+    final borderColor =
+        isLowAmmo ? const Color(0xFFFF1744) : PrimalColors.glassBorder;
+    final textColor =
+        isLowAmmo ? const Color(0xFFFF5252) : const Color(0xFFFFD54F);
+
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        // Moves Capsule
+        // Moves / Ammo Capsule
         Semantics(
-          label: '$shotsRemaining moves remaining',
+          label: mode == GameMode.endless
+              ? '$shotsRemaining ammo remaining'
+              : '$shotsRemaining moves remaining',
           child: Container(
             constraints: const BoxConstraints(minHeight: 48),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
             decoration: BoxDecoration(
-              color: PrimalColors.glassPanel,
+              color: capsuleColor,
               borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: PrimalColors.glassBorder, width: 1.5),
-              boxShadow: const [
+              border: Border.all(color: borderColor, width: 1.5),
+              boxShadow: [
                 BoxShadow(
-                  color: Color(0x44000000),
+                  color: isLowAmmo
+                      ? const Color(0x55FF1744)
+                      : const Color(0x44000000),
                   blurRadius: 10,
-                  offset: Offset(0, 3),
+                  offset: const Offset(0, 3),
                 ),
               ],
             ),
@@ -347,30 +359,34 @@ class TopChromeBar extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                const Text(
-                  'Moves',
+                Text(
+                  mode == GameMode.endless ? 'Ammo' : 'Moves',
                   style: TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.w700,
-                    color: PrimalColors.textSecondary,
+                    color: isLowAmmo
+                        ? const Color(0xFFFF8A80)
+                        : PrimalColors.textSecondary,
                   ),
                 ),
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(
-                      Icons.bolt_rounded,
+                    Icon(
+                      isLowAmmo
+                          ? Icons.warning_amber_rounded
+                          : Icons.bolt_rounded,
                       size: 18,
-                      color: Color(0xFFFFD54F),
+                      color: textColor,
                     ),
                     const SizedBox(width: 2),
                     Text(
                       '$shotsRemaining',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w900,
-                        color: Color(0xFFFFD54F),
-                        fontFeatures: [FontFeature.tabularFigures()],
+                        color: textColor,
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
                   ],

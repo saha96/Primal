@@ -235,10 +235,12 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
 
     if (_controller.mode == GameMode.endless) {
       if (_controller.overdriveActive) {
-        _statusText = '⚡ OVERDRIVE ACTIVE: Pressure countdown frozen!';
+        _statusText = '⚡ OVERDRIVE ACTIVE: Infinite prime surge!';
+      } else if (_controller.state.shotsRemaining <= 3) {
+        _statusText = '⚠️ LOW AMMO: Trigger a 2+ wave cascade to recharge!';
       } else {
         _statusText =
-            'Row pressure incoming in ${_controller.state.shotsUntilRow} shots!';
+            'Continuum Cascade: Clear combos to recharge ammo & sustain flow.';
       }
       return;
     }
@@ -868,12 +870,18 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
       barrierDismissible: false,
       builder: (_) => GameOverDialog(
         stage: _controller.currentStage,
+        mode: _controller.mode,
+        score: _controller.state.score,
         onRetry: () {
           Navigator.of(context).pop();
           _controller.restart();
           _displayBoard = _controller.state.board;
           _updateStatusForStage();
           setState(() {});
+        },
+        onExit: () {
+          Navigator.of(context).pop();
+          Navigator.of(context).maybePop();
         },
       ),
     );

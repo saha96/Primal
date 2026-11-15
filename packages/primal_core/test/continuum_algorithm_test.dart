@@ -149,5 +149,28 @@ void main() {
         isFalse,
       );
     });
+
+    test(
+        'Continuum Mode step reduces ammo on non-popping moves and triggers game over at 0',
+        () {
+      var board = Board(width: 4, height: 4);
+      // Place a composite tile with 3 factors: e.g. [0, 1, 2] (30 = 2 * 3 * 5)
+      // Dividing by 0 leaves [1, 2] (2 factors left), so it does NOT pop.
+      board = board.set(1, 1, Tile(const [0, 1, 2]));
+
+      var state = GameState(
+        board: board,
+        shotQueue: const [0],
+        mode: GameMode.endless,
+        shotsRemaining: 1, // Only 1 shot left!
+        rowInterval: 0, // Continuum mode
+      );
+
+      // Firing prime 0 divides [0, 1, 2] to [1, 2]. 0 tiles popped, 0 waves.
+      final result = step(state, const FireAction(1, 1));
+      expect(result.nextState.shotsRemaining, equals(0));
+      expect(result.nextState.isGameOver, isTrue);
+      expect(result.events.any((e) => e is GameOverEvent), isTrue);
+    });
   });
 }
