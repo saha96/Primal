@@ -151,4 +151,25 @@ class AppLocalizationsFa extends AppLocalizations {
   @override
   String get onboarding5 =>
       'کاشی‌های چندفاکتوره: فاکتورها را مرحله به مرحله تجزیه کنید.';
+
+  @override
+  String get stayTunedTitle => 'برای مراحل جدید، منتظر آپدیت‌های جدید باشید';
+
+  @override
+  String get stayTunedDesc =>
+      'شما تمام ۱۵۰ مرحله کیهانی را فتح کردید!\nقلمروهای بعدی و چالش‌های فراتر از بینهایت به زودی اضافه خواهند شد.';
+
+  @override
+  String get sagaMapTitle => 'سفر به سوی اعداد اول بی‌نهایت';
+
+  @override
+  String get sagaMapSubtitle => 'نقشه ساگا · ۱۵۰ مرحله';
+
+  @override
+  String vaultMilestone(int stage) {
+    return 'صندوق پاداش مرحله $stage';
+  }
+
+  @override
+  String get homeLabel => 'خانه';
 }

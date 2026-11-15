@@ -82,11 +82,14 @@ class GameBoardView extends StatelessWidget {
               const cellSpacing = 6.0;
               final totalSpacingX = cellSpacing * (board.width - 1);
               final totalSpacingY = cellSpacing * (board.height - 1);
-              final cellWidth =
+              final rawCellWidth =
                   (constraints.maxWidth - totalSpacingX) / board.width;
-              final cellHeight =
+              final rawCellHeight =
                   (constraints.maxHeight - totalSpacingY) / board.height;
-              final cellSize = cellWidth < cellHeight ? cellWidth : cellHeight;
+              final rawSize =
+                  rawCellWidth < rawCellHeight ? rawCellWidth : rawCellHeight;
+              // Guard min/max cell size (min 44.0dp touch accessibility, max 92.0dp)
+              final cellSize = rawSize.clamp(44.0, 92.0);
 
               return Stack(
                 fit: StackFit.expand,
@@ -183,6 +186,8 @@ class GameBoardView extends StatelessWidget {
                                         isBlooming: isBlooming,
                                         mathMode: mathMode,
                                         colorblindMode: colorblindMode,
+                                        textDirection:
+                                            Directionality.of(context),
                                       ),
                                     ),
 

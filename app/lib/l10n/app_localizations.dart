@@ -361,6 +361,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Multi-hit tiles: divide factors one by one.'**
   String get onboarding5;
+
+  /// No description provided for @stayTunedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stay tuned for new stages in upcoming updates!'**
+  String get stayTunedTitle;
+
+  /// No description provided for @stayTunedDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'You have conquered all 150 cosmic stages!\nNext realms and challenges beyond infinity are coming soon.'**
+  String get stayTunedDesc;
+
+  /// No description provided for @sagaMapTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Journey to Infinite Primes'**
+  String get sagaMapTitle;
+
+  /// No description provided for @sagaMapSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'SAGA MAP · 150 STAGES'**
+  String get sagaMapSubtitle;
+
+  /// No description provided for @vaultMilestone.
+  ///
+  /// In en, this message translates to:
+  /// **'Stage {stage} Vault Milestone'**
+  String vaultMilestone(int stage);
+
+  /// No description provided for @homeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get homeLabel;
 }
 
 class _AppLocalizationsDelegate

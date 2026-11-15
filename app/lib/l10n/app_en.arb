@@ -64,5 +64,18 @@
   "onboarding2": "Domino chain: 1 shot clears 4 waves!",
   "onboarding3": "Pick the strategic tile for a longer chain.",
   "onboarding4": "Plan your sequence using the queue preview.",
-  "onboarding5": "Multi-hit tiles: divide factors one by one."
+  "onboarding5": "Multi-hit tiles: divide factors one by one.",
+  "stayTunedTitle": "Stay tuned for new stages in upcoming updates!",
+  "stayTunedDesc": "You have conquered all 150 cosmic stages!\nNext realms and challenges beyond infinity are coming soon.",
+  "sagaMapTitle": "Journey to Infinite Primes",
+  "sagaMapSubtitle": "SAGA MAP · 150 STAGES",
+  "vaultMilestone": "Stage {stage} Vault Milestone",
+  "@vaultMilestone": {
+    "placeholders": {
+      "stage": {
+        "type": "int"
+      }
+    }
+  },
+  "homeLabel": "Home"
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import '../../theme/primal_colors.dart';
 
 /// Overhauled Bottom Action Bar adhering to the 3D Fantasy Casual Game aesthetic:
@@ -44,18 +45,7 @@ class BottomActionBar extends StatelessWidget {
   });
 
   String _formatScore(int val) {
-    if (val < 1000) return '$val';
-    final str = '$val';
-    final buffer = StringBuffer();
-    int count = 0;
-    for (int i = str.length - 1; i >= 0; i--) {
-      buffer.write(str[i]);
-      count++;
-      if (count % 3 == 0 && i != 0) {
-        buffer.write(',');
-      }
-    }
-    return buffer.toString().split('').reversed.join('');
+    return NumberFormat.decimalPattern().format(val);
   }
 
   @override
@@ -221,31 +211,38 @@ class BottomActionBar extends StatelessWidget {
     if (isWon) {
       return _buildContinueButton();
     }
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onHome ?? onSettings,
-        borderRadius: BorderRadius.circular(24),
-        child: Container(
-          width: 48,
-          height: 48,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: const Color(0xE60E1538),
-            border: Border.all(color: const Color(0x66B388FF), width: 1.5),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x44000000),
-                blurRadius: 8,
-                offset: Offset(0, 3),
+    return Semantics(
+      button: true,
+      label: 'Main Menu',
+      child: Tooltip(
+        message: 'Main Menu',
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onHome ?? onSettings,
+            borderRadius: BorderRadius.circular(24),
+            child: Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: const Color(0xE60E1538),
+                border: Border.all(color: const Color(0x66B388FF), width: 1.5),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x44000000),
+                    blurRadius: 8,
+                    offset: Offset(0, 3),
+                  ),
+                ],
               ),
-            ],
-          ),
-          child: const Center(
-            child: Icon(
-              Icons.home_rounded,
-              size: 24,
-              color: Colors.white,
+              child: const Center(
+                child: Icon(
+                  Icons.home_rounded,
+                  size: 24,
+                  color: Colors.white,
+                ),
+              ),
             ),
           ),
         ),
@@ -262,166 +259,185 @@ class BottomActionBar extends StatelessWidget {
     bool isArmed = false,
     required double size,
   }) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(size / 2),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Stack(
-              clipBehavior: Clip.none,
+    final semanticDesc =
+        badgeText != null ? '$label ($badgeText remaining)' : label;
+
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: semanticDesc,
+      child: Tooltip(
+        message: semanticDesc,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(size / 2),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Container(
-                  width: size,
-                  height: size,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: isArmed
-                        ? const Color(0xFFE65100)
-                        : (enabled
-                            ? const Color(0xE60E1538)
-                            : const Color(0x660E1538)),
-                    border: Border.all(
-                      color: isArmed
-                          ? const Color(0xFFFFD54F)
-                          : (enabled
-                              ? const Color(0x80B388FF)
-                              : const Color(0x33B388FF)),
-                      width: isArmed ? 2.5 : 1.8,
-                    ),
-                    boxShadow: [
-                      if (isArmed)
-                        const BoxShadow(
-                          color: Color(0x99FFD54F),
-                          blurRadius: 10,
-                          spreadRadius: 2,
-                        )
-                      else if (enabled)
-                        const BoxShadow(
-                          color: Color(0x44000000),
-                          blurRadius: 8,
-                          offset: Offset(0, 3),
-                        ),
-                    ],
-                  ),
-                  child: Center(
-                    child: Icon(
-                      icon,
-                      size: size * 0.52,
-                      color: enabled ? Colors.white : PrimalColors.textMuted,
-                    ),
-                  ),
-                ),
-                // Yellow badge count at top right
-                if (badgeText != null)
-                  Positioned(
-                    top: -3,
-                    right: -3,
-                    child: Container(
-                      width: 20,
-                      height: 20,
-                      decoration: const BoxDecoration(
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Container(
+                      width: size,
+                      height: size,
+                      decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: Color(0xFFFFD54F),
+                        color: isArmed
+                            ? const Color(0xFFE65100)
+                            : (enabled
+                                ? const Color(0xE60E1538)
+                                : const Color(0x660E1538)),
+                        border: Border.all(
+                          color: isArmed
+                              ? const Color(0xFFFFD54F)
+                              : (enabled
+                                  ? const Color(0x80B388FF)
+                                  : const Color(0x33B388FF)),
+                          width: isArmed ? 2.5 : 1.8,
+                        ),
                         boxShadow: [
-                          BoxShadow(
-                            color: Color(0x80FFB300),
-                            blurRadius: 6,
-                          ),
+                          if (isArmed)
+                            const BoxShadow(
+                              color: Color(0x99FFD54F),
+                              blurRadius: 10,
+                              spreadRadius: 2,
+                            )
+                          else if (enabled)
+                            const BoxShadow(
+                              color: Color(0x44000000),
+                              blurRadius: 8,
+                              offset: Offset(0, 3),
+                            ),
                         ],
                       ),
                       child: Center(
-                        child: Text(
-                          badgeText,
-                          style: const TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w900,
-                            color: Color(0xFF261E00),
-                          ),
+                        child: Icon(
+                          icon,
+                          size: size * 0.52,
+                          color:
+                              enabled ? Colors.white : PrimalColors.textMuted,
                         ),
                       ),
                     ),
+                    // Yellow badge count at top right
+                    if (badgeText != null)
+                      Positioned(
+                        top: -3,
+                        right: -3,
+                        child: Container(
+                          width: 20,
+                          height: 20,
+                          decoration: const BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Color(0xFFFFD54F),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Color(0x80FFB300),
+                                blurRadius: 6,
+                              ),
+                            ],
+                          ),
+                          child: Center(
+                            child: Text(
+                              badgeText,
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w900,
+                                color: Color(0xFF261E00),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    color: isArmed
+                        ? const Color(0xFFFFD54F)
+                        : (enabled
+                            ? const Color(0xFFE0E0FF)
+                            : PrimalColors.textMuted),
                   ),
+                ),
               ],
             ),
-            const SizedBox(height: 3),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w700,
-                color: isArmed
-                    ? const Color(0xFFFFD54F)
-                    : (enabled
-                        ? const Color(0xFFE0E0FF)
-                        : PrimalColors.textMuted),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
   }
 
   Widget _buildContinueButton() {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onContinue,
-        borderRadius: BorderRadius.circular(26),
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 48),
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-          decoration: BoxDecoration(
+    return Semantics(
+      button: true,
+      label: 'Continue to next stage',
+      child: Tooltip(
+        message: 'Continue',
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onContinue,
             borderRadius: BorderRadius.circular(26),
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                Color(0xFFE01A8A), // Vivid Magenta
-                Color(0xFF7928CA), // Deep Electric Violet
-              ],
-            ),
-            border: Border.all(
-              color: const Color(0xFFFFA6DF),
-              width: 1.8,
-            ),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x80E01A8A),
-                blurRadius: 14,
-                offset: Offset(0, 4),
-              ),
-            ],
-          ),
-          child: const Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'Continue',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w900,
-                  color: Colors.white,
-                  letterSpacing: 0.3,
-                  shadows: [
-                    Shadow(
-                      color: Color(0x80000000),
-                      blurRadius: 4,
-                      offset: Offset(0, 1.5),
-                    ),
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 48),
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(26),
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Color(0xFFE01A8A), // Vivid Magenta
+                    Color(0xFF7928CA), // Deep Electric Violet
                   ],
                 ),
+                border: Border.all(
+                  color: const Color(0xFFFFA6DF),
+                  width: 1.8,
+                ),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x80E01A8A),
+                    blurRadius: 14,
+                    offset: Offset(0, 4),
+                  ),
+                ],
               ),
-              SizedBox(width: 4),
-              Icon(
-                Icons.play_arrow_rounded,
-                size: 20,
-                color: Colors.white,
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Continue',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w900,
+                      color: Colors.white,
+                      letterSpacing: 0.3,
+                      shadows: [
+                        Shadow(
+                          color: Color(0x80000000),
+                          blurRadius: 4,
+                          offset: Offset(0, 1.5),
+                        ),
+                      ],
+                    ),
+                  ),
+                  SizedBox(width: 4),
+                  Icon(
+                    Icons.play_arrow_rounded,
+                    size: 20,
+                    color: Colors.white,
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),

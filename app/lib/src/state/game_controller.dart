@@ -24,6 +24,12 @@ class GameController extends ChangeNotifier {
   bool _isHammerArmed = false;
   final PlayerProfile _profile;
 
+  // Cascade Live Breakdown state
+  int _activeWaveCount = 0;
+  final List<({int wave, int primeIndex, int points})> _activeWaveHistory = [];
+  double _activeChordMultiplier = 1.0;
+  int _activeChainScore = 0;
+
   GameMode get mode => _mode;
   int get currentStage => _currentStage;
   int get dailySeed => _dailySeed;
@@ -36,6 +42,41 @@ class GameController extends ChangeNotifier {
   bool get isHammerArmed => _isHammerArmed;
   int? get heldShot => _state.heldShot;
   int get hammerCount => _profile.hammers;
+
+  /// Cascade breakdown state getters
+  int get activeWaveCount => _activeWaveCount;
+  List<({int wave, int primeIndex, int points})> get activeWaveHistory =>
+      List.unmodifiable(_activeWaveHistory);
+  double get activeChordMultiplier => _activeChordMultiplier;
+  int get activeChainScore => _activeChainScore;
+
+  void resetCascade() {
+    _activeWaveCount = 0;
+    _activeWaveHistory.clear();
+    _activeChordMultiplier = 1.0;
+    _activeChainScore = 0;
+    notifyListeners();
+  }
+
+  void recordCascadeWave({
+    required int wave,
+    required int primeIndex,
+    required int points,
+  }) {
+    _activeWaveCount = wave;
+    _activeChainScore += points;
+    _activeWaveHistory.add((
+      wave: wave,
+      primeIndex: primeIndex,
+      points: points,
+    ));
+    notifyListeners();
+  }
+
+  void setChordMultiplier(double multiplier) {
+    _activeChordMultiplier = multiplier;
+    notifyListeners();
+  }
 
   /// Durable coin balance from the player profile (single source of truth).
   int get coins => _profile.coins;

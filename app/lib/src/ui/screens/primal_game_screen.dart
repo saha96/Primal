@@ -79,17 +79,17 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
   String _statusText = '';
   Timer? _inactivityTimer;
 
-  // Cascade Live Breakdown state
-  int _activeWaveCount = 0;
-  final List<({int wave, int primeIndex, int points})> _activeWaveHistory = [];
-  double _activeChordMultiplier = 1.0;
-  int _activeChainScore = 0;
+  // Cascade Live Breakdown state delegated to GameController
+  int get _activeWaveCount => _controller.activeWaveCount;
+  List<({int wave, int primeIndex, int points})> get _activeWaveHistory =>
+      _controller.activeWaveHistory;
+  double get _activeChordMultiplier => _controller.activeChordMultiplier;
+  int get _activeChainScore => _controller.activeChainScore;
   int _hintCount = 3;
   bool _firstMoveCompletedInStage = false;
 
-  Duration _motionDelay(int ms) => _settings.reducedMotion
-      ? const Duration(milliseconds: 10)
-      : Duration(milliseconds: ms);
+  Duration _motionDelay(int ms) =>
+      _settings.reducedMotion ? Duration.zero : Duration(milliseconds: ms);
 
   @override
   void initState() {
@@ -120,7 +120,7 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
       duration: const Duration(milliseconds: 220),
     );
 
-    _vfxManager = BoardVfxManager();
+    _vfxManager = BoardVfxManager()..reducedMotion = _settings.reducedMotion;
     Duration lastElapsed = Duration.zero;
     _vfxTicker = createTicker((elapsed) {
       final dt = (elapsed - lastElapsed).inMicroseconds / 1000000.0;
@@ -132,6 +132,7 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
       ..start();
 
     _controller.addListener(_onControllerStateChanged);
+    _settings.addListener(_onSettingsChanged);
     _telemetry.logLevelStart(_controller.currentStage, _controller.mode);
     _updateStatusForStage();
     _resetInactivityTimer();
@@ -198,6 +199,7 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
   @override
   void dispose() {
     _inactivityTimer?.cancel();
+    _settings.removeListener(_onSettingsChanged);
     _controller.removeListener(_onControllerStateChanged);
     _vfxTicker.dispose();
     _vfxManager.dispose();
@@ -205,6 +207,11 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
     _landscapeController.dispose();
     _shakeAnimationController.dispose();
     super.dispose();
+  }
+
+  void _onSettingsChanged() {
+    _vfxManager.reducedMotion = _settings.reducedMotion;
+    if (mounted) setState(() {});
   }
 
   void _updateStatusForStage() {
@@ -318,12 +325,9 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
       _profile.discoverNumber(hitTile.value);
     }
 
+    _controller.resetCascade();
     setState(() {
       _isAnimating = true;
-      _activeWaveCount = 0;
-      _activeWaveHistory.clear();
-      _activeChordMultiplier = 1.0;
-      _activeChainScore = 0;
       _floatingTexts.clear();
     });
 
@@ -395,14 +399,12 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
 
         setState(() {
           _displayBoard = _displayBoard.set(event.x, event.y, null);
-          _activeWaveCount = event.wave;
           final wavePoints = 10 * event.wave;
-          _activeChainScore += wavePoints;
-          _activeWaveHistory.add((
+          _controller.recordCascadeWave(
             wave: event.wave,
             primeIndex: event.primeIndex,
             points: wavePoints,
-          ));
+          );
           _floatingTexts.add(FloatingPointText(
             text: '+$wavePoints',
             color: PrimalColors.getPrimeColor(event.primeIndex),
@@ -452,7 +454,7 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
             chordEvent.distinctPrimeIndices, chordEvent.multiplier);
         _haptics.onChordWave(chordEvent.distinctPrimeIndices.length);
         setState(() {
-          _activeChordMultiplier = chordEvent.multiplier;
+          _controller.setChordMultiplier(chordEvent.multiplier);
           _statusText = '🎵 Chord Wave! ${chordEvent.multiplier}x Multiplier!';
         });
       }
@@ -520,14 +522,12 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
 
         setState(() {
           _displayBoard = _displayBoard.set(pop.x, pop.y, null);
-          _activeWaveCount = pop.wave;
           final wavePoints = 10 * pop.wave;
-          _activeChainScore += wavePoints;
-          _activeWaveHistory.add((
+          _controller.recordCascadeWave(
             wave: pop.wave,
             primeIndex: pop.primeIndex,
             points: wavePoints,
-          ));
+          );
           _floatingTexts.add(FloatingPointText(
             text: pop.wave >= 3 ? 'CASCADE +$wavePoints!' : '+$wavePoints',
             color: PrimalColors.getPrimeColor(pop.primeIndex),
@@ -1058,7 +1058,8 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
                               // 3-COLUMN DESKTOP / TABLET / LANDSCAPE LAYOUT
                               return Padding(
                                 padding: const EdgeInsets.symmetric(
-                                    horizontal: 24, vertical: 8),
+                                    horizontal: PrimalSpacing.xxl,
+                                    vertical: PrimalSpacing.sm),
                                 child: Row(
                                   crossAxisAlignment: CrossAxisAlignment.center,
                                   children: [
@@ -1122,7 +1123,8 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
                                   // Compact horizontal queue at top with HOLD pocket
                                   Padding(
                                     padding: const EdgeInsets.symmetric(
-                                        horizontal: 16, vertical: 4),
+                                        horizontal: PrimalSpacing.lg,
+                                        vertical: PrimalSpacing.xs),
                                     child: Center(
                                       child: NextShotsPanel(
                                         shotQueue: _controller.state.shotQueue,

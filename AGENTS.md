@@ -124,18 +124,23 @@ To run and preview the application locally:
 
 ## 🎨 4. Design System & UI/UX Standards
 
-- **Visual Target**: Bento Grid modern aesthetic, inspired by Silicon Valley presentation standards and high-end casual mobile hits (see `docs/design/reference_ui_bento.jpg`).
-- **Color Palette**:
-  - Cosmic Navy / Deep Slate: `#0D1127` / `#161B33`
+- **Visual Target**: **Cosmic Bento Grid** paradigm (reconciled per [ADR 0003](docs/adr/0003-visual-style.md)):
+  - **Structural Shell (Bento Grid)**: Modular cards (`PrimalSpacing.radiusMd`/`radiusLg`), discrete capsules (Level, Moves, Queue dock, Scorecard), centralized tokens, and zero text walls.
+  - **Game Entities (3D Glassmorphism)**: Tangible 3D glossy spheres (prime crystals) and segmented beveled torus rings (composite factors) with radial specular lighting and chromatic halos.
+- **Color Palette & Canonical Shapes**:
+  - Cosmic Navy / Deep Slate: `#070B1A` / `#0D1127` / `#161B33`
   - Prime 2 (Cyan): `#00E5FF` (Circle $\bigcirc$)
   - Prime 3 (Purple/Magenta): `#D500F9` (Triangle $\triangle$)
   - Prime 5 (Solar Amber/Gold): `#FFAB00` (Square $\square$)
   - Prime 7 (Ruby Red): `#FF1744` (Diamond $\lozenge$)
+  - Prime 11+ (Amethyst): `#E040FB` (5-Pointed Star $\star$)
   - Prism Wildcard: Iridescent multi-color star `✦` (`#FFD700` + rainbow aura)
 - **Touch & Accessibility**:
-  - Minimum touch target: 48x48dp.
-  - Scaled via `FittedBox` on smaller displays to prevent `RenderFlex` overflows.
-  - Zero text walls: instructions use animated ghost fingers and spotlight highlights.
+  - Minimum touch target: $\ge 48\times 48\text{dp}$ on all interactive controls (`BottomActionBar`, `TopChromeBar`, `NextShotsPanel`, `StageSelectScreen`).
+  - Full RTL (`Directionality.of(context)`) and localization (`.arb` files) for English and Persian (`fa`).
+  - Colorblind accessibility: non-matching tiles feature tactile diagonal hatch lines in addition to dimming.
+  - Reduced Motion: complete zero-duration animations (`Duration.zero`) and bypass of particle VFX.
+  - All interactive buttons and tiles include descriptive `Semantics` and `Tooltip`.
 
 ---
 

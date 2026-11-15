@@ -52,56 +52,32 @@ abstract final class PrimalColors {
   static const Color badgeYellow = Color(0xFFFFC107);
   static const Color badgeText = Color(0xFF4A2800);
 
-  // Prime Factor Palette (High-contrast, saturated, vibrant 3D sphere colors)
-  // Index 0 (Prime 2): Electric Azure / Cyan
-  // Index 1 (Prime 3): Royal Violet / Purple
-  // Index 2 (Prime 5): Radiant Amber / Gold
-  // Index 3 (Prime 7): Emerald Jade
-  // Index 4 (Prime 11): Vivid Coral / Rose
-  // Index 5 (Prime 13): Deep Orange
-  // Index 6 (Prime 17): Bright Sky Blue
-  // Index 7 (Prime 19): Electric Lime
-  // Index 8 (Prime 23): Hot Magenta
-  // Index 9 (Prime 29): Neon Teal
+  // Prime Factor Palette (AGENTS.md §4 canonical colors)
+  // Index 0 (Prime 2): Cyan #00E5FF (Circle ⬤)
+  // Index 1 (Prime 3): Purple/Magenta #D500F9 (Triangle ▲)
+  // Index 2 (Prime 5): Solar Amber/Gold #FFAB00 (Square ■)
+  // Index 3 (Prime 7): Ruby Red #FF1744 (Diamond ◆)
   static const List<Color> primePalette = [
-    Color(0xFF00B4D8), // 2: Cyan / Azure
-    Color(0xFF9D4EDD), // 3: Royal Purple
-    Color(0xFFFFB703), // 5: Radiant Golden Amber
-    Color(0xFF06D6A0), // 7: Emerald Green
-    Color(0xFFFF007A), // 11: Vivid Rose
-    Color(0xFFFB8500), // 13: Neon Orange
-    Color(0xFF3A86FF), // 17: Deep Sky Blue
-    Color(0xFF70E000), // 19: Electric Lime
-    Color(0xFFFF4D6D), // 23: Hot Pink
-    Color(0xFF00F5D4), // 29: Vivid Teal
+    Color(0xFF00E5FF), // 2: Cyan
+    Color(0xFFD500F9), // 3: Purple / Magenta
+    Color(0xFFFFAB00), // 5: Solar Amber / Gold
+    Color(0xFFFF1744), // 7: Ruby Red
   ];
 
   /// Dark shade for 3D sphere bottom shadow / ambient occlusion
   static const List<Color> primeDarkShades = [
-    Color(0xFF005F73), // 2
-    Color(0xFF5A189A), // 3
-    Color(0xFFD97706), // 5
-    Color(0xFF008170), // 7
-    Color(0xFFA0004E), // 11
-    Color(0xFF9A3412), // 13
-    Color(0xFF1D4ED8), // 17
-    Color(0xFF386641), // 19
-    Color(0xFF9F1239), // 23
-    Color(0xFF0F766E), // 29
+    Color(0xFF00838F), // 2
+    Color(0xFF8E00A8), // 3
+    Color(0xFFC67C00), // 5
+    Color(0xFFB71C1C), // 7
   ];
 
   /// Light tint for 3D sphere top-left highlight
   static const List<Color> primeLightTints = [
-    Color(0xFF90E0EF), // 2
-    Color(0xFFE0AAFF), // 3
-    Color(0xFFFFF3B0), // 5
-    Color(0xFFA7F3D0), // 7
-    Color(0xFFFFB3D9), // 11
-    Color(0xFFFED7AA), // 13
-    Color(0xFFBAE6FD), // 17
-    Color(0xFFD9F99D), // 19
-    Color(0xFFFECDD3), // 23
-    Color(0xFF99F6E4), // 29
+    Color(0xFF80F7FF), // 2
+    Color(0xFFEA80FC), // 3
+    Color(0xFFFFD54F), // 5
+    Color(0xFFFF8A80), // 7
   ];
 
   static const Color wildcardColor = Color(0xFFFFD700); // Radiant Gold
@@ -112,25 +88,49 @@ abstract final class PrimalColors {
   static Color getPrimeColor(int primeIndex) {
     if (primeIndex == -1) return wildcardColor;
     if (primeIndex < 0) return textMuted;
-    return primePalette[primeIndex % primePalette.length];
+    if (primeIndex >= primePalette.length) return wildcardColor;
+    return primePalette[primeIndex];
   }
 
   /// Get the darker 3D shade for sphere ambient occlusion
   static Color getPrimeDarkShade(int primeIndex) {
     if (primeIndex == -1) return wildcardDarkShade;
     if (primeIndex < 0) return const Color(0xFF1E293B);
-    return primeDarkShades[primeIndex % primeDarkShades.length];
+    if (primeIndex >= primeDarkShades.length) return wildcardDarkShade;
+    return primeDarkShades[primeIndex];
   }
 
   /// Get the lighter 3D tint for sphere highlight
   static Color getPrimeLightTint(int primeIndex) {
     if (primeIndex == -1) return wildcardLightTint;
     if (primeIndex < 0) return Colors.white;
-    return primeLightTints[primeIndex % primeLightTints.length];
+    if (primeIndex >= primeLightTints.length) return wildcardLightTint;
+    return primeLightTints[primeIndex];
   }
 
   /// Subtle glow color with reduced alpha for crystal halos
   static Color getPrimeGlow(int primeIndex) {
     return getPrimeColor(primeIndex).withAlpha(120);
   }
+}
+
+/// Centralized Spacing, Radius, and Border Width Tokens
+abstract final class PrimalSpacing {
+  static const double xs = 4.0;
+  static const double sm = 8.0;
+  static const double md = 12.0;
+  static const double lg = 16.0;
+  static const double xl = 20.0;
+  static const double xxl = 24.0;
+  static const double xxxl = 32.0;
+
+  static const double radiusSm = 8.0;
+  static const double radiusMd = 14.0;
+  static const double radiusLg = 20.0;
+  static const double radiusXl = 28.0;
+  static const double radiusFull = 999.0;
+
+  static const double borderThin = 1.0;
+  static const double borderDefault = 1.5;
+  static const double borderThick = 2.0;
 }

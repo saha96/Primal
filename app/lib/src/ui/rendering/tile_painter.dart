@@ -20,6 +20,7 @@ class TilePainter extends CustomPainter {
   final double telegraphAngle;
   final bool mathMode;
   final bool colorblindMode;
+  final TextDirection textDirection;
 
   TilePainter({
     required this.tile,
@@ -29,6 +30,7 @@ class TilePainter extends CustomPainter {
     this.telegraphAngle = 0.0,
     this.mathMode = false,
     this.colorblindMode = false,
+    this.textDirection = TextDirection.ltr,
   });
 
   @override
@@ -91,11 +93,48 @@ class TilePainter extends CustomPainter {
     }
 
     // ─────────────────────────────────────────────────────────────
+    // NON-MATCHING HATCH PATTERN (Colorblind Accessibility)
+    // ─────────────────────────────────────────────────────────────
+    if (activePrimeIndex != null && !hasActivePrime) {
+      _drawNonMatchingPattern(canvas, center, baseRadius);
+    }
+
+    // ─────────────────────────────────────────────────────────────
     // OVERLAYS: Optional Math Mode Overlay
     // ─────────────────────────────────────────────────────────────
     if (mathMode) {
       _drawMathOverlay(canvas, center, size, baseOpacity);
     }
+
+    canvas.restore();
+  }
+
+  void _drawNonMatchingPattern(Canvas canvas, Offset center, double radius) {
+    canvas.save();
+    final clipPath = Path()
+      ..addOval(Rect.fromCircle(center: center, radius: radius * 0.96));
+    canvas.clipPath(clipPath);
+
+    final hatchPaint = Paint()
+      ..color = const Color(0x33FFFFFF)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.3;
+
+    const step = 8.0;
+    final r = radius * 1.3;
+    for (double d = -r; d <= r; d += step) {
+      canvas.drawLine(
+        Offset(center.dx + d, center.dy - r),
+        Offset(center.dx + d + r, center.dy + r),
+        hatchPaint,
+      );
+    }
+
+    final borderPaint = Paint()
+      ..color = const Color(0x38FFFFFF)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2;
+    canvas.drawCircle(center, radius * 0.95, borderPaint);
 
     canvas.restore();
   }
@@ -500,7 +539,7 @@ class TilePainter extends CustomPainter {
     final textPainter = TextPainter(
       text: textSpan,
       textAlign: TextAlign.center,
-      textDirection: TextDirection.ltr,
+      textDirection: textDirection,
     )..layout();
 
     textPainter.paint(
@@ -520,6 +559,7 @@ class TilePainter extends CustomPainter {
         oldDelegate.isBlooming != isBlooming ||
         oldDelegate.telegraphAngle != telegraphAngle ||
         oldDelegate.mathMode != mathMode ||
-        oldDelegate.colorblindMode != colorblindMode;
+        oldDelegate.colorblindMode != colorblindMode ||
+        oldDelegate.textDirection != textDirection;
   }
 }

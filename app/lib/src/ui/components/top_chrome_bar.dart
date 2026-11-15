@@ -97,210 +97,224 @@ class TopChromeBar extends StatelessWidget {
   }
 
   Widget _buildLogo() {
-    return GestureDetector(
-      onTap: onHome,
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 48),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(
-          color: const Color(0xE60A1028), // High-contrast deep navy glass
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(
-            color: const Color(0x80BA68C8),
-            width: 1.5,
-          ),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x66000000),
-              blurRadius: 12,
-              offset: Offset(0, 4),
-            ),
-            BoxShadow(
-              color: Color(0x409C27B0),
-              blurRadius: 8,
-            ),
-          ],
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Image.asset(
-              'assets/images/app_logo.png',
-              width: 26,
-              height: 26,
-            ),
-            const SizedBox(width: 8),
-            Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Text(
-                  'Primal',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 0.5,
-                    foreground: Paint()
-                      ..shader = const LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          Colors.white,
-                          Color(0xFFF3E5F5),
-                          Color(0xFFE1BEE7),
-                          Color(0xFFCE93D8),
-                        ],
-                      ).createShader(const Rect.fromLTWH(0, 0, 80, 24)),
-                    shadows: const [
-                      Shadow(
-                        color: Color(0xFF000000),
-                        offset: Offset(0, 2),
-                        blurRadius: 4,
-                      ),
-                      Shadow(
-                        color: Color(0x80BA68C8),
-                        blurRadius: 10,
-                      ),
-                    ],
-                  ),
+    return Semantics(
+      button: true,
+      label: 'Home Screen',
+      child: Tooltip(
+        message: 'Home',
+        child: GestureDetector(
+          onTap: onHome,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 48),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: const Color(0xE60A1028), // High-contrast deep navy glass
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(
+                color: const Color(0x80BA68C8),
+                width: 1.5,
+              ),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x66000000),
+                  blurRadius: 12,
+                  offset: Offset(0, 4),
                 ),
-                const Positioned(
-                  top: -6,
-                  right: -8,
-                  child: Icon(
-                    Icons.auto_awesome,
-                    size: 14,
-                    color: Color(0xFFFFD54F),
-                  ),
+                BoxShadow(
+                  color: Color(0x409C27B0),
+                  blurRadius: 8,
                 ),
               ],
             ),
-          ],
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Image.asset(
+                  'assets/images/app_logo.png',
+                  width: 26,
+                  height: 26,
+                ),
+                const SizedBox(width: 8),
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Text(
+                      'Primal',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 0.5,
+                        foreground: Paint()
+                          ..shader = const LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              Colors.white,
+                              Color(0xFFF3E5F5),
+                              Color(0xFFE1BEE7),
+                              Color(0xFFCE93D8),
+                            ],
+                          ).createShader(const Rect.fromLTWH(0, 0, 80, 24)),
+                        shadows: const [
+                          Shadow(
+                            color: Color(0xFF000000),
+                            offset: Offset(0, 2),
+                            blurRadius: 4,
+                          ),
+                          Shadow(
+                            color: Color(0x80BA68C8),
+                            blurRadius: 10,
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Positioned(
+                      top: -6,
+                      right: -8,
+                      child: Icon(
+                        Icons.auto_awesome,
+                        size: 14,
+                        color: Color(0xFFFFD54F),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
   }
 
   Widget _buildLevelPill(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onOpenModeSelector,
-        borderRadius: BorderRadius.circular(24),
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 48),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-          decoration: BoxDecoration(
-            color: PrimalColors.glassPanel,
+    return Semantics(
+      button: true,
+      label: '${_levelTitle()}, Score $score, Tap to open Stage Map',
+      child: Tooltip(
+        message: 'Open Stage Map',
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onOpenModeSelector,
             borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: PrimalColors.glassBorder, width: 1.5),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x55000000),
-                blurRadius: 12,
-                offset: Offset(0, 4),
-              ),
-            ],
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    _levelTitle(),
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.white,
-                      letterSpacing: 0.2,
-                    ),
-                  ),
-                  if (winStreak > 0) ...[
-                    const SizedBox(width: 5),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 5, vertical: 1),
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFFFF9100), Color(0xFFFF3D00)],
-                        ),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.local_fire_department,
-                              size: 12, color: Colors.white),
-                          Text(
-                            '$winStreak',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                  const SizedBox(width: 4),
-                  const Icon(
-                    Icons.arrow_drop_down_rounded,
-                    size: 20,
-                    color: PrimalColors.accent,
-                  ),
-                  const SizedBox(width: 4),
-                  // 3 Stars (2 filled, 1 empty or dynamic based on stage score)
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Icons.star_rounded,
-                          size: 19, color: PrimalColors.starFilled),
-                      const SizedBox(width: 1),
-                      const Icon(Icons.star_rounded,
-                          size: 19, color: PrimalColors.starFilled),
-                      const SizedBox(width: 1),
-                      Icon(
-                        Icons.star_rounded,
-                        size: 19,
-                        color: score >= 500
-                            ? PrimalColors.starFilled
-                            : PrimalColors.starEmpty,
-                      ),
-                    ],
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 48),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+              decoration: BoxDecoration(
+                color: PrimalColors.glassPanel,
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: PrimalColors.glassBorder, width: 1.5),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x55000000),
+                    blurRadius: 12,
+                    offset: Offset(0, 4),
                   ),
                 ],
               ),
-              const SizedBox(height: 3),
-              // Juicy golden segmented progress bar
-              Container(
-                width: 90,
-                height: 5,
-                decoration: BoxDecoration(
-                  color: const Color(0xFF1E293B),
-                  borderRadius: BorderRadius.circular(4),
-                ),
-                child: FractionallySizedBox(
-                  alignment: Alignment.centerLeft,
-                  widthFactor: (score / 600.0).clamp(0.2, 1.0),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(4),
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFFFFB300), Color(0xFFFFD54F)],
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        _levelTitle(),
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
+                          letterSpacing: 0.2,
+                        ),
                       ),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Color(0x80FFB300),
-                          blurRadius: 4,
+                      if (winStreak > 0) ...[
+                        const SizedBox(width: 5),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 5, vertical: 1),
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              colors: [Color(0xFFFF9100), Color(0xFFFF3D00)],
+                            ),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.local_fire_department,
+                                  size: 12, color: Colors.white),
+                              Text(
+                                '$winStreak',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ],
+                      const SizedBox(width: 4),
+                      const Icon(
+                        Icons.arrow_drop_down_rounded,
+                        size: 20,
+                        color: PrimalColors.accent,
+                      ),
+                      const SizedBox(width: 4),
+                      // 3 Stars (2 filled, 1 empty or dynamic based on stage score)
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.star_rounded,
+                              size: 19, color: PrimalColors.starFilled),
+                          const SizedBox(width: 1),
+                          const Icon(Icons.star_rounded,
+                              size: 19, color: PrimalColors.starFilled),
+                          const SizedBox(width: 1),
+                          Icon(
+                            Icons.star_rounded,
+                            size: 19,
+                            color: score >= 500
+                                ? PrimalColors.starFilled
+                                : PrimalColors.starEmpty,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 3),
+                  // Juicy golden segmented progress bar
+                  Container(
+                    width: 90,
+                    height: 5,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF1E293B),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: FractionallySizedBox(
+                      alignment: Alignment.centerLeft,
+                      widthFactor: (score / 600.0).clamp(0.2, 1.0),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(4),
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFFFFB300), Color(0xFFFFD54F)],
+                          ),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: Color(0x80FFB300),
+                              blurRadius: 4,
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
-                ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),
@@ -312,85 +326,96 @@ class TopChromeBar extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         // Moves Capsule
-        Container(
-          constraints: const BoxConstraints(minHeight: 48),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-          decoration: BoxDecoration(
-            color: PrimalColors.glassPanel,
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: PrimalColors.glassBorder, width: 1.5),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x44000000),
-                blurRadius: 10,
-                offset: Offset(0, 3),
-              ),
-            ],
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              const Text(
-                'Moves',
-                style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w700,
-                  color: PrimalColors.textSecondary,
+        Semantics(
+          label: '$shotsRemaining moves remaining',
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 48),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+            decoration: BoxDecoration(
+              color: PrimalColors.glassPanel,
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: PrimalColors.glassBorder, width: 1.5),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x44000000),
+                  blurRadius: 10,
+                  offset: Offset(0, 3),
                 ),
-              ),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    Icons.bolt_rounded,
-                    size: 18,
-                    color: Color(0xFFFFD54F),
+              ],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                const Text(
+                  'Moves',
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    color: PrimalColors.textSecondary,
                   ),
-                  const SizedBox(width: 2),
-                  Text(
-                    '$shotsRemaining',
-                    style: const TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w900,
+                ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.bolt_rounded,
+                      size: 18,
                       color: Color(0xFFFFD54F),
-                      fontFeatures: [FontFeature.tabularFigures()],
                     ),
-                  ),
-                ],
-              ),
-            ],
+                    const SizedBox(width: 2),
+                    Text(
+                      '$shotsRemaining',
+                      style: const TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w900,
+                        color: Color(0xFFFFD54F),
+                        fontFeatures: [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
 
         const SizedBox(width: 8),
 
         // Circular Glass Settings Button (48x48dp mobile touch target)
-        Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: onSettings,
-            borderRadius: BorderRadius.circular(24),
-            child: Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: PrimalColors.glassPanel,
-                border: Border.all(color: PrimalColors.glassBorder, width: 1.5),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x44000000),
-                    blurRadius: 10,
-                    offset: Offset(0, 4),
+        Semantics(
+          button: true,
+          label: 'Settings',
+          child: Tooltip(
+            message: 'Settings',
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: onSettings,
+                borderRadius: BorderRadius.circular(24),
+                child: Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: PrimalColors.glassPanel,
+                    border:
+                        Border.all(color: PrimalColors.glassBorder, width: 1.5),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x44000000),
+                        blurRadius: 10,
+                        offset: Offset(0, 4),
+                      ),
+                    ],
                   ),
-                ],
-              ),
-              child: const Center(
-                child: Icon(
-                  Icons.settings_rounded,
-                  size: 24,
-                  color: Colors.white,
+                  child: const Center(
+                    child: Icon(
+                      Icons.settings_rounded,
+                      size: 24,
+                      color: Colors.white,
+                    ),
+                  ),
                 ),
               ),
             ),

@@ -150,4 +150,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboarding5 => 'Multi-hit tiles: divide factors one by one.';
+
+  @override
+  String get stayTunedTitle => 'Stay tuned for new stages in upcoming updates!';
+
+  @override
+  String get stayTunedDesc =>
+      'You have conquered all 150 cosmic stages!\nNext realms and challenges beyond infinity are coming soon.';
+
+  @override
+  String get sagaMapTitle => 'Journey to Infinite Primes';
+
+  @override
+  String get sagaMapSubtitle => 'SAGA MAP · 150 STAGES';
+
+  @override
+  String vaultMilestone(int stage) {
+    return 'Stage $stage Vault Milestone';
+  }
+
+  @override
+  String get homeLabel => 'Home';
 }

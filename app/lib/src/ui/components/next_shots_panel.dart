@@ -74,13 +74,13 @@ class NextShotsPanel extends StatelessWidget {
                         const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                     decoration: BoxDecoration(
                       color: shotsRemaining! <= 3
-                          ? const Color(0x66FF5252)
-                          : const Color(0x4000E5FF),
+                          ? PrimalColors.error.withValues(alpha: 0.35)
+                          : PrimalColors.accent.withValues(alpha: 0.25),
                       borderRadius: BorderRadius.circular(10),
                       border: Border.all(
                         color: shotsRemaining! <= 3
-                            ? const Color(0xFFFF5252)
-                            : const Color(0xFF00E5FF),
+                            ? PrimalColors.error
+                            : PrimalColors.accent,
                         width: 1.0,
                       ),
                     ),
@@ -233,68 +233,78 @@ class NextShotsPanel extends StatelessWidget {
 
   Widget _buildHoldPocket({bool compact = false}) {
     final hasHeld = heldPrime != null;
-    return GestureDetector(
-      onTap: onHoldTap,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: compact ? 34 : 44,
-            height: compact ? 34 : 44,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color:
-                  hasHeld ? const Color(0x33B388FF) : const Color(0x1AFFFFFF),
-              border: Border.all(
-                color:
-                    hasHeld ? const Color(0xFFB388FF) : const Color(0x4DFFFFFF),
-                width: 1.5,
-              ),
-              boxShadow: hasHeld
-                  ? const [
-                      BoxShadow(
-                        color: Color(0x4DB388FF),
-                        blurRadius: 8,
-                      ),
-                    ]
-                  : null,
-            ),
-            child: hasHeld
-                ? Center(
-                    child: SizedBox(
-                      width: compact ? 26 : 34,
-                      height: compact ? 26 : 34,
-                      child: CustomPaint(
-                        painter: ShotOrbPainter(
-                          primeIndex: heldPrime!,
-                          primeValue: PrimePool.isWildcard(heldPrime!)
-                              ? 0
-                              : PrimePool.getPrime(heldPrime!),
-                          isArmed: false,
-                          colorblindMode: colorblindMode,
-                        ),
-                      ),
-                    ),
-                  )
-                : Icon(
-                    Icons.swap_vert_rounded,
-                    color: const Color(0xB3FFFFFF),
-                    size: compact ? 18 : 22,
+    return Semantics(
+      button: true,
+      label: hasHeld ? 'Swap held prime shot' : 'Hold prime shot',
+      child: Tooltip(
+        message: hasHeld ? 'Tap to swap shot' : 'Tap to hold shot',
+        child: GestureDetector(
+          onTap: onHoldTap,
+          behavior: HitTestBehavior.opaque,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: compact ? 48 : 52,
+                height: compact ? 48 : 52,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: hasHeld
+                      ? const Color(0x33B388FF)
+                      : const Color(0x1AFFFFFF),
+                  border: Border.all(
+                    color: hasHeld
+                        ? const Color(0xFFB388FF)
+                        : const Color(0x4DFFFFFF),
+                    width: 1.5,
                   ),
-          ),
-          if (!compact) ...[
-            const SizedBox(height: 4),
-            Text(
-              hasHeld ? 'SWAP' : 'HOLD',
-              style: const TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 0.5,
-                color: Color(0xFFB388FF),
+                  boxShadow: hasHeld
+                      ? const [
+                          BoxShadow(
+                            color: Color(0x4DB388FF),
+                            blurRadius: 8,
+                          ),
+                        ]
+                      : null,
+                ),
+                child: hasHeld
+                    ? Center(
+                        child: SizedBox(
+                          width: compact ? 32 : 36,
+                          height: compact ? 32 : 36,
+                          child: CustomPaint(
+                            painter: ShotOrbPainter(
+                              primeIndex: heldPrime!,
+                              primeValue: PrimePool.isWildcard(heldPrime!)
+                                  ? 0
+                                  : PrimePool.getPrime(heldPrime!),
+                              isArmed: false,
+                              colorblindMode: colorblindMode,
+                            ),
+                          ),
+                        ),
+                      )
+                    : Icon(
+                        Icons.swap_vert_rounded,
+                        color: const Color(0xB3FFFFFF),
+                        size: compact ? 22 : 24,
+                      ),
               ),
-            ),
-          ],
-        ],
+              if (!compact) ...[
+                const SizedBox(height: 4),
+                Text(
+                  hasHeld ? 'SWAP' : 'HOLD',
+                  style: const TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.5,
+                    color: Color(0xFFB388FF),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }

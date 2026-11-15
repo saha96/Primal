@@ -77,6 +77,7 @@ class ContagionBeamVfx {
 
 /// Controller that manages live VFX instances and coordinates frame ticks
 class BoardVfxManager extends ChangeNotifier {
+  bool reducedMotion = false;
   final List<ProjectileVfx> projectiles = [];
   final List<ExplosionVfx> explosions = [];
   final List<ContagionBeamVfx> contagionBeams = [];
@@ -91,6 +92,7 @@ class BoardVfxManager extends ChangeNotifier {
     required int targetY,
     required int primeIndex,
   }) {
+    if (reducedMotion) return;
     projectiles.add(ProjectileVfx(
       targetX: targetX,
       targetY: targetY,
@@ -104,6 +106,7 @@ class BoardVfxManager extends ChangeNotifier {
     required int y,
     required int primeIndex,
   }) {
+    if (reducedMotion) return;
     final shards = <ShardParticle>[];
     final random = math.Random(x * 31 + y * 17);
     const count = 16;
@@ -137,6 +140,7 @@ class BoardVfxManager extends ChangeNotifier {
     required int targetY,
     required int primeIndex,
   }) {
+    if (reducedMotion) return;
     contagionBeams.add(ContagionBeamVfx(
       sourceX: sourceX,
       sourceY: sourceY,

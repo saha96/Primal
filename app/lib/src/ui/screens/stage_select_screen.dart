@@ -1,7 +1,9 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../state/settings_controller.dart';
 import '../../storage/player_profile.dart';
+import '../../theme/primal_colors.dart';
 import '../rendering/fantasy_landscape_painter.dart';
 
 /// Stage Realm Metadata
@@ -187,7 +189,7 @@ class _StageSelectScreenState extends State<StageSelectScreen>
                         itemCount: 151,
                         itemBuilder: (context, index) {
                           if (index == 150) {
-                            return _buildEndOfStagesCard();
+                            return _buildEndOfStagesCard(context);
                           }
 
                           final stageNum = index + 1;
@@ -209,7 +211,8 @@ class _StageSelectScreenState extends State<StageSelectScreen>
                                 stars: stars,
                                 realm: realm,
                               ),
-                              if (isChestMilestone) _buildChestVault(stageNum),
+                              if (isChestMilestone)
+                                _buildChestVault(context, stageNum),
                               _buildConnectingPath(index),
                             ],
                           );
@@ -227,6 +230,11 @@ class _StageSelectScreenState extends State<StageSelectScreen>
   }
 
   Widget _buildHeader(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final homeText = l10n?.homeLabel ?? 'Home';
+    final sagaTitle = l10n?.sagaMapTitle ?? 'Journey to Infinite Primes';
+    final sagaSubtitle = l10n?.sagaMapSubtitle ?? 'SAGA MAP · 150 STAGES';
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       decoration: const BoxDecoration(
@@ -236,47 +244,52 @@ class _StageSelectScreenState extends State<StageSelectScreen>
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          // Back to Home
-          Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap: () => Navigator.of(context).pop(),
-              borderRadius: BorderRadius.circular(20),
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(
-                  color: const Color(0x33B388FF),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: const Color(0x66B388FF)),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: const [
-                    Icon(Icons.arrow_back_rounded,
-                        size: 18, color: Colors.white),
-                    SizedBox(width: 4),
-                    Text(
-                      'Home',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w800,
-                        color: Colors.white,
+          // Back to Home (>= 48x48dp target)
+          Semantics(
+            button: true,
+            label: homeText,
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: () => Navigator.of(context).pop(),
+                borderRadius: BorderRadius.circular(20),
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: const Color(0x33B388FF),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: const Color(0x66B388FF)),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.arrow_back_rounded,
+                          size: 18, color: Colors.white),
+                      const SizedBox(width: 6),
+                      Text(
+                        homeText,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
           ),
 
           // Title
-          const Column(
+          Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                'Journey to Infinite Primes',
-                style: TextStyle(
+                sagaTitle,
+                style: const TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w900,
                   color: Colors.white,
@@ -284,8 +297,8 @@ class _StageSelectScreenState extends State<StageSelectScreen>
                 ),
               ),
               Text(
-                'SAGA MAP · 150 STAGES',
-                style: TextStyle(
+                sagaSubtitle,
+                style: const TextStyle(
                   fontSize: 9,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 1.2,
@@ -538,7 +551,11 @@ class _StageSelectScreenState extends State<StageSelectScreen>
     );
   }
 
-  Widget _buildChestVault(int stage) {
+  Widget _buildChestVault(BuildContext context, int stage) {
+    final l10n = AppLocalizations.of(context);
+    final vaultText =
+        l10n?.vaultMilestone(stage) ?? 'Stage $stage Vault Milestone';
+
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 12),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -560,7 +577,7 @@ class _StageSelectScreenState extends State<StageSelectScreen>
               size: 20, color: Color(0xFFFFD54F)),
           const SizedBox(width: 8),
           Text(
-            'Stage $stage Vault Milestone',
+            vaultText,
             style: const TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w800,
@@ -578,12 +595,12 @@ class _StageSelectScreenState extends State<StageSelectScreen>
       height: 22,
       margin: const EdgeInsets.symmetric(vertical: 2),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
-            Color(0x66B388FF),
-            Color(0x22B388FF),
+            PrimalColors.primePurple.withValues(alpha: 0.4),
+            PrimalColors.primePurple.withValues(alpha: 0.15),
           ],
         ),
         borderRadius: BorderRadius.circular(2),
@@ -591,7 +608,13 @@ class _StageSelectScreenState extends State<StageSelectScreen>
     );
   }
 
-  Widget _buildEndOfStagesCard() {
+  Widget _buildEndOfStagesCard(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final title = l10n?.stayTunedTitle ??
+        'Stay tuned for new stages in upcoming updates!';
+    final desc = l10n?.stayTunedDesc ??
+        'You have conquered all 150 cosmic stages!\nNext realms and challenges beyond infinity are coming soon.';
+
     return Container(
       margin: const EdgeInsets.only(top: 24, bottom: 48, left: 8, right: 8),
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
@@ -648,32 +671,21 @@ class _StageSelectScreenState extends State<StageSelectScreen>
             ),
           ),
           const SizedBox(height: 16),
-          const Text(
-            'برای مراحل جدید، منتظر آپدیت‌های جدید باشید',
+          Text(
+            title,
             textAlign: TextAlign.center,
-            style: TextStyle(
+            style: const TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w900,
               color: Color(0xFFFFD54F),
               letterSpacing: 0.3,
             ),
           ),
-          const SizedBox(height: 6),
-          const Text(
-            'Stay tuned for new stages in upcoming updates!',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: Color(0xFF00E5FF),
-              letterSpacing: 0.5,
-            ),
-          ),
           const SizedBox(height: 12),
-          const Text(
-            'شما تمام ۱۵۰ مرحله کیهانی را فتح کردید!\nقلمروهای بعدی و چالش‌های فراتر از بینهایت به زودی اضافه خواهند شد.',
+          Text(
+            desc,
             textAlign: TextAlign.center,
-            style: TextStyle(
+            style: const TextStyle(
               fontSize: 12,
               color: Colors.white70,
               height: 1.4,

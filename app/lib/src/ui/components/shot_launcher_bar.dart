@@ -36,80 +36,95 @@ class ShotLauncherBar extends StatelessWidget {
         child: Row(
           children: [
             // Active Ammo Section
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Text('ARMED SHOT', style: PrimalTypography.caption),
-                const SizedBox(height: 6),
-                if (hasShot)
-                  SizedBox(
-                    width: 48,
-                    height: 48,
-                    child: CustomPaint(
-                      painter: ShotOrbPainter(
-                        primeIndex: armedPrimeIdx!,
-                        primeValue: armedPrimeValue!,
-                        isArmed: true,
-                        colorblindMode: colorblindMode,
+            Semantics(
+              label: hasShot
+                  ? 'Armed shot value $armedPrimeValue'
+                  : 'No shot armed',
+              child: Tooltip(
+                message:
+                    hasShot ? 'Armed Shot: $armedPrimeValue' : 'No shot armed',
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text('ARMED SHOT', style: PrimalTypography.caption),
+                    const SizedBox(height: 6),
+                    if (hasShot)
+                      SizedBox(
+                        width: 48,
+                        height: 48,
+                        child: CustomPaint(
+                          painter: ShotOrbPainter(
+                            primeIndex: armedPrimeIdx!,
+                            primeValue: armedPrimeValue!,
+                            isArmed: true,
+                            colorblindMode: colorblindMode,
+                          ),
+                        ),
+                      )
+                    else
+                      Container(
+                        width: 48,
+                        height: 48,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border:
+                              Border.all(color: PrimalColors.surfaceCardBorder),
+                        ),
+                        child: const Center(
+                          child: Text('—',
+                              style: TextStyle(color: PrimalColors.textMuted)),
+                        ),
                       ),
-                    ),
-                  )
-                else
-                  Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(color: PrimalColors.surfaceCardBorder),
-                    ),
-                    child: const Center(
-                      child: Text('—',
-                          style: TextStyle(color: PrimalColors.textMuted)),
-                    ),
-                  ),
-              ],
+                  ],
+                ),
+              ),
             ),
 
             const SizedBox(width: 24),
 
             // Next Queue Section
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text('NEXT QUEUE', style: PrimalTypography.caption),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      for (int i = 1; i <= 2 && i < shotQueue.length; i++) ...[
-                        SizedBox(
-                          width: 34,
-                          height: 34,
-                          child: CustomPaint(
-                            painter: ShotOrbPainter(
-                              primeIndex: shotQueue[i],
-                              primeValue: PrimePool.getPrime(shotQueue[i]),
-                              isArmed: false,
-                              colorblindMode: colorblindMode,
+              child: Semantics(
+                label: 'Upcoming shots queue preview',
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text('NEXT QUEUE', style: PrimalTypography.caption),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        for (int i = 1;
+                            i <= 2 && i < shotQueue.length;
+                            i++) ...[
+                          SizedBox(
+                            width: 34,
+                            height: 34,
+                            child: CustomPaint(
+                              painter: ShotOrbPainter(
+                                primeIndex: shotQueue[i],
+                                primeValue: PrimePool.getPrime(shotQueue[i]),
+                                isArmed: false,
+                                colorblindMode: colorblindMode,
+                              ),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 10),
-                      ],
-                      if (shotQueue.length <= 1)
-                        const Text(
-                          'Empty',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: PrimalColors.textMuted,
-                            fontStyle: FontStyle.italic,
+                          const SizedBox(width: 10),
+                        ],
+                        if (shotQueue.length <= 1)
+                          const Text(
+                            'Empty',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: PrimalColors.textMuted,
+                              fontStyle: FontStyle.italic,
+                            ),
                           ),
-                        ),
-                    ],
-                  ),
-                ],
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
           ],
