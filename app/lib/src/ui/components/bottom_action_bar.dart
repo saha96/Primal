@@ -14,6 +14,8 @@ class BottomActionBar extends StatelessWidget {
   final int hammerCount;
   final bool isHammerArmed;
   final bool isWon;
+  final bool isGameOver;
+  final int shotsRemaining;
   final VoidCallback onHammer;
   final VoidCallback onUndo;
   final VoidCallback onHint;
@@ -33,6 +35,8 @@ class BottomActionBar extends StatelessWidget {
     this.hammerCount = 3,
     this.isHammerArmed = false,
     this.isWon = false,
+    this.isGameOver = false,
+    this.shotsRemaining = 1,
     required this.onHammer,
     required this.onUndo,
     required this.onHint,
@@ -167,8 +171,12 @@ class BottomActionBar extends StatelessWidget {
           icon: Icons.gavel_rounded,
           label: 'Hammer',
           badgeText: '$hammerCount',
-          onTap: onHammer,
-          enabled: hammerCount > 0 || isHammerArmed,
+          onTap:
+              (shotsRemaining > 0 && !isGameOver && !isWon) ? onHammer : null,
+          enabled: (hammerCount > 0 || isHammerArmed) &&
+              shotsRemaining > 0 &&
+              !isGameOver &&
+              !isWon,
           isArmed: isHammerArmed,
           size: btnSize,
         ),
@@ -178,8 +186,10 @@ class BottomActionBar extends StatelessWidget {
           icon: Icons.undo_rounded,
           label: 'Undo',
           badgeText: '$undoCount',
-          onTap: canUndo ? onUndo : null,
-          enabled: canUndo,
+          onTap: (canUndo && shotsRemaining > 0 && !isGameOver && !isWon)
+              ? onUndo
+              : null,
+          enabled: canUndo && shotsRemaining > 0 && !isGameOver && !isWon,
           size: btnSize,
         ),
         const SizedBox(width: spacing),

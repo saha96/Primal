@@ -38,17 +38,26 @@ class _HomeScreenState extends State<HomeScreen>
       duration: const Duration(seconds: 10),
     )..repeat();
 
+    _profile.addListener(_onProfileChanged);
+
     PlayerProfile.init().then((p) {
       if (mounted) {
+        _profile.removeListener(_onProfileChanged);
         setState(() {
           _profile = p;
         });
+        _profile.addListener(_onProfileChanged);
       }
     });
   }
 
+  void _onProfileChanged() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
+    _profile.removeListener(_onProfileChanged);
     _ambientController.dispose();
     super.dispose();
   }
@@ -669,7 +678,7 @@ class _HomeScreenState extends State<HomeScreen>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text(
-                      'Endless Survival 2.0',
+                      'Continuum',
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w900,
@@ -678,7 +687,7 @@ class _HomeScreenState extends State<HomeScreen>
                     ),
                     const SizedBox(height: 2),
                     const Text(
-                      'Survive cascading rows, fill the Neon Fever meter & trigger 2X Overdrive!',
+                      'The infinite cascade. Drop new primes from above, chain combos & sustain the flow.',
                       style: TextStyle(
                         fontSize: 11,
                         color: Color(0xFFB0BEC5),

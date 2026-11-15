@@ -201,4 +201,222 @@ class EndlessEngine {
 
     return (bestBoard, false);
   }
+
+  /// Generates a 100% full board with harmonic horizontal and vertical factor synergies.
+  /// Used to seed Continuum (Endless) Mode.
+  static Board generateFullBoard({
+    required int seed,
+    int width = 6,
+    int height = 8,
+    int wave = 1,
+    WeeklyMutation? mutation,
+  }) {
+    final rng = Pcg32(seed);
+    var board = Board(width: width, height: height);
+
+    // Active key scales with wave depth
+    final activeKey = wave <= 2
+        ? const [0, 1, 2] // 2, 3, 5
+        : (wave <= 5
+            ? const [0, 1, 2, 3] // 2, 3, 5, 7
+            : const [0, 1, 2, 3, 4]); // 2, 3, 5, 7, 11
+
+    final maxSegments = wave >= 4 ? 3 : 2;
+
+    for (int y = 0; y < height; y++) {
+      for (int x = 0; x < width; x++) {
+        final segCount = rng.nextIntInRange(2, maxSegments);
+        final factors = <int>[];
+
+        // Vertical synergy (from tile above if already placed)
+        if (y > 0) {
+          final above = board.get(x, y - 1);
+          if (above != null &&
+              above.primeIndices.isNotEmpty &&
+              rng.nextDouble() < 0.60) {
+            factors.add(
+                above.primeIndices[rng.nextInt(above.primeIndices.length)]);
+          }
+        }
+
+        // Horizontal synergy (from tile to the left if already placed)
+        if (x > 0) {
+          final left = board.get(x - 1, y);
+          if (left != null &&
+              left.primeIndices.isNotEmpty &&
+              rng.nextDouble() < 0.50) {
+            factors
+                .add(left.primeIndices[rng.nextInt(left.primeIndices.length)]);
+          }
+        }
+
+        while (factors.length < segCount) {
+          factors.add(activeKey[rng.nextInt(activeKey.length)]);
+        }
+
+        final isFrozen =
+            mutation == WeeklyMutation.glacialFrost && rng.nextDouble() < 0.25;
+
+        board = board.set(
+          x,
+          y,
+          Tile(factors, iceLayers: isFrozen ? 1 : 0),
+        );
+      }
+    }
+
+    return board;
+  }
+
+  /// Applies gravity to all columns (dropping surviving tiles down) and refills
+  /// empty spaces at the top with synergistic incoming tiles.
+  ///
+  /// Difficulty scales dynamically with [movesPlayed] and [score].
+  static (Board board, List<(int, int)> refilledCells)
+      applyGravityAndRefillFromTop({
+    required Board board,
+    required List<int> shotQueue,
+    required int score,
+    required int movesPlayed,
+    required Pcg32 rng,
+    WeeklyMutation? mutation,
+  }) {
+    var updatedBoard = Board(width: board.width, height: board.height);
+    final refilledCells = <(int, int)>[];
+
+    // Dynamic wave difficulty
+    final wave = 1 + (movesPlayed ~/ 12) + (score ~/ 1500);
+    final activeKey = wave <= 2
+        ? const [0, 1, 2]
+        : (wave <= 5 ? const [0, 1, 2, 3] : const [0, 1, 2, 3, 4]);
+
+    final maxSegments = wave >= 5 ? 3 : 2;
+
+    for (int x = 0; x < board.width; x++) {
+      // 1. Gather surviving tiles in column x from bottom to top
+      final surviving = <Tile>[];
+      for (int y = board.height - 1; y >= 0; y--) {
+        final t = board.get(x, y);
+        if (t != null && (t.primeIndices.isNotEmpty || t.isStoneBlocker)) {
+          surviving.add(t);
+        }
+      }
+
+      // 2. Place surviving tiles at the bottom of column x
+      int placeY = board.height - 1;
+      for (final tile in surviving) {
+        updatedBoard = updatedBoard.set(x, placeY, tile);
+        placeY--;
+      }
+
+      // 3. Refill the remaining empty top cells (from placeY down to 0)
+      for (int y = placeY; y >= 0; y--) {
+        refilledCells.add((x, y));
+        final segCount = rng.nextIntInRange(2, maxSegments);
+        final factors = <int>[];
+
+        // Vertical synergy with tile directly below
+        if (y + 1 < board.height) {
+          final below = updatedBoard.get(x, y + 1);
+          if (below != null &&
+              below.primeIndices.isNotEmpty &&
+              rng.nextDouble() < 0.65) {
+            factors.add(
+                below.primeIndices[rng.nextInt(below.primeIndices.length)]);
+          }
+        }
+
+        // Horizontal synergy with neighbor column to the left
+        if (x > 0) {
+          final left = updatedBoard.get(x - 1, y);
+          if (left != null &&
+              left.primeIndices.isNotEmpty &&
+              rng.nextDouble() < 0.45) {
+            factors
+                .add(left.primeIndices[rng.nextInt(left.primeIndices.length)]);
+          }
+        }
+
+        while (factors.length < segCount) {
+          factors.add(activeKey[rng.nextInt(activeKey.length)]);
+        }
+
+        // Higher waves can spawn ice shield on 15% of new tiles
+        final hasIce = (wave >= 3 && rng.nextDouble() < 0.15) ||
+            (mutation == WeeklyMutation.glacialFrost &&
+                rng.nextDouble() < 0.30);
+
+        updatedBoard = updatedBoard.set(
+          x,
+          y,
+          Tile(factors, iceLayers: hasIce ? 1 : 0),
+        );
+      }
+    }
+
+    // Guarantee: Ensure at least one prime in the active shotQueue matches an active tile
+    if (shotQueue.isNotEmpty &&
+        !shotQueue.take(3).any(PrimePool.isWildcard) &&
+        !updatedBoard.activeTiles.any(
+            (t) => shotQueue.take(3).any((shot) => t.containsPrime(shot)))) {
+      final forcedPrime = shotQueue.first;
+      // Inject prime into top-left or first refilled cell
+      final targetCell =
+          refilledCells.isNotEmpty ? refilledCells.first : (0, 0);
+      updatedBoard = updatedBoard.set(
+        targetCell.$1,
+        targetCell.$2,
+        Tile([forcedPrime, activeKey.first]),
+      );
+    }
+
+    return (updatedBoard, refilledCells);
+  }
+
+  /// Calculates dynamic Continuum ammo replenishment.
+  /// Skilled players chaining combos gain net positive ammo, sustaining indefinite play.
+  /// Careless moves deplete ammo towards zero (defeat).
+  static int calculateEndlessShotReplenishment({
+    required int currentShots,
+    required int waveMax,
+    required int poppedTileCount,
+    required bool isFeverActive,
+  }) {
+    // Base cost: 1 shot used
+    var shots = currentShots - 1;
+
+    // Popping at least 1 tile refunds the shot taken
+    if (poppedTileCount >= 1) {
+      shots += 1;
+    }
+
+    // Cascade Wave 2 combo reward
+    if (waveMax >= 2) {
+      shots += 1;
+    }
+
+    // Cascade Wave 3+ or Fever Overdrive bonus
+    if (waveMax >= 3 || isFeverActive) {
+      shots += 2;
+    }
+
+    // Cap maximum reserve ammo at 25 to preserve tactical tension
+    return shots.clamp(0, 25);
+  }
+
+  /// Checks if board is deadlocked (no playable moves exist for current shot queue)
+  static bool isBoardDeadlocked({
+    required Board board,
+    required List<int> shotQueue,
+  }) {
+    if (board.isEmpty) return false;
+    if (shotQueue.any(PrimePool.isWildcard)) return false;
+
+    for (final prime in shotQueue) {
+      for (final tile in board.activeTiles) {
+        if (tile.containsPrime(prime)) return false;
+      }
+    }
+    return true;
+  }
 }

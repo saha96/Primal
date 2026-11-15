@@ -297,6 +297,12 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
       _telemetry.logBoosterUsed('Sledgehammer');
 
       if (hammerResult.nextState.isWon) {
+        _sound.onVictory();
+        _haptics.onVictory();
+        _vfxManager.spawnVictoryCelebration(
+          width: _controller.state.board.width,
+          height: _controller.state.board.height,
+        );
         await _runPrimalRushFinale();
         _showVictoryDialog();
       }
@@ -652,6 +658,10 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
     if (_controller.state.isWon) {
       _sound.onVictory();
       _haptics.onVictory();
+      _vfxManager.spawnVictoryCelebration(
+        width: _controller.state.board.width,
+        height: _controller.state.board.height,
+      );
       _telemetry.logLevelComplete(
         stage: _controller.currentStage,
         score: _controller.state.score,
@@ -667,8 +677,11 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
       } else {
         _showVictoryDialog();
       }
-    } else if (_controller.state.isGameOver) {
+    } else if (_controller.state.isGameOver ||
+        (_controller.mode == GameMode.levels &&
+            _controller.state.shotsRemaining <= 0)) {
       _sound.onGameOver();
+      _controller.disarmHammer();
       _telemetry.logLevelFail(
         stage: _controller.currentStage,
         reason: 'Shot budget exhausted',
@@ -1013,7 +1026,9 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
                       maxChain: _controller.state.maxChain,
                       winStreak: _controller.state.consecutiveWins,
                       overdriveActive: _controller.overdriveActive,
-                      canUndo: _controller.canUndo,
+                      canUndo: _controller.canUndo &&
+                          _controller.state.shotsRemaining > 0 &&
+                          !_controller.state.isGameOver,
                       onModeChanged: (newMode) {
                         _sound.onUiClick();
                         _controller.switchMode(newMode);
@@ -1025,6 +1040,10 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
                         _openStageSelect();
                       },
                       onUndo: () {
+                        if (_controller.state.shotsRemaining <= 0 ||
+                            _controller.state.isGameOver) {
+                          return;
+                        }
                         _sound.onUiClick();
                         _controller.undo();
                         _displayBoard = _controller.state.board;
@@ -1282,19 +1301,31 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
                       undoCount: _controller.mode == GameMode.daily
                           ? (3 - _controller.state.undoCount).clamp(0, 3)
                           : 1,
-                      canUndo: _controller.canUndo && !_isAnimating,
+                      canUndo: _controller.canUndo &&
+                          !_isAnimating &&
+                          _controller.state.shotsRemaining > 0,
                       hintCount: _hintCount,
                       hammerCount: _controller.hammerCount,
                       isHammerArmed: _controller.isHammerArmed,
                       isWon: _controller.state.isWon,
+                      isGameOver: _controller.state.isGameOver ||
+                          (_controller.mode == GameMode.levels &&
+                              _controller.state.shotsRemaining <= 0),
+                      shotsRemaining: _controller.state.shotsRemaining,
                       onHome: () => Navigator.of(context).maybePop(),
                       onHammer: () {
+                        if (_controller.state.shotsRemaining <= 0 ||
+                            _controller.state.isGameOver) {
+                          return;
+                        }
                         _controller.toggleHammer();
                         _haptics.onTileDivided();
                         _updateStatusForStage();
                       },
                       onUndo: () {
-                        if (!_isAnimating) {
+                        if (!_isAnimating &&
+                            _controller.state.shotsRemaining > 0 &&
+                            !_controller.state.isGameOver) {
                           _controller.undo();
                           _displayBoard = _controller.state.board;
                           _updateStatusForStage();

@@ -26,7 +26,7 @@ void main() {
     expect(find.byType(HomeScreen), findsOneWidget);
     expect(find.text('PRIMAL'), findsOneWidget);
     expect(find.text('Journey to Infinite Primes'), findsOneWidget);
-    expect(find.text('Endless Survival 2.0'), findsOneWidget);
+    expect(find.text('Continuum'), findsOneWidget);
     expect(find.text('Daily UTC'), findsOneWidget);
     expect(find.text('PLAY'), findsOneWidget);
   });

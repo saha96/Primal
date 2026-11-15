@@ -114,9 +114,9 @@ class ModeSelectorDialog extends StatelessWidget {
                       mode: GameMode.endless,
                       icon: Icons.all_inclusive_rounded,
                       iconColor: const Color(0xFF00E676),
-                      title: 'Endless Survival',
+                      title: 'Continuum',
                       subtitle:
-                          'Infinite pressure with guaranteed solvability. Trigger 3+ wave cascades for OVERDRIVE to freeze pressure!',
+                          'The infinite cascade. Drop new primes from above, chain combos & sustain the flow.',
                       isSelected: currentMode == GameMode.endless,
                       badge: 'Self-Sustaining',
                       extraContent: null,

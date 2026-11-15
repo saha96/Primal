@@ -37,7 +37,7 @@ class GameController extends ChangeNotifier {
   PityEngine get pityEngine => _pityEngine;
   GameState get state => _state;
   StepResult? get lastStepResult => _lastStepResult;
-  bool get canUndo => _state.canUndo;
+  bool get canUndo => _state.shotsRemaining > 0 && _state.canUndo;
   bool get overdriveActive => _overdriveActive;
   bool get isHammerArmed => _isHammerArmed;
   int? get heldShot => _state.heldShot;
@@ -260,7 +260,7 @@ class GameController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Initialize Endless pressure survival mode
+  /// Initialize Continuum (Endless) Mode with a 100% full synergistic board
   void loadEndlessMode([int? seed]) {
     _mode = GameMode.endless;
     final endlessSeed =
@@ -271,21 +271,21 @@ class GameController extends ChangeNotifier {
     _overdriveActive = false;
     _isHammerArmed = false;
 
-    final params = DifficultyParams.forStage(5);
-    final board = LevelGenerator.generateBoard(
+    // Full 6x8 board for Continuum Mode
+    final board = EndlessEngine.generateFullBoard(
       seed: endlessSeed,
-      params: params,
       width: 6,
       height: 8,
+      wave: 1,
     );
 
     final sm = SplitMix64(endlessSeed);
     final shotRng = Pcg32(sm.nextUint64());
     final queue = List.generate(
       15,
-      (_) => FairShotGenerator.nextShot(
+      (_) => EndlessEngine.nextDemandWeightedShot(
         board: board,
-        activeKey: params.activeKey,
+        activeKey: const [0, 1, 2],
         rng: shotRng,
       ),
     );
@@ -294,6 +294,7 @@ class GameController extends ChangeNotifier {
       board: board,
       shotQueue: queue,
       mode: GameMode.endless,
+      shotsRemaining: 15,
       shotsUntilRow: 5,
       rowInterval: 5,
       coins: _profile.coins,
@@ -338,8 +339,17 @@ class GameController extends ChangeNotifier {
   /// Toggle Sledgehammer targeting mode
   void toggleHammer() {
     if (_profile.hammers <= 0 && !_isHammerArmed) return;
+    if (_state.shotsRemaining <= 0 || _state.isGameOver || _state.isWon) return;
     _isHammerArmed = !_isHammerArmed;
     notifyListeners();
+  }
+
+  /// Disarm Sledgehammer targeting mode
+  void disarmHammer() {
+    if (_isHammerArmed) {
+      _isHammerArmed = false;
+      notifyListeners();
+    }
   }
 
   /// Buy extra hammers using profile coins
@@ -369,6 +379,10 @@ class GameController extends ChangeNotifier {
   /// Execute a hammer smash at cell (x, y)
   StepResult hammer(int x, int y) {
     _isHammerArmed = false;
+    if (_state.shotsRemaining <= 0 || _state.isGameOver || _state.isWon) {
+      notifyListeners();
+      return StepResult(_state, const []);
+    }
     final result = step(_state, HammerAction(x, y));
     if (!result.events.any((e) => e is ActionRejectedEvent)) {
       _history.add(_state);

@@ -76,6 +76,7 @@ class GameState {
       history.isNotEmpty &&
       !isGameOver &&
       !isWon &&
+      shotsRemaining > 0 &&
       (mode != GameMode.daily || undoCount < 3);
 
   /// Computes a deterministic, cross-process stable hash over canonical state

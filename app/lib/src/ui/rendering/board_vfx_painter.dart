@@ -13,6 +13,7 @@ class BoardVfxPainter extends CustomPainter {
   final List<ExplosionVfx> explosions;
   final List<BlastWaveVfx> blastWaves;
   final List<ContagionBeamVfx> contagionBeams;
+  final List<VictoryCelebrationVfx> celebrations;
   final int boardWidth;
   final int boardHeight;
 
@@ -21,11 +22,12 @@ class BoardVfxPainter extends CustomPainter {
     required this.explosions,
     this.blastWaves = const [],
     required this.contagionBeams,
+    this.celebrations = const [],
     required this.boardWidth,
     required this.boardHeight,
   });
 
-  Offset _getCellCenter(int x, int y, Size size) {
+  Offset _gridToPixel(double gx, double gy, Size size) {
     const cellSpacing = 6.0;
     final totalSpacingX = cellSpacing * (boardWidth - 1);
     final totalSpacingY = cellSpacing * (boardHeight - 1);
@@ -37,9 +39,13 @@ class BoardVfxPainter extends CustomPainter {
         (size.height - (cellSize * boardHeight + totalSpacingY)) / 2;
 
     return Offset(
-      offsetX + x * (cellSize + cellSpacing) + cellSize / 2,
-      offsetY + y * (cellSize + cellSpacing) + cellSize / 2,
+      offsetX + gx * (cellSize + cellSpacing) + cellSize / 2,
+      offsetY + gy * (cellSize + cellSpacing) + cellSize / 2,
     );
+  }
+
+  Offset _getCellCenter(int x, int y, Size size) {
+    return _gridToPixel(x.toDouble(), y.toDouble(), size);
   }
 
   @override
@@ -70,6 +76,11 @@ class BoardVfxPainter extends CustomPainter {
     for (final e in explosions) {
       final center = _getCellCenter(e.x, e.y, size);
       _drawExplosion(canvas, center, e);
+    }
+
+    // 5. Draw Full-Board Victory Celebration (confetti & golden sparkles)
+    for (final c in celebrations) {
+      _drawVictoryCelebration(canvas, size, c);
     }
   }
 
@@ -265,93 +276,209 @@ class BoardVfxPainter extends CustomPainter {
     final lightColor = PrimalColors.getPrimeLightTint(e.primeIndex);
     final alpha = (1.0 - t).clamp(0.0, 1.0);
 
-    // 1. Triple expanding shockwave rings
-    final shockRadius1 = 8.0 + math.pow(t, 0.58) * 52.0;
-    final shockPaint1 = Paint()
-      ..color = color.withAlpha((alpha * 255).toInt())
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = (4.0 * (1.0 - t)).clamp(1.2, 4.0)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3);
-    canvas.drawCircle(center, shockRadius1, shockPaint1);
-
-    final shockRadius2 = 14.0 + math.pow(t, 0.45) * 74.0;
-    final shockPaint2 = Paint()
-      ..color = lightColor.withAlpha((alpha * 170).toInt())
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = (2.5 * (1.0 - t)).clamp(0.8, 2.5)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6);
-    canvas.drawCircle(center, shockRadius2, shockPaint2);
-
-    final shockRadius3 = 18.0 + math.pow(t, 0.35) * 96.0;
-    final shockPaint3 = Paint()
-      ..color = Colors.white.withAlpha((alpha * 90).toInt())
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.0;
-    canvas.drawCircle(center, shockRadius3, shockPaint3);
-
-    // 2. Central 8-Point Supernova Starburst Flare
-    if (t < 0.38) {
-      final flashT = t / 0.38;
-      final flashLength = 28.0 * (1.0 - flashT);
-      final diagLength = flashLength * 0.707;
+    // 1. Initial Thermal Fireball Bloom (Intense white-hot core with plasma corona)
+    if (t < 0.32) {
+      final flashT = t / 0.32;
+      final flashRadius = 38.0 * math.sin(flashT * math.pi);
+      final flashAlpha = (1.0 - flashT).clamp(0.0, 1.0);
       final flashPaint = Paint()
-        ..color = Colors.white.withAlpha(((1.0 - flashT) * 255).toInt())
-        ..strokeWidth = 2.8
+        ..shader = RadialGradient(
+          colors: [
+            Colors.white.withAlpha((flashAlpha * 255).toInt()),
+            lightColor.withAlpha((flashAlpha * 230).toInt()),
+            color.withAlpha((flashAlpha * 150).toInt()),
+            color.withAlpha(0),
+          ],
+          stops: const [0.0, 0.28, 0.65, 1.0],
+        ).createShader(Rect.fromCircle(center: center, radius: flashRadius));
+      canvas.drawCircle(center, flashRadius, flashPaint);
+    }
+
+    // 2. 8-Point Diffraction Starburst Needle Flare
+    if (t < 0.30) {
+      final flareT = t / 0.30;
+      final flareLen = 32.0 * (1.0 - flareT);
+      final flareAlpha = ((1.0 - flareT) * 255).toInt();
+      final flarePaint = Paint()
+        ..color = Colors.white.withAlpha(flareAlpha)
+        ..strokeWidth = 2.4 * (1.0 - flareT)
         ..strokeCap = StrokeCap.round
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3);
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2);
 
       canvas.drawLine(
-        Offset(center.dx - flashLength, center.dy),
-        Offset(center.dx + flashLength, center.dy),
-        flashPaint,
+        Offset(center.dx - flareLen, center.dy),
+        Offset(center.dx + flareLen, center.dy),
+        flarePaint,
       );
       canvas.drawLine(
-        Offset(center.dx, center.dy - flashLength),
-        Offset(center.dx, center.dy + flashLength),
-        flashPaint,
+        Offset(center.dx, center.dy - flareLen),
+        Offset(center.dx, center.dy + flareLen),
+        flarePaint,
+      );
+      final dLen = flareLen * 0.707;
+      canvas.drawLine(
+        Offset(center.dx - dLen, center.dy - dLen),
+        Offset(center.dx + dLen, center.dy + dLen),
+        flarePaint,
       );
       canvas.drawLine(
-        Offset(center.dx - diagLength, center.dy - diagLength),
-        Offset(center.dx + diagLength, center.dy + diagLength),
-        flashPaint,
-      );
-      canvas.drawLine(
-        Offset(center.dx - diagLength, center.dy + diagLength),
-        Offset(center.dx + diagLength, center.dy - diagLength),
-        flashPaint,
+        Offset(center.dx - dLen, center.dy + dLen),
+        Offset(center.dx + dLen, center.dy - dLen),
+        flarePaint,
       );
     }
 
-    // 3. Faceted Diamond Crystal Shards
+    // 3. Concussive High-Velocity Blast Shockwaves
+    final shockEase = Curves.easeOutCubic.transform(t);
+    final shockRadius = 12.0 + shockEase * 62.0;
+
+    // Glowing plasma compression wave
+    final outerShock = Paint()
+      ..color = color.withAlpha(((1.0 - shockEase) * 200).toInt())
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = (4.5 * (1.0 - shockEase)).clamp(1.0, 4.5)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4);
+    canvas.drawCircle(center, shockRadius, outerShock);
+
+    // Specular inner neon edge
+    final innerShock = Paint()
+      ..color = Colors.white.withAlpha(((1.0 - shockEase) * 240).toInt())
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = (1.8 * (1.0 - shockEase)).clamp(0.6, 1.8);
+    canvas.drawCircle(center, shockRadius * 0.94, innerShock);
+
+    // 4. Realistic Particles (Incandescent Sparks + 3D Faceted Crystal Shards)
     for (final shard in e.shards) {
-      final shardPos = Offset(
-        center.dx + shard.vx * t,
-        center.dy + shard.vy * t + 30.0 * t * t,
-      );
-      final currentRotation = shard.baseRotation + shard.rotSpeed * t;
-      final shardSize = shard.size * (1.0 - t * 0.35);
+      // Exponential air drag deceleration curve
+      final moveT = (1.0 - math.exp(-3.6 * t)) / (1.0 - math.exp(-3.6));
+      final posX = center.dx + shard.vx * 0.42 * moveT;
+      final posY = center.dy + shard.vy * 0.42 * moveT + (46.0 * t * t);
+
+      if (shard.isSpark) {
+        // High-velocity incandescent spark ember with motion streak
+        final sparkAlpha = ((1.0 - t * 1.35).clamp(0.0, 1.0) * 255).toInt();
+        if (sparkAlpha <= 0) continue;
+
+        final sparkAngle = math.atan2(shard.vy, shard.vx);
+        final streakLen = (shard.size * 3.0 * (1.0 - t * 0.5)).clamp(3.0, 14.0);
+        final tailX = posX - math.cos(sparkAngle) * streakLen;
+        final tailY = posY - math.sin(sparkAngle) * streakLen;
+
+        // Glowing outer streak
+        final sparkGlow = Paint()
+          ..color = lightColor.withAlpha((sparkAlpha * 0.75).toInt())
+          ..strokeWidth = shard.size * 1.8
+          ..strokeCap = StrokeCap.round
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2);
+        canvas.drawLine(Offset(tailX, tailY), Offset(posX, posY), sparkGlow);
+
+        // White-hot burning core
+        final sparkCore = Paint()
+          ..color = Colors.white.withAlpha(sparkAlpha)
+          ..strokeWidth = shard.size * 0.9
+          ..strokeCap = StrokeCap.round;
+        canvas.drawLine(
+          Offset(tailX + (posX - tailX) * 0.35, tailY + (posY - tailY) * 0.35),
+          Offset(posX, posY),
+          sparkCore,
+        );
+      } else {
+        // 3D Faceted Crystal Glass Shard with dual-tone lighting and specular ridge
+        final shardAlpha = (alpha * 255).toInt();
+        if (shardAlpha <= 0) continue;
+
+        final currentRotation = shard.baseRotation + shard.rotSpeed * t;
+        final cosSpin =
+            math.cos(shard.rotSpeed * 0.5 * t).abs().clamp(0.25, 1.0);
+        final shardSize = shard.size * (1.0 - t * 0.30);
+
+        canvas.save();
+        canvas.translate(posX, posY);
+        canvas.rotate(currentRotation);
+        canvas.scale(cosSpin, 1.0);
+
+        // Left facet (illuminated with light tint)
+        final leftFacet = Path()
+          ..moveTo(0, -shardSize)
+          ..lineTo(-shardSize * 0.7, 0)
+          ..lineTo(0, shardSize)
+          ..close();
+        final leftPaint = Paint()
+          ..color = lightColor.withAlpha((shardAlpha * 0.95).toInt())
+          ..style = PaintingStyle.fill;
+        canvas.drawPath(leftFacet, leftPaint);
+
+        // Right facet (shadowed with deep prime color)
+        final rightFacet = Path()
+          ..moveTo(0, -shardSize)
+          ..lineTo(shardSize * 0.7, 0)
+          ..lineTo(0, shardSize)
+          ..close();
+        final rightPaint = Paint()
+          ..color = color.withAlpha((shardAlpha * 0.85).toInt())
+          ..style = PaintingStyle.fill;
+        canvas.drawPath(rightFacet, rightPaint);
+
+        // Specular highlight ridge along the crystal spine
+        final spinePaint = Paint()
+          ..color = Colors.white.withAlpha(shardAlpha)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.0;
+        canvas.drawLine(
+            Offset(0, -shardSize), Offset(0, shardSize), spinePaint);
+
+        canvas.restore();
+      }
+    }
+  }
+
+  void _drawVictoryCelebration(
+    Canvas canvas,
+    Size size,
+    VictoryCelebrationVfx celebration,
+  ) {
+    final t = celebration.progress.clamp(0.0, 1.0);
+    final globalAlpha =
+        ((1.0 - math.pow(t, 3.5)).clamp(0.0, 1.0) * 255).toInt();
+    if (globalAlpha <= 0) return;
+
+    for (final p in celebration.confetti) {
+      final pixelPos = _gridToPixel(p.x, p.y, size);
+      final sway = math.sin(p.age * p.swayFreq) * p.swayAmp * 24.0;
+      final posX = pixelPos.dx + sway;
+      final posY = pixelPos.dy;
+
+      if (posY < -30 || posY > size.height + 40) continue;
 
       canvas.save();
-      canvas.translate(shardPos.dx, shardPos.dy);
-      canvas.rotate(currentRotation);
+      canvas.translate(posX, posY);
+      canvas.rotate(p.rotation);
 
-      final shardPath = Path();
-      shardPath.moveTo(0, -shardSize);
-      shardPath.lineTo(shardSize * 0.7, 0);
-      shardPath.lineTo(0, shardSize);
-      shardPath.lineTo(-shardSize * 0.7, 0);
-      shardPath.close();
+      // Simulate 3D tumbling flip
+      final cosFlip = math.cos(p.rotation * 1.6);
+      final scaleX = cosFlip.abs().clamp(0.12, 1.0);
+      canvas.scale(scaleX, 1.0);
 
-      final shardFill = Paint()
-        ..color = lightColor.withAlpha((alpha * 240).toInt())
+      final w = p.size * 1.35;
+      final h = p.size * 0.75;
+      final rect = Rect.fromCenter(center: Offset.zero, width: w, height: h);
+
+      final fillPaint = Paint()
+        ..color = p.color.withAlpha(globalAlpha)
         ..style = PaintingStyle.fill;
-      canvas.drawPath(shardPath, shardFill);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(rect, const Radius.circular(2.0)),
+        fillPaint,
+      );
 
-      final shardBorder = Paint()
-        ..color = Colors.white.withAlpha((alpha * 255).toInt())
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.0;
-      canvas.drawPath(shardPath, shardBorder);
+      // Specular glint on metallic paper edge
+      if (cosFlip.abs() < 0.45) {
+        final glintPaint = Paint()
+          ..color = Colors.white.withAlpha((globalAlpha * 0.9).toInt())
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.2;
+        canvas.drawLine(Offset(-w * 0.4, 0), Offset(w * 0.4, 0), glintPaint);
+      }
 
       canvas.restore();
     }

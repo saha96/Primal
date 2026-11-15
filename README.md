@@ -59,7 +59,7 @@ Beneath the luscious 3D crystal spheres and beveled rings lies a pure mathematic
 * Every player in the world plays the identical puzzle each day.
 * Strict quota of **3 Undos** with offline shareable emoji skyline report (`ACTION_SEND`).
 
-### 3. ♾️ Endless Survival Mode
+### 3. ♾️ Continuum Mode
 * Dynamic, intelligent multi-row wave generator: clearing the board triggers rewarding wave milestones with bonus scores.
 * **Fair Queue Guarantor**: Automatically cleanses orphaned shots so the player never encounters an impossible dead-end.
 * **OVERDRIVE Mechanic**: Cascades of 3+ waves freeze the row countdown timer!

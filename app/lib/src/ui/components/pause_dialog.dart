@@ -32,7 +32,7 @@ class PauseDialog extends StatelessWidget {
       case GameMode.daily:
         return 'Daily UTC Challenge';
       case GameMode.endless:
-        return 'Endless Survival';
+        return 'Continuum';
       case GameMode.weekly:
         return 'Weekly Mutation Challenge';
     }

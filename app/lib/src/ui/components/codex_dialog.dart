@@ -22,6 +22,22 @@ class CodexDialog extends StatefulWidget {
 
 class _CodexDialogState extends State<CodexDialog> {
   @override
+  void initState() {
+    super.initState();
+    widget.profile.addListener(_onProfileChanged);
+  }
+
+  @override
+  void dispose() {
+    widget.profile.removeListener(_onProfileChanged);
+    super.dispose();
+  }
+
+  void _onProfileChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
   Widget build(BuildContext context) {
     final discoveredCount = widget.profile.discoveredCodexValues.length;
     final totalCount = PrimeCodex.entries.length;
@@ -167,6 +183,33 @@ class _CodexDialogState extends State<CodexDialog> {
               ],
             ),
           ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFD54F).withValues(alpha: 0.15),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: const Color(0xFFFFD54F).withValues(alpha: 0.5),
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.monetization_on_rounded,
+                    size: 16, color: Color(0xFFFFCA28)),
+                const SizedBox(width: 4),
+                Text(
+                  '${widget.profile.coins}',
+                  style: const TextStyle(
+                    color: Color(0xFFFFD54F),
+                    fontWeight: FontWeight.bold,
+                    fontSize: 13,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: BoxDecoration(
