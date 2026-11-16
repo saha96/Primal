@@ -42,20 +42,16 @@ class BoardVfxPainter extends CustomPainter {
     this.pulsePhase = 0.0,
   });
 
+  /// Converts grid coordinates to pixel offsets within the board canvas.
+  /// The canvas size matches the exact pixel dimensions of the grid container.
   Offset _gridToPixel(double gx, double gy, Size size) {
     const cellSpacing = 6.0;
     final totalSpacingX = cellSpacing * (boardWidth - 1);
-    final totalSpacingY = cellSpacing * (boardHeight - 1);
-    final cellWidth = (size.width - totalSpacingX) / boardWidth;
-    final cellHeight = (size.height - totalSpacingY) / boardHeight;
-    final cellSize = cellWidth < cellHeight ? cellWidth : cellHeight;
-    final offsetX = (size.width - (cellSize * boardWidth + totalSpacingX)) / 2;
-    final offsetY =
-        (size.height - (cellSize * boardHeight + totalSpacingY)) / 2;
+    final cellSize = (size.width - totalSpacingX) / boardWidth;
 
     return Offset(
-      offsetX + gx * (cellSize + cellSpacing) + cellSize / 2,
-      offsetY + gy * (cellSize + cellSpacing) + cellSize / 2,
+      gx * (cellSize + cellSpacing) + cellSize / 2,
+      gy * (cellSize + cellSpacing) + cellSize / 2,
     );
   }
 
@@ -107,14 +103,11 @@ class BoardVfxPainter extends CustomPainter {
 
     const cellSpacing = 6.0;
     final totalSpacingX = cellSpacing * (boardWidth - 1);
-    final totalSpacingY = cellSpacing * (boardHeight - 1);
-    final cellWidth = (size.width - totalSpacingX) / boardWidth;
-    final cellHeight = (size.height - totalSpacingY) / boardHeight;
-    final cellSize =
-        (cellWidth < cellHeight ? cellWidth : cellHeight).clamp(44.0, 92.0);
+    final cellSize = (size.width - totalSpacingX) / boardWidth;
 
     final targetCenter = _getCellCenter(targetedX!, targetedY!, size);
-    final originPos = Offset(size.width / 2, size.height + 35);
+    // Laser launches from the bottom launcher platform toward the locked cell
+    final originPos = Offset(size.width / 2, size.height + 40);
 
     if (isTargetValid) {
       final prime = targetedPrimeIndex ?? 0;

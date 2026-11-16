@@ -202,13 +202,15 @@ class EndlessEngine {
     return (bestBoard, false);
   }
 
-  /// Generates a 100% full board with harmonic horizontal and vertical factor synergies.
-  /// Used to seed Continuum (Endless) Mode.
+  /// Generates a starting board for Continuum (Endless) Mode with synergistic
+  /// horizontal and vertical factor relationships in the top rows, leaving
+  /// lower rows open as a defensive buffer against the descending conveyor.
   static Board generateFullBoard({
     required int seed,
     int width = 6,
     int height = 8,
     int wave = 1,
+    int? startingRows,
     WeeklyMutation? mutation,
   }) {
     final rng = Pcg32(seed);
@@ -222,8 +224,9 @@ class EndlessEngine {
             : const [0, 1, 2, 3, 4]); // 2, 3, 5, 7, 11
 
     final maxSegments = wave >= 4 ? 3 : 2;
+    final populatedRows = (startingRows ?? height).clamp(2, height);
 
-    for (int y = 0; y < height; y++) {
+    for (int y = 0; y < populatedRows; y++) {
       for (int x = 0; x < width; x++) {
         final segCount = rng.nextIntInRange(2, maxSegments);
         final factors = <int>[];

@@ -31,9 +31,9 @@ class GameOverDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isContinuum = mode == GameMode.endless;
-    final title = isContinuum ? 'AMMO DEPLETED' : 'BUDGET EXHAUSTED';
+    final title = isContinuum ? 'THRESHOLD BREACHED' : 'BUDGET EXHAUSTED';
     final advice = isContinuum
-        ? 'Final Score: ${_formatNumber(score)} pts\nChain 2+ wave cascades to replenish ammo and sustain the flow!'
+        ? 'Final Score: ${_formatNumber(score)} pts\nTiles crossed the bottom line! Chain 2+ wave cascades to freeze and push back incoming rows!'
         : 'No shots remaining for Stage $stage.\nTrigger larger cascades to divide multiple neighbor blocks!';
     return Dialog(
       backgroundColor: Colors.transparent,

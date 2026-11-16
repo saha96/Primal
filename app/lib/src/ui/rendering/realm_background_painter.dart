@@ -189,23 +189,23 @@ class RealmBackgroundPainter extends CustomPainter {
 
   void _drawFarMountains(
       Canvas canvas, double w, double h, RealmPalette palette) {
-    // Parallax shift based on scroll offset (moves slowly at 0.06x)
-    final parallaxX = (scrollOffset * 0.06) % (w * 0.6);
+    // Pure vertical parallax: mountains shift vertically as player journeys through stages
+    final parallaxY = (scrollOffset * 0.02) % (h * 0.18);
 
     final path = Path();
-    path.moveTo(0, h * 0.60);
-    path.lineTo(0, h * 0.52);
+    path.moveTo(-w * 0.1, h * 0.60);
+    path.lineTo(-w * 0.1, h * 0.52 - parallaxY);
 
     final step = w / 5.0;
     for (int i = 0; i <= 6; i++) {
-      final x = i * step - parallaxX;
+      final x = i * step;
       final peakY = (i % 2 == 0) ? h * 0.44 : h * 0.49;
-      path.lineTo(x, peakY);
-      path.lineTo(x + step * 0.5, h * 0.53);
+      path.lineTo(x, peakY - parallaxY);
+      path.lineTo(x + step * 0.5, h * 0.53 - parallaxY * 0.7);
     }
 
     path.lineTo(w + step, h);
-    path.lineTo(0, h);
+    path.lineTo(-w * 0.1, h);
     path.close();
 
     final paint = Paint()
@@ -215,22 +215,22 @@ class RealmBackgroundPainter extends CustomPainter {
   }
 
   void _drawNearPeaks(Canvas canvas, double w, double h, RealmPalette palette) {
-    // Parallax shift based on scroll offset (moves at 0.14x)
-    final parallaxX = (scrollOffset * 0.14) % (w * 0.8);
+    // Near peaks move faster vertically than far peaks for strong vertical depth
+    final parallaxY = (scrollOffset * 0.04) % (h * 0.24);
 
     final path = Path();
-    path.moveTo(0, h * 0.66);
+    path.moveTo(-w * 0.1, h * 0.66);
 
     final step = w / 4.0;
     for (int i = 0; i <= 5; i++) {
-      final x = i * step - parallaxX;
+      final x = i * step;
       final peakY = (i % 2 == 1) ? h * 0.58 : h * 0.62;
-      path.lineTo(x, peakY);
-      path.lineTo(x + step * 0.5, h * 0.65);
+      path.lineTo(x, peakY - parallaxY);
+      path.lineTo(x + step * 0.5, h * 0.65 - parallaxY * 0.6);
     }
 
     path.lineTo(w + step, h);
-    path.lineTo(0, h);
+    path.lineTo(-w * 0.1, h);
     path.close();
 
     final paint = Paint()
@@ -240,12 +240,14 @@ class RealmBackgroundPainter extends CustomPainter {
   }
 
   void _drawParticles(Canvas canvas, double w, double h, RealmPalette palette) {
-    const int count = 28;
+    const int count = 32;
     for (int i = 0; i < count; i++) {
       final seed = i * 137.5;
       final baseX = (math.sin(seed) * 0.5 + 0.5) * w;
-      // Drift upward with animationPhase
-      final rawY = ((seed * 11.3) % h) - (animationPhase * h * 0.4);
+      // Direct vertical streaming driven by scroll offset and animation drift
+      final verticalTravel = scrollOffset * 0.25;
+      final rawY =
+          ((seed * 17.3 + verticalTravel) % h) - (animationPhase * h * 0.3);
       final y = (rawY < 0 ? rawY + h : rawY) % h;
       final size = 1.4 + (math.cos(seed) * 0.5 + 0.5) * 2.2;
       final alpha =

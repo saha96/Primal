@@ -527,11 +527,23 @@ StepResult _applyCommonTurnProcessing(
       ..clear()
       ..addAll(refilled);
   } else if (state.mode == GameMode.endless || state.mode == GameMode.weekly) {
+    // ── Continuum Descending Lattice Engine ──
+    // Player shoots upward to destroy tiles before they cross the bottom boundary.
+    // Cascades buy crucial breathing room by freezing descent!
     if (waveMax >= 3) {
-      // Overdrive: cascades of 3+ waves freeze pressure countdown!
+      // Overdrive: Deep cascade freezes conveyor countdown
       events.add(OverdriveTriggeredEvent(waveMax));
+      nextShotsUntilRow = state.shotsUntilRow;
+    } else if (waveMax >= 2) {
+      // Tactical combo pushback: 2-wave cascade freezes descent countdown
+      nextShotsUntilRow = state.shotsUntilRow;
     } else {
       nextShotsUntilRow = state.shotsUntilRow - 1;
+    }
+
+    // In Endless mode, player has infinite ammo supply; defeat is strictly spatial
+    if (state.mode == GameMode.endless) {
+      nextShotsRemaining = 99;
     }
 
     if (currentBoard.isEmpty) {
@@ -549,7 +561,7 @@ StepResult _applyCommonTurnProcessing(
       nextShotsUntilRow = state.rowInterval;
       events.add(const RowSpawnedEvent());
     } else if (nextShotsUntilRow <= 0) {
-      // Endless 2.0: Synergistic Row with Bounded Depth-3 Lookahead solver
+      // Step-by-step conveyor advance: All rows shift down, new synergistic row enters top
       final (shiftedBoard, crossed) = EndlessEngine.shiftAndSpawnSynergisticRow(
         board: currentBoard,
         activeKey: const [0, 1, 2, 3],

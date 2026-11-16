@@ -271,12 +271,13 @@ class GameController extends ChangeNotifier {
     _overdriveActive = false;
     _isHammerArmed = false;
 
-    // Full 6x8 board for Continuum Mode
+    // 6x8 board for Continuum Mode: top 4 rows populated, lower 4 rows open buffer
     final board = EndlessEngine.generateFullBoard(
       seed: endlessSeed,
       width: 6,
       height: 8,
       wave: 1,
+      startingRows: 4,
     );
 
     final sm = SplitMix64(endlessSeed);
@@ -294,7 +295,7 @@ class GameController extends ChangeNotifier {
       board: board,
       shotQueue: queue,
       mode: GameMode.endless,
-      shotsRemaining: 15,
+      shotsRemaining: 99,
       shotsUntilRow: 5,
       rowInterval: 5,
       coins: _profile.coins,

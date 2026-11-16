@@ -95,27 +95,24 @@ class GameBoardView extends StatelessWidget {
               // Guard min/max cell size (min 44.0dp touch accessibility, max 92.0dp)
               final cellSize = rawSize.clamp(44.0, 92.0);
 
+              final totalWidth = cellSize * board.width + totalSpacingX;
+              final totalHeight = cellSize * board.height + totalSpacingY;
+
               (int, int)? resolveCell(Offset pos) {
-                final totalWidth = cellSize * board.width + totalSpacingX;
-                final totalHeight = cellSize * board.height + totalSpacingY;
-                final offsetX = (constraints.maxWidth - totalWidth) / 2;
-                final offsetY = (constraints.maxHeight - totalHeight) / 2;
-                final relX = pos.dx - offsetX;
-                final relY = pos.dy - offsetY;
-                if (relX < 0 ||
-                    relX >= totalWidth ||
-                    relY < 0 ||
-                    relY >= totalHeight) {
+                if (pos.dx < 0 ||
+                    pos.dx >= totalWidth ||
+                    pos.dy < 0 ||
+                    pos.dy >= totalHeight) {
                   return null;
                 }
-                final gx = (relX / (cellSize + cellSpacing)).floor();
-                final gy = (relY / (cellSize + cellSpacing)).floor();
+                final gx = (pos.dx / (cellSize + cellSpacing)).floor();
+                final gy = (pos.dy / (cellSize + cellSpacing)).floor();
                 if (gx >= 0 &&
                     gx < board.width &&
                     gy >= 0 &&
                     gy < board.height) {
-                  final cellLocalX = relX - gx * (cellSize + cellSpacing);
-                  final cellLocalY = relY - gy * (cellSize + cellSpacing);
+                  final cellLocalX = pos.dx - gx * (cellSize + cellSpacing);
+                  final cellLocalY = pos.dy - gy * (cellSize + cellSpacing);
                   if (cellLocalX <= cellSize && cellLocalY <= cellSize) {
                     return (gx, gy);
                   }
@@ -123,210 +120,224 @@ class GameBoardView extends StatelessWidget {
                 return null;
               }
 
-              return MouseRegion(
-                onHover: (event) {
-                  final cell = resolveCell(event.localPosition);
-                  if (cell != null) {
-                    onHoverCell?.call(cell.$1, cell.$2);
-                  } else {
-                    onHoverCell?.call(null, null);
-                  }
-                },
-                onExit: (_) => onHoverCell?.call(null, null),
-                child: Listener(
-                  onPointerMove: (event) {
-                    final cell = resolveCell(event.localPosition);
-                    if (cell != null) {
-                      onHoverCell?.call(cell.$1, cell.$2);
-                    }
-                  },
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      // Base Grid Layer
-                      GridView.builder(
-                        physics: const NeverScrollableScrollPhysics(),
-                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: board.width,
-                          crossAxisSpacing: cellSpacing,
-                          mainAxisSpacing: cellSpacing,
-                          childAspectRatio: 1.0,
-                        ),
-                        itemCount: board.width * board.height,
-                        itemBuilder: (context, index) {
-                          final x = index % board.width;
-                          final y = index ~/ board.width;
-                          final cellKey = '$x,$y';
-                          final tile = board.get(x, y);
-                          final isBlooming = bloomingCellKeys.contains(cellKey);
-                          final absorbingPrime = absorbingPrimes[cellKey];
-                          final isSoftThunk = softThunkCellKey == cellKey;
+              return Center(
+                child: SizedBox(
+                  width: totalWidth,
+                  height: totalHeight,
+                  child: MouseRegion(
+                    onHover: (event) {
+                      final cell = resolveCell(event.localPosition);
+                      if (cell != null) {
+                        onHoverCell?.call(cell.$1, cell.$2);
+                      } else {
+                        onHoverCell?.call(null, null);
+                      }
+                    },
+                    onExit: (_) => onHoverCell?.call(null, null),
+                    child: Listener(
+                      onPointerMove: (event) {
+                        final cell = resolveCell(event.localPosition);
+                        if (cell != null) {
+                          onHoverCell?.call(cell.$1, cell.$2);
+                        }
+                      },
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          // Base Grid Layer
+                          GridView.builder(
+                            physics: const NeverScrollableScrollPhysics(),
+                            gridDelegate:
+                                SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: board.width,
+                              crossAxisSpacing: cellSpacing,
+                              mainAxisSpacing: cellSpacing,
+                              childAspectRatio: 1.0,
+                            ),
+                            itemCount: board.width * board.height,
+                            itemBuilder: (context, index) {
+                              final x = index % board.width;
+                              final y = index ~/ board.width;
+                              final cellKey = '$x,$y';
+                              final tile = board.get(x, y);
+                              final isBlooming =
+                                  bloomingCellKeys.contains(cellKey);
+                              final absorbingPrime = absorbingPrimes[cellKey];
+                              final isSoftThunk = softThunkCellKey == cellKey;
 
-                          // FTUE Spotlight: dim other cells if FTUE is active
-                          final isFtueTarget =
-                              ftueTarget != null && ftueTarget == (x, y);
-                          final isDimmedByFtue =
-                              ftueTarget != null && !isFtueTarget;
+                              // FTUE Spotlight: dim other cells if FTUE is active
+                              final isFtueTarget =
+                                  ftueTarget != null && ftueTarget == (x, y);
+                              final isDimmedByFtue =
+                                  ftueTarget != null && !isFtueTarget;
 
-                          // Idle Hint spotlight
-                          final isIdleHint = idleHintTarget != null &&
-                              idleHintTarget == (x, y);
+                              // Idle Hint spotlight
+                              final isIdleHint = idleHintTarget != null &&
+                                  idleHintTarget == (x, y);
 
-                          final String semanticsLabel = tile == null
-                              ? 'Empty cell at row ${y + 1}, column ${x + 1}'
-                              : tile.isStoneBlocker
-                                  ? 'Stone blocker at row ${y + 1}, column ${x + 1}'
-                                  : tile.isFrozen
-                                      ? 'Frozen tile with ${tile.iceLayers} ice layers, factors ${tile.primeIndices.map((p) => PrimePool.getPrime(p)).join(", ")} at row ${y + 1}, column ${x + 1}'
-                                      : 'Tile with value ${tile.value}, factors ${tile.primeIndices.map((p) => PrimePool.getPrime(p)).join(", ")} at row ${y + 1}, column ${x + 1}';
+                              final String semanticsLabel = tile == null
+                                  ? 'Empty cell at row ${y + 1}, column ${x + 1}'
+                                  : tile.isStoneBlocker
+                                      ? 'Stone blocker at row ${y + 1}, column ${x + 1}'
+                                      : tile.isFrozen
+                                          ? 'Frozen tile with ${tile.iceLayers} ice layers, factors ${tile.primeIndices.map((p) => PrimePool.getPrime(p)).join(", ")} at row ${y + 1}, column ${x + 1}'
+                                          : 'Tile with value ${tile.value}, factors ${tile.primeIndices.map((p) => PrimePool.getPrime(p)).join(", ")} at row ${y + 1}, column ${x + 1}';
 
-                          return Semantics(
-                            label: semanticsLabel,
-                            button: tile != null,
-                            child: GestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              onTap: () => onCellTap(x, y),
-                              child: AnimatedContainer(
-                                duration: const Duration(milliseconds: 140),
-                                transform: isBlooming
-                                    ? Matrix4.diagonal3Values(1.18, 1.18, 1.0)
-                                    : (isSoftThunk
-                                        ? Matrix4.translationValues(
-                                            3.0, 0.0, 0.0)
-                                        : Matrix4.identity()),
-                                decoration: BoxDecoration(
-                                  color: tile == null
-                                      ? const Color(0x240A1028)
-                                      : (absorbingPrime != null
-                                          ? PrimalColors.getPrimeColor(
-                                                  absorbingPrime)
-                                              .withAlpha(50)
-                                          : (isBlooming
-                                              ? const Color(0x33FFD54F)
-                                              : Colors.transparent)),
-                                  borderRadius: BorderRadius.circular(14),
-                                  border: Border.all(
-                                    color: absorbingPrime != null
-                                        ? PrimalColors.getPrimeColor(
-                                            absorbingPrime)
-                                        : (isBlooming
-                                            ? const Color(0xFFFFD54F)
-                                            : (isFtueTarget
-                                                ? const Color(0xFF00E5FF)
-                                                : (isIdleHint
-                                                    ? const Color(0xFFFFD54F)
-                                                    : (tile == null
+                              return Semantics(
+                                label: semanticsLabel,
+                                button: tile != null,
+                                child: GestureDetector(
+                                  behavior: HitTestBehavior.opaque,
+                                  onTap: () => onCellTap(x, y),
+                                  child: AnimatedContainer(
+                                    duration: const Duration(milliseconds: 140),
+                                    transform: isBlooming
+                                        ? Matrix4.diagonal3Values(
+                                            1.18, 1.18, 1.0)
+                                        : (isSoftThunk
+                                            ? Matrix4.translationValues(
+                                                3.0, 0.0, 0.0)
+                                            : Matrix4.identity()),
+                                    decoration: BoxDecoration(
+                                      color: tile == null
+                                          ? const Color(0x240A1028)
+                                          : (absorbingPrime != null
+                                              ? PrimalColors.getPrimeColor(
+                                                      absorbingPrime)
+                                                  .withAlpha(50)
+                                              : (isBlooming
+                                                  ? const Color(0x33FFD54F)
+                                                  : Colors.transparent)),
+                                      borderRadius: BorderRadius.circular(14),
+                                      border: Border.all(
+                                        color: absorbingPrime != null
+                                            ? PrimalColors.getPrimeColor(
+                                                absorbingPrime)
+                                            : (isBlooming
+                                                ? const Color(0xFFFFD54F)
+                                                : (isFtueTarget
+                                                    ? const Color(0xFF00E5FF)
+                                                    : (isIdleHint
                                                         ? const Color(
-                                                            0x1A8CB4FF)
-                                                        : const Color(
-                                                            0x14FFFFFF))))),
-                                    width:
-                                        (isBlooming || absorbingPrime != null)
+                                                            0xFFFFD54F)
+                                                        : (tile == null
+                                                            ? const Color(
+                                                                0x1A8CB4FF)
+                                                            : const Color(
+                                                                0x14FFFFFF))))),
+                                        width: (isBlooming ||
+                                                absorbingPrime != null)
                                             ? 3.0
                                             : ((isFtueTarget || isIdleHint)
                                                 ? 2.5
                                                 : 1.0),
-                                  ),
-                                  boxShadow: [
-                                    if (absorbingPrime != null)
-                                      BoxShadow(
-                                        color: PrimalColors.getPrimeColor(
-                                                absorbingPrime)
-                                            .withAlpha(200),
-                                        blurRadius: 22,
-                                        spreadRadius: 4,
-                                      )
-                                    else if (isBlooming)
-                                      const BoxShadow(
-                                        color: Color(0xCCFFD54F),
-                                        blurRadius: 20,
-                                        spreadRadius: 3,
-                                      )
-                                    else if (isFtueTarget)
-                                      const BoxShadow(
-                                        color: Color(0x8000E5FF),
-                                        blurRadius: 12,
-                                        spreadRadius: 2,
-                                      )
-                                    else if (isIdleHint)
-                                      const BoxShadow(
-                                        color: Color(0x80FFD54F),
-                                        blurRadius: 10,
-                                        spreadRadius: 1,
                                       ),
-                                  ],
-                                ),
-                                child: Opacity(
-                                  opacity: isDimmedByFtue ? 0.35 : 1.0,
-                                  child: Stack(
-                                    alignment: Alignment.center,
-                                    children: [
-                                      if (tile != null)
-                                        CustomPaint(
-                                          size: Size(cellSize, cellSize),
-                                          painter: TilePainter(
-                                            tile: tile,
-                                            activePrimeIndex: activePrimeIndex,
-                                            absorbingPrimeIndex: absorbingPrime,
-                                            pulsePhase: pulsePhase,
-                                            isBlooming: isBlooming,
-                                            mathMode: mathMode,
-                                            colorblindMode: colorblindMode,
-                                            textDirection:
-                                                Directionality.of(context),
+                                      boxShadow: [
+                                        if (absorbingPrime != null)
+                                          BoxShadow(
+                                            color: PrimalColors.getPrimeColor(
+                                                    absorbingPrime)
+                                                .withAlpha(200),
+                                            blurRadius: 22,
+                                            spreadRadius: 4,
+                                          )
+                                        else if (isBlooming)
+                                          const BoxShadow(
+                                            color: Color(0xCCFFD54F),
+                                            blurRadius: 20,
+                                            spreadRadius: 3,
+                                          )
+                                        else if (isFtueTarget)
+                                          const BoxShadow(
+                                            color: Color(0x8000E5FF),
+                                            blurRadius: 12,
+                                            spreadRadius: 2,
+                                          )
+                                        else if (isIdleHint)
+                                          const BoxShadow(
+                                            color: Color(0x80FFD54F),
+                                            blurRadius: 10,
+                                            spreadRadius: 1,
                                           ),
-                                        ),
+                                      ],
+                                    ),
+                                    child: Opacity(
+                                      opacity: isDimmedByFtue ? 0.35 : 1.0,
+                                      child: Stack(
+                                        alignment: Alignment.center,
+                                        children: [
+                                          if (tile != null)
+                                            CustomPaint(
+                                              size: Size(cellSize, cellSize),
+                                              painter: TilePainter(
+                                                tile: tile,
+                                                activePrimeIndex:
+                                                    activePrimeIndex,
+                                                absorbingPrimeIndex:
+                                                    absorbingPrime,
+                                                pulsePhase: pulsePhase,
+                                                isBlooming: isBlooming,
+                                                mathMode: mathMode,
+                                                colorblindMode: colorblindMode,
+                                                textDirection:
+                                                    Directionality.of(context),
+                                              ),
+                                            ),
 
-                                      // Elegant pulsating ripple indicator on FTUE target
-                                      if (isFtueTarget)
-                                        _FtueRippleIndicator(
-                                          pulsePhase: pulsePhase,
-                                          cellSize: cellSize,
-                                        ),
-                                    ],
+                                          // Elegant pulsating ripple indicator on FTUE target
+                                          if (isFtueTarget)
+                                            _FtueRippleIndicator(
+                                              pulsePhase: pulsePhase,
+                                              cellSize: cellSize,
+                                            ),
+                                        ],
+                                      ),
+                                    ),
                                   ),
+                                ),
+                              );
+                            },
+                          ),
+
+                          // Interactive VFX Overlay Layer (Projectiles, Detonations, Contagion Beams)
+                          if (vfxManager != null)
+                            Positioned.fill(
+                              child: IgnorePointer(
+                                child: AnimatedBuilder(
+                                  animation: vfxManager!,
+                                  builder: (context, _) {
+                                    return CustomPaint(
+                                      painter: BoardVfxPainter(
+                                        projectiles: vfxManager!.projectiles,
+                                        explosions: vfxManager!.explosions,
+                                        blastWaves: vfxManager!.blastWaves,
+                                        contagionBeams:
+                                            vfxManager!.contagionBeams,
+                                        celebrations: vfxManager!.celebrations,
+                                        boardWidth: board.width,
+                                        boardHeight: board.height,
+                                        targetedX: vfxManager!.targetedX,
+                                        targetedY: vfxManager!.targetedY,
+                                        isTargetValid:
+                                            vfxManager!.isTargetValid,
+                                        targetedPrimeIndex:
+                                            vfxManager!.targetedPrimeIndex,
+                                        laserPulse: vfxManager!.laserPulse,
+                                        pulsePhase: pulsePhase,
+                                      ),
+                                    );
+                                  },
                                 ),
                               ),
                             ),
-                          );
-                        },
+
+                          // Dynamic Floating 3D Text Overlay
+                          for (final item in floatingTexts)
+                            _buildFloatingText(
+                                item, constraints, cellSize, cellSpacing),
+                        ],
                       ),
-
-                      // Interactive VFX Overlay Layer (Projectiles, Detonations, Contagion Beams)
-                      if (vfxManager != null)
-                        Positioned.fill(
-                          child: IgnorePointer(
-                            child: AnimatedBuilder(
-                              animation: vfxManager!,
-                              builder: (context, _) {
-                                return CustomPaint(
-                                  painter: BoardVfxPainter(
-                                    projectiles: vfxManager!.projectiles,
-                                    explosions: vfxManager!.explosions,
-                                    blastWaves: vfxManager!.blastWaves,
-                                    contagionBeams: vfxManager!.contagionBeams,
-                                    celebrations: vfxManager!.celebrations,
-                                    boardWidth: board.width,
-                                    boardHeight: board.height,
-                                    targetedX: vfxManager!.targetedX,
-                                    targetedY: vfxManager!.targetedY,
-                                    isTargetValid: vfxManager!.isTargetValid,
-                                    targetedPrimeIndex:
-                                        vfxManager!.targetedPrimeIndex,
-                                    laserPulse: vfxManager!.laserPulse,
-                                    pulsePhase: pulsePhase,
-                                  ),
-                                );
-                              },
-                            ),
-                          ),
-                        ),
-
-                      // Dynamic Floating 3D Text Overlay
-                      for (final item in floatingTexts)
-                        _buildFloatingText(
-                            item, constraints, cellSize, cellSpacing),
-                    ],
+                    ),
                   ),
                 ),
               );
