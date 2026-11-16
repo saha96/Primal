@@ -4,7 +4,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../state/settings_controller.dart';
 import '../../storage/player_profile.dart';
 import '../../theme/primal_colors.dart';
-import '../rendering/fantasy_landscape_painter.dart';
+import '../rendering/realm_background_painter.dart';
 
 /// Stage Realm Metadata
 class StageRealm {
@@ -101,6 +101,7 @@ class _StageSelectScreenState extends State<StageSelectScreen>
     super.initState();
     widget.profile.addListener(_onProfileChanged);
     _scrollController = ScrollController();
+    _scrollController.addListener(_onScrollChanged);
     _pulseController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1400),
@@ -120,6 +121,19 @@ class _StageSelectScreenState extends State<StageSelectScreen>
     });
   }
 
+  void _onScrollChanged() {
+    if (mounted) {
+      final progress = _getRealmProgress();
+      final currentRealmIdx = progress.round() + 1;
+      if (_selectedRealm != currentRealmIdx &&
+          currentRealmIdx >= 1 &&
+          currentRealmIdx <= 4) {
+        _selectedRealm = currentRealmIdx;
+      }
+      setState(() {});
+    }
+  }
+
   void _onProfileChanged() {
     if (mounted) {
       setState(() {});
@@ -129,9 +143,27 @@ class _StageSelectScreenState extends State<StageSelectScreen>
   @override
   void dispose() {
     widget.profile.removeListener(_onProfileChanged);
+    _scrollController.removeListener(_onScrollChanged);
     _scrollController.dispose();
     _pulseController.dispose();
     super.dispose();
+  }
+
+  double _getRealmProgress() {
+    if (!_scrollController.hasClients) return 0.0;
+    final offset = _scrollController.offset.clamp(0.0, 15000.0);
+    // Smooth piece-wise linear mapping between realm milestones
+    // 0 -> Realm 1 (offset 0)
+    // 1 -> Realm 2 (offset 1680)
+    // 2 -> Realm 3 (offset 4200)
+    // 3 -> Realm 4 (offset 7560)
+    if (offset <= 1680) {
+      return (offset / 1680).clamp(0.0, 1.0);
+    } else if (offset <= 4200) {
+      return 1.0 + ((offset - 1680) / (4200 - 1680)).clamp(0.0, 1.0);
+    } else {
+      return 2.0 + ((offset - 4200) / (7560 - 4200)).clamp(0.0, 1.0);
+    }
   }
 
   StageRealm _realmForStage(int stage) {
@@ -154,19 +186,23 @@ class _StageSelectScreenState extends State<StageSelectScreen>
           backgroundColor: const Color(0xFF070B1A),
           body: Stack(
             children: [
-              // Background celestial atmosphere
+              // Dynamic Procedural Realm Background that seamlessly morphs as the player scrolls
               Positioned.fill(
-                child: Image.asset(
-                  'assets/images/fantasy_bg_portrait.jpg',
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => CustomPaint(
-                    painter: FantasyLandscapePainter(animationPhase: 0.5),
-                  ),
-                ),
-              ),
-              Positioned.fill(
-                child: Container(
-                  color: const Color(0xE6060B1E),
+                child: AnimatedBuilder(
+                  animation: _pulseController,
+                  builder: (context, _) {
+                    final progress = _getRealmProgress();
+                    final offset = _scrollController.hasClients
+                        ? _scrollController.offset
+                        : 0.0;
+                    return CustomPaint(
+                      painter: RealmBackgroundPainter(
+                        realmProgress: progress,
+                        scrollOffset: offset,
+                        animationPhase: _pulseController.value,
+                      ),
+                    );
+                  },
                 ),
               ),
 

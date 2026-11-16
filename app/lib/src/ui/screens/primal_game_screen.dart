@@ -269,6 +269,50 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
   }
 
   /// Sequential Domino Cascade with Game Juice, Floating Numbers & Screen Shake
+  void _onCellHover(int? x, int? y) {
+    if (_isAnimating || x == null || y == null) {
+      _vfxManager.clearAim();
+      return;
+    }
+    final armedPrime = _controller.state.shotQueue.isNotEmpty
+        ? _controller.state.shotQueue.first
+        : null;
+    final targetTile = _displayBoard.get(x, y);
+
+    bool isValid = false;
+    if (armedPrime != null &&
+        targetTile != null &&
+        !targetTile.isStoneBlocker) {
+      isValid = targetTile.containsPrime(armedPrime) ||
+          PrimePool.isWildcard(armedPrime);
+    }
+
+    _vfxManager.updateAim(
+      targetX: x,
+      targetY: y,
+      isValid: isValid,
+      primeIndex: armedPrime,
+    );
+  }
+
+  ({int x, int y, int primeIndex})? _findClosestPopped(
+    List<({int x, int y, int primeIndex})> candidates,
+    int targetX,
+    int targetY,
+  ) {
+    if (candidates.isEmpty) return null;
+    ({int x, int y, int primeIndex})? best;
+    int bestDist = 999999;
+    for (final c in candidates) {
+      final dist = (c.x - targetX).abs() + (c.y - targetY).abs();
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = c;
+      }
+    }
+    return best;
+  }
+
   Future<void> _handleCellTap(int x, int y) async {
     _resetInactivityTimer();
     setState(() {
@@ -346,20 +390,18 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
       _floatingTexts.clear();
     });
 
-    final stepResult = _controller.fire(x, y);
-
     // ─────────────────────────────────────────────────────────────
-    // STEP 1: Launch Projectile Animation & Magnetic Intake
+    // STEP 1: Launch Laser Aim Pulse & Projectile Animation
     // ─────────────────────────────────────────────────────────────
-    _sound.onShotFired(armedPrime);
-    _vfxManager.spawnShotProjectile(
+    _vfxManager.triggerLaserShot(
       targetX: x,
       targetY: y,
       primeIndex: armedPrime,
     );
+    _sound.onShotFired(armedPrime);
 
     // Magnetic intake anticipation on target tile
-    await Future.delayed(_motionDelay(120));
+    await Future.delayed(_motionDelay(110));
     if (!mounted) return;
     setState(() {
       _absorbingCellPrimes['$x,$y'] = armedPrime;
@@ -371,6 +413,8 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
       _absorbingCellPrimes.remove('$x,$y');
       _bloomingCellKeys.remove('$x,$y');
     });
+
+    final stepResult = _controller.fire(x, y);
 
     // ─────────────────────────────────────────────────────────────
     // STEP 2: Initial Target Tile Impact & Detonation (Wave 0 / Wave 1)
@@ -441,6 +485,8 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
           x: event.x,
           y: event.y,
           primeIndex: event.primeIndex,
+          wave: event.wave,
+          maxRadius: 1.5,
         );
         lastPoppedLocations
             .add((x: event.x, y: event.y, primeIndex: event.primeIndex));
@@ -463,7 +509,8 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
           _statusText = 'Wave 1: Crystal detonated!';
         });
 
-        await Future.delayed(_motionDelay(80));
+        // Visible propagation window for the radial shockwave to reach neighbors
+        await Future.delayed(_motionDelay(140));
         if (!mounted) return;
       }
     }
@@ -479,9 +526,6 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
     final sortedWaves = remainingWaves.toList()..sort();
 
     for (final wave in sortedWaves) {
-      await Future.delayed(_motionDelay(80));
-      if (!mounted) return;
-
       final waveDivides = events
           .whereType<TileDividedEvent>()
           .where((e) => e.wave == wave)
@@ -510,11 +554,45 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
         });
       }
 
+      // 1. Kinetic energy propagation: Spawn visible shockwave beams from parent pops to affected neighbors!
+      for (final divide in waveDivides) {
+        final parent =
+            _findClosestPopped(lastPoppedLocations, divide.x, divide.y);
+        if (parent != null) {
+          _vfxManager.spawnContagionBeam(
+            sourceX: parent.x,
+            sourceY: parent.y,
+            targetX: divide.x,
+            targetY: divide.y,
+            primeIndex: parent.primeIndex,
+          );
+        }
+      }
+      for (final pop in wavePops) {
+        final parent = _findClosestPopped(lastPoppedLocations, pop.x, pop.y);
+        if (parent != null) {
+          _vfxManager.spawnContagionBeam(
+            sourceX: parent.x,
+            sourceY: parent.y,
+            targetX: pop.x,
+            targetY: pop.y,
+            primeIndex: parent.primeIndex,
+          );
+        }
+      }
+
+      // Brief travel time for shockwave beam to reach neighbor cells
+      if (waveDivides.isNotEmpty || wavePops.isNotEmpty) {
+        await Future.delayed(_motionDelay(120));
+        if (!mounted) return;
+      }
+
       // Stone blocker destruction
       for (final stone in stoneDestructions) {
         _sound.onCrystalPopped(0, wave);
         _vfxManager.spawnExplosion(x: stone.x, y: stone.y, primeIndex: 0);
-        _vfxManager.spawnBlastWave(x: stone.x, y: stone.y, primeIndex: 0);
+        _vfxManager.spawnBlastWave(
+            x: stone.x, y: stone.y, primeIndex: 0, wave: wave);
         setState(() {
           _displayBoard = _displayBoard.set(stone.x, stone.y, null);
           _floatingTexts.add(FloatingPointText(
@@ -529,7 +607,7 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
         if (!mounted) return;
       }
 
-      // 1. Physical shockwave absorption by adjacent neighbor tiles
+      // 2. Physical shockwave absorption by adjacent neighbor tiles
       for (final divide in waveDivides) {
         _absorbingCellPrimes['${divide.x},${divide.y}'] =
             divide.removedPrimeIndex;
@@ -542,16 +620,15 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
 
       if (_absorbingCellPrimes.isNotEmpty) {
         setState(() {});
-        await Future.delayed(_motionDelay(140));
+        await Future.delayed(_motionDelay(110));
         if (!mounted) return;
         setState(() {
           _bloomingCellKeys.clear();
           _absorbingCellPrimes.clear();
-          _absorbingCellPrimes.clear();
         });
       }
 
-      // 2. Apply factor divisions in this wave
+      // 3. Apply factor divisions in this wave
       for (final divide in waveDivides) {
         _sound.onTileDivided(divide.removedPrimeIndex);
         _haptics.onTileDivided();
@@ -568,7 +645,7 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
         if (!mounted) return;
       }
 
-      // 3. Staggered crystal detonations: Each exploded tile sends shockwaves to its neighbors!
+      // 4. Staggered crystal detonations: Each exploded tile sends shockwaves to its neighbors!
       final nextPoppedLocations = <({int x, int y, int primeIndex})>[];
       for (final pop in wavePops) {
         // Critical mass overcharge anticipation!
@@ -576,7 +653,7 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
           _absorbingCellPrimes['${pop.x},${pop.y}'] = pop.primeIndex;
           _bloomingCellKeys.add('${pop.x},${pop.y}');
         });
-        await Future.delayed(_motionDelay(70));
+        await Future.delayed(_motionDelay(65));
         if (!mounted) return;
         setState(() {
           _absorbingCellPrimes.remove('${pop.x},${pop.y}');
@@ -596,6 +673,8 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
           x: pop.x,
           y: pop.y,
           primeIndex: pop.primeIndex,
+          wave: pop.wave,
+          maxRadius: 1.5,
         );
         nextPoppedLocations
             .add((x: pop.x, y: pop.y, primeIndex: pop.primeIndex));
@@ -624,7 +703,7 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
 
         // Micro-stagger between simultaneous pops in the same wave
         if (wavePops.length > 1) {
-          await Future.delayed(_motionDelay(70));
+          await Future.delayed(_motionDelay(85));
           if (!mounted) return;
         }
       }
@@ -634,7 +713,7 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
       }
 
       // Intermission between cascade waves
-      await Future.delayed(_motionDelay(70));
+      await Future.delayed(_motionDelay(120));
       if (!mounted) return;
     }
 
@@ -1232,6 +1311,7 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
                                               _settings.colorblindMode,
                                           vfxManager: _vfxManager,
                                           onCellTap: _handleCellTap,
+                                          onHoverCell: _onCellHover,
                                         ),
                                       ),
                                     ),
@@ -1296,6 +1376,7 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
                                       colorblindMode: _settings.colorblindMode,
                                       vfxManager: _vfxManager,
                                       onCellTap: _handleCellTap,
+                                      onHoverCell: _onCellHover,
                                     ),
                                   ),
                                 ],

@@ -101,6 +101,7 @@ class BlastWaveVfx {
   final int originX;
   final int originY;
   final int primeIndex;
+  final int wave;
   final double maxRadius;
   double progress; // 0.0 .. 1.0
 
@@ -108,7 +109,8 @@ class BlastWaveVfx {
     required this.originX,
     required this.originY,
     required this.primeIndex,
-    this.maxRadius = 1.35,
+    this.wave = 1,
+    this.maxRadius = 1.5,
     this.progress = 0.0,
   });
 
@@ -145,12 +147,64 @@ class BoardVfxManager extends ChangeNotifier {
   final List<ContagionBeamVfx> contagionBeams = [];
   final List<VictoryCelebrationVfx> celebrations = [];
 
+  // Laser Aiming & Interactive Targeting
+  int? targetedX;
+  int? targetedY;
+  bool isTargetValid = false;
+  int? targetedPrimeIndex;
+  double laserPulse = 0.0; // 0.0 .. 1.0 for high-energy firing flash
+
+  bool get hasActiveAim => targetedX != null && targetedY != null;
+
   bool get hasActiveVfx =>
       projectiles.isNotEmpty ||
       explosions.isNotEmpty ||
       blastWaves.isNotEmpty ||
       contagionBeams.isNotEmpty ||
-      celebrations.isNotEmpty;
+      celebrations.isNotEmpty ||
+      laserPulse > 0.0;
+
+  void updateAim({
+    required int? targetX,
+    required int? targetY,
+    required bool isValid,
+    required int? primeIndex,
+  }) {
+    if (targetedX == targetX &&
+        targetedY == targetY &&
+        isTargetValid == isValid &&
+        targetedPrimeIndex == primeIndex) {
+      return;
+    }
+    targetedX = targetX;
+    targetedY = targetY;
+    isTargetValid = isValid;
+    targetedPrimeIndex = primeIndex;
+    notifyListeners();
+  }
+
+  void clearAim() {
+    if (targetedX == null && targetedY == null) return;
+    targetedX = null;
+    targetedY = null;
+    isTargetValid = false;
+    targetedPrimeIndex = null;
+    notifyListeners();
+  }
+
+  void triggerLaserShot({
+    required int targetX,
+    required int targetY,
+    required int primeIndex,
+  }) {
+    laserPulse = 1.0;
+    spawnShotProjectile(
+      targetX: targetX,
+      targetY: targetY,
+      primeIndex: primeIndex,
+    );
+    notifyListeners();
+  }
 
   void spawnShotProjectile({
     required int targetX,
@@ -263,13 +317,15 @@ class BoardVfxManager extends ChangeNotifier {
     required int x,
     required int y,
     required int primeIndex,
-    double maxRadius = 1.35,
+    int wave = 1,
+    double maxRadius = 1.45,
   }) {
     if (reducedMotion) return;
     blastWaves.add(BlastWaveVfx(
       originX: x,
       originY: y,
       primeIndex: primeIndex,
+      wave: wave,
       maxRadius: maxRadius,
     ));
     notifyListeners();
@@ -297,15 +353,20 @@ class BoardVfxManager extends ChangeNotifier {
   void update(double dt) {
     if (!hasActiveVfx) return;
 
-    // Advance projectiles (~180ms total travel time for crisp kinetic flight)
+    // Decay laser firing flash pulse (~160ms)
+    if (laserPulse > 0.0) {
+      laserPulse = (laserPulse - dt / 0.16).clamp(0.0, 1.0);
+    }
+
+    // Advance projectiles (~140ms total travel time for crisp kinetic flight)
     for (final p in projectiles) {
-      p.progress += dt / 0.18;
+      p.progress += dt / 0.14;
     }
     projectiles.removeWhere((p) => p.isFinished);
 
-    // Advance explosions (~380ms duration for dramatic shockwaves & tumbling shards)
+    // Advance explosions (~400ms duration for dramatic shockwaves & tumbling shards)
     for (final e in explosions) {
-      e.progress += dt / 0.38;
+      e.progress += dt / 0.40;
     }
     explosions.removeWhere((e) => e.isFinished);
 

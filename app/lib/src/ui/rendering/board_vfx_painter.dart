@@ -4,10 +4,11 @@ import '../../theme/primal_colors.dart';
 import '../animation/board_vfx_manager.dart';
 
 /// CustomPainter rendering live visual effects:
-/// 1. Radial blast shockwaves rippling into immediate adjacent neighbor cells
-/// 2. Flying shot comet projectiles
-/// 3. Crystalline detonations with expanding shockwaves and tumbling diamond shards
-/// 4. Contagion beams (legacy support)
+/// 1. Interactive Laser Aiming Beam & Holographic Reticle (Hover & Target Lock)
+/// 2. Radial blast shockwaves rippling into immediate adjacent neighbor cells
+/// 3. Flying shot comet projectiles & hyper-beam laser pulses
+/// 4. Crystalline detonations with expanding shockwaves and tumbling diamond shards
+/// 5. Contagion beams / Domino cascade energy arcs
 class BoardVfxPainter extends CustomPainter {
   final List<ProjectileVfx> projectiles;
   final List<ExplosionVfx> explosions;
@@ -17,6 +18,14 @@ class BoardVfxPainter extends CustomPainter {
   final int boardWidth;
   final int boardHeight;
 
+  // Laser Targeting Parameters
+  final int? targetedX;
+  final int? targetedY;
+  final bool isTargetValid;
+  final int? targetedPrimeIndex;
+  final double laserPulse;
+  final double pulsePhase;
+
   BoardVfxPainter({
     required this.projectiles,
     required this.explosions,
@@ -25,6 +34,12 @@ class BoardVfxPainter extends CustomPainter {
     this.celebrations = const [],
     required this.boardWidth,
     required this.boardHeight,
+    this.targetedX,
+    this.targetedY,
+    this.isTargetValid = false,
+    this.targetedPrimeIndex,
+    this.laserPulse = 0.0,
+    this.pulsePhase = 0.0,
   });
 
   Offset _gridToPixel(double gx, double gy, Size size) {
@@ -52,20 +67,23 @@ class BoardVfxPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (boardWidth <= 0 || boardHeight <= 0) return;
 
+    // 0. Draw Interactive Laser Aiming Beam & Reticle (Hover targeting)
+    _drawLaserAim(canvas, size);
+
     // 1. Draw Radial Blast Shockwaves (concussive ripples spreading to adjacent neighbors)
     for (final wave in blastWaves) {
       final originPos = _getCellCenter(wave.originX, wave.originY, size);
       _drawBlastWave(canvas, originPos, wave, size);
     }
 
-    // 2. Draw Contagion Beams (if any)
+    // 2. Draw Contagion Beams / Domino Energy Arcs
     for (final beam in contagionBeams) {
       final sourcePos = _getCellCenter(beam.sourceX, beam.sourceY, size);
       final targetPos = _getCellCenter(beam.targetX, beam.targetY, size);
       _drawContagionBeam(canvas, sourcePos, targetPos, beam);
     }
 
-    // 3. Draw Flying Projectiles (from bottom launcher to target tile)
+    // 3. Draw Flying Projectiles & Laser Shot Pulses
     for (final p in projectiles) {
       final targetPos = _getCellCenter(p.targetX, p.targetY, size);
       final startPos = Offset(targetPos.dx, size.height + 40);
@@ -81,6 +99,264 @@ class BoardVfxPainter extends CustomPainter {
     // 5. Draw Full-Board Victory Celebration (confetti & golden sparkles)
     for (final c in celebrations) {
       _drawVictoryCelebration(canvas, size, c);
+    }
+  }
+
+  void _drawLaserAim(Canvas canvas, Size size) {
+    if (targetedX == null || targetedY == null) return;
+
+    const cellSpacing = 6.0;
+    final totalSpacingX = cellSpacing * (boardWidth - 1);
+    final totalSpacingY = cellSpacing * (boardHeight - 1);
+    final cellWidth = (size.width - totalSpacingX) / boardWidth;
+    final cellHeight = (size.height - totalSpacingY) / boardHeight;
+    final cellSize =
+        (cellWidth < cellHeight ? cellWidth : cellHeight).clamp(44.0, 92.0);
+
+    final targetCenter = _getCellCenter(targetedX!, targetedY!, size);
+    final originPos = Offset(size.width / 2, size.height + 35);
+
+    if (isTargetValid) {
+      final prime = targetedPrimeIndex ?? 0;
+      final color = PrimalColors.getPrimeColor(prime);
+      final lightColor = PrimalColors.getPrimeLightTint(prime);
+
+      // --- A. LASER FIRING HYPER-BEAM FLASH (when shot is fired) ---
+      if (laserPulse > 0.0) {
+        final pulseWidth = (14.0 * laserPulse).clamp(3.0, 16.0);
+        final flashGlow = Paint()
+          ..color = color.withAlpha((laserPulse * 240).toInt())
+          ..strokeWidth = pulseWidth * 2.2
+          ..strokeCap = StrokeCap.round
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12);
+        canvas.drawLine(originPos, targetCenter, flashGlow);
+
+        final flashCore = Paint()
+          ..color = Colors.white.withAlpha((laserPulse * 255).toInt())
+          ..strokeWidth = pulseWidth
+          ..strokeCap = StrokeCap.round;
+        canvas.drawLine(originPos, targetCenter, flashCore);
+      }
+
+      // --- B. STEADY LASER AIMING BEAM ---
+      // 1. Broad outer plasma beam
+      final beamGlow = Paint()
+        ..color = color.withAlpha(95 + (pulsePhase * 45).toInt())
+        ..strokeWidth = 6.0
+        ..strokeCap = StrokeCap.round
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6);
+      canvas.drawLine(originPos, targetCenter, beamGlow);
+
+      // 2. Neon laser core wire
+      final beamCore = Paint()
+        ..color = lightColor.withAlpha(220)
+        ..strokeWidth = 2.4
+        ..strokeCap = StrokeCap.round;
+      canvas.drawLine(originPos, targetCenter, beamCore);
+
+      // 3. Bright white central laser line
+      final beamWire = Paint()
+        ..color = Colors.white.withAlpha(240)
+        ..strokeWidth = 1.0
+        ..strokeCap = StrokeCap.round;
+      canvas.drawLine(originPos, targetCenter, beamWire);
+
+      // 4. Kinetic energy pulses flowing along the laser beam towards the target
+      const int energyBeadCount = 4;
+      for (int i = 0; i < energyBeadCount; i++) {
+        final beadT = (pulsePhase + (i / energyBeadCount)) % 1.0;
+        final beadPos = Offset.lerp(originPos, targetCenter, beadT)!;
+        final beadGlow = Paint()
+          ..color = Colors.white
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3);
+        canvas.drawCircle(beadPos, 2.5, beadGlow);
+      }
+
+      // --- C. HOLOGRAPHIC TARGETING RETICLE ---
+      final halfSize = cellSize / 2 + 3.0;
+      final bracketLen = cellSize * 0.22;
+      final bracketPaint = Paint()
+        ..color = lightColor
+        ..strokeWidth = 2.6
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round;
+
+      // Top-Left bracket: ┌
+      canvas.drawLine(
+        Offset(targetCenter.dx - halfSize,
+            targetCenter.dy - halfSize + bracketLen),
+        Offset(targetCenter.dx - halfSize, targetCenter.dy - halfSize),
+        bracketPaint,
+      );
+      canvas.drawLine(
+        Offset(targetCenter.dx - halfSize, targetCenter.dy - halfSize),
+        Offset(targetCenter.dx - halfSize + bracketLen,
+            targetCenter.dy - halfSize),
+        bracketPaint,
+      );
+
+      // Top-Right bracket: ┐
+      canvas.drawLine(
+        Offset(targetCenter.dx + halfSize,
+            targetCenter.dy - halfSize + bracketLen),
+        Offset(targetCenter.dx + halfSize, targetCenter.dy - halfSize),
+        bracketPaint,
+      );
+      canvas.drawLine(
+        Offset(targetCenter.dx + halfSize, targetCenter.dy - halfSize),
+        Offset(targetCenter.dx + halfSize - bracketLen,
+            targetCenter.dy - halfSize),
+        bracketPaint,
+      );
+
+      // Bottom-Left bracket: └
+      canvas.drawLine(
+        Offset(targetCenter.dx - halfSize,
+            targetCenter.dy + halfSize - bracketLen),
+        Offset(targetCenter.dx - halfSize, targetCenter.dy + halfSize),
+        bracketPaint,
+      );
+      canvas.drawLine(
+        Offset(targetCenter.dx - halfSize, targetCenter.dy + halfSize),
+        Offset(targetCenter.dx - halfSize + bracketLen,
+            targetCenter.dy + halfSize),
+        bracketPaint,
+      );
+
+      // Bottom-Right bracket: ┘
+      canvas.drawLine(
+        Offset(targetCenter.dx + halfSize,
+            targetCenter.dy + halfSize - bracketLen),
+        Offset(targetCenter.dx + halfSize, targetCenter.dy + halfSize),
+        bracketPaint,
+      );
+      canvas.drawLine(
+        Offset(targetCenter.dx + halfSize, targetCenter.dy + halfSize),
+        Offset(targetCenter.dx + halfSize - bracketLen,
+            targetCenter.dy + halfSize),
+        bracketPaint,
+      );
+
+      // Rotating inner diamond lock-on crosshair
+      final diamondRadius = cellSize * 0.18 * (0.92 + 0.08 * pulsePhase);
+      final diamondAngle = pulsePhase * math.pi;
+      final diamondPath = Path();
+      for (int i = 0; i < 4; i++) {
+        final a = diamondAngle + (i * math.pi / 2);
+        final pt = Offset(
+          targetCenter.dx + diamondRadius * math.cos(a),
+          targetCenter.dy + diamondRadius * math.sin(a),
+        );
+        if (i == 0) {
+          diamondPath.moveTo(pt.dx, pt.dy);
+        } else {
+          diamondPath.lineTo(pt.dx, pt.dy);
+        }
+      }
+      diamondPath.close();
+
+      final diamondPaint = Paint()
+        ..color = Colors.white.withAlpha(200)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.4;
+      canvas.drawPath(diamondPath, diamondPaint);
+
+      // Concentric targeting aura circle
+      final auraPaint = Paint()
+        ..color = color.withAlpha((70 + 35 * pulsePhase).toInt())
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4);
+      canvas.drawCircle(targetCenter, halfSize * 0.95, auraPaint);
+    } else {
+      // --- INVALID TARGET / OUT OF RANGE / NO FACTOR ---
+      const warningColor = Color(0xFFFF1744);
+
+      // 1. Faint dashed/translucent warning beam
+      final warnBeam = Paint()
+        ..color = warningColor.withAlpha(85)
+        ..strokeWidth = 1.6
+        ..strokeCap = StrokeCap.round;
+      canvas.drawLine(originPos, targetCenter, warnBeam);
+
+      // 2. Red corner brackets
+      final halfSize = cellSize / 2 + 2.0;
+      final bracketLen = cellSize * 0.18;
+      final warnBracket = Paint()
+        ..color = warningColor.withAlpha(180)
+        ..strokeWidth = 2.0
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round;
+
+      // Brackets
+      canvas.drawLine(
+        Offset(targetCenter.dx - halfSize,
+            targetCenter.dy - halfSize + bracketLen),
+        Offset(targetCenter.dx - halfSize, targetCenter.dy - halfSize),
+        warnBracket,
+      );
+      canvas.drawLine(
+        Offset(targetCenter.dx - halfSize, targetCenter.dy - halfSize),
+        Offset(targetCenter.dx - halfSize + bracketLen,
+            targetCenter.dy - halfSize),
+        warnBracket,
+      );
+      canvas.drawLine(
+        Offset(targetCenter.dx + halfSize,
+            targetCenter.dy - halfSize + bracketLen),
+        Offset(targetCenter.dx + halfSize, targetCenter.dy - halfSize),
+        warnBracket,
+      );
+      canvas.drawLine(
+        Offset(targetCenter.dx + halfSize, targetCenter.dy - halfSize),
+        Offset(targetCenter.dx + halfSize - bracketLen,
+            targetCenter.dy - halfSize),
+        warnBracket,
+      );
+      canvas.drawLine(
+        Offset(targetCenter.dx - halfSize,
+            targetCenter.dy + halfSize - bracketLen),
+        Offset(targetCenter.dx - halfSize, targetCenter.dy + halfSize),
+        warnBracket,
+      );
+      canvas.drawLine(
+        Offset(targetCenter.dx - halfSize, targetCenter.dy + halfSize),
+        Offset(targetCenter.dx - halfSize + bracketLen,
+            targetCenter.dy + halfSize),
+        warnBracket,
+      );
+      canvas.drawLine(
+        Offset(targetCenter.dx + halfSize,
+            targetCenter.dy + halfSize - bracketLen),
+        Offset(targetCenter.dx + halfSize, targetCenter.dy + halfSize),
+        warnBracket,
+      );
+      canvas.drawLine(
+        Offset(targetCenter.dx + halfSize, targetCenter.dy + halfSize),
+        Offset(targetCenter.dx + halfSize - bracketLen,
+            targetCenter.dy + halfSize),
+        warnBracket,
+      );
+
+      // Centered barred indicator: diagonal slash 🚫
+      final slashRadius = cellSize * 0.22;
+      final slashPaint = Paint()
+        ..color = warningColor.withAlpha(220)
+        ..strokeWidth = 2.4
+        ..strokeCap = StrokeCap.round;
+      canvas.drawLine(
+        Offset(targetCenter.dx - slashRadius, targetCenter.dy - slashRadius),
+        Offset(targetCenter.dx + slashRadius, targetCenter.dy + slashRadius),
+        slashPaint,
+      );
+      canvas.drawCircle(
+        targetCenter,
+        slashRadius * 1.15,
+        Paint()
+          ..color = warningColor.withAlpha(160)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.6,
+      );
     }
   }
 

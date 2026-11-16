@@ -91,9 +91,9 @@ void main() {
 
     // Advance frames through the animation queue
     await tester.pump(const Duration(milliseconds: 100));
-    await tester.pump(const Duration(milliseconds: 300));
-    await tester.pump(const Duration(milliseconds: 500));
-    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 800));
 
     // Verify Victory Dialog appears!
     expect(find.byType(VictoryDialog), findsOneWidget);
