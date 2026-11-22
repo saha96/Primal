@@ -395,7 +395,7 @@ packages:
       path: "../packages/primal_core"
       relative: true
     source: path
-    version: "0.7.0"
+    version: "0.8.0"
   pub_semver:
     dependency: transitive
     description:
