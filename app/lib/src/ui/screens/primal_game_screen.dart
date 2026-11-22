@@ -178,9 +178,8 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
 
   void _triggerScreenShake(int wave) {
     if (_settings.reducedMotion) return;
-    if (wave < 2) return;
-    // Stronger shake for higher waves so each link in the chain feels impactful
-    _shakeIntensity = (wave * 3.8).clamp(5.0, 16.0);
+    // Deliver tactile rumble on every pop, escalating on cascades
+    _shakeIntensity = (wave * 3.4 + 2.5).clamp(4.0, 16.0);
     _shakeAnimationController.forward(from: 0.0);
   }
 
@@ -236,25 +235,14 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
 
     if (_controller.mode == GameMode.endless) {
       if (_controller.overdriveActive) {
-        _statusText = '⚡ OVERDRIVE: Conveyor frozen! Blast incoming tiles!';
+        _statusText = '⚡ OVERDRIVE: Cascades active! Extra score & frozen rows!';
       } else {
-        // Check if tiles have breached the danger zone (row height - 2 or lower)
-        bool hasDangerTile = false;
-        final h = _displayBoard.height;
-        for (int x = 0; x < _displayBoard.width; x++) {
-          if (_displayBoard.get(x, h - 2) != null ||
-              _displayBoard.get(x, h - 1) != null) {
-            hasDangerTile = true;
-            break;
-          }
-        }
-        if (hasDangerTile) {
-          _statusText =
-              '⚠️ DANGER: Tiles near bottom threshold! Destroy lowest tiles!';
+        final moves = _controller.state.shotsUntilRow;
+        if (moves <= 1) {
+          _statusText = '⚠️ WARNING: New row incoming on next shot! Clear lower tiles!';
         } else {
-          final moves = _controller.state.shotsUntilRow;
           _statusText =
-              '⚡ Incoming row in: $moves shot${moves == 1 ? "" : "s"} · Combos freeze descent!';
+              '⚡ CONTINUUM: Incoming row in $moves shots · Combos freeze descent!';
         }
       }
       return;
@@ -538,6 +526,15 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
       }
 
       // 1. Detonations: Pop all crystals in this wave with visceral audio-visual punch
+      if (lastPoppedLocations.isNotEmpty && wavePops.length > 1) {
+        final origin = lastPoppedLocations.first;
+        wavePops.sort((a, b) {
+          final da = (a.x - origin.x).abs() + (a.y - origin.y).abs();
+          final db = (b.x - origin.x).abs() + (b.y - origin.y).abs();
+          return da.compareTo(db);
+        });
+      }
+
       final currentWavePops = <({int x, int y, int primeIndex})>[];
       for (final pop in wavePops) {
         // Pre-detonation bloom
@@ -567,7 +564,7 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
           y: pop.y,
           primeIndex: pop.primeIndex,
           wave: pop.wave,
-          maxRadius: 1.5,
+          maxRadius: 2.2,
         );
         currentWavePops.add((x: pop.x, y: pop.y, primeIndex: pop.primeIndex));
 
@@ -584,7 +581,7 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
             points: wavePoints,
           );
           _floatingTexts.add(FloatingPointText(
-            text: pop.wave >= 3
+            text: pop.wave >= 2
                 ? 'CASCADE x${pop.wave} +$wavePoints!'
                 : '+$wavePoints',
             color: PrimalColors.getPrimeColor(pop.primeIndex),
@@ -592,13 +589,10 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
             gridY: pop.y,
             createdAtSeconds: 0,
           ));
-          _statusText = pop.wave >= 3
-              ? '⚡ WAVE ${pop.wave} CHAIN REACTION!'
-              : 'Wave ${pop.wave}: Crystal detonated!';
         });
 
         if (wavePops.length > 1) {
-          await Future.delayed(_motionDelay(60));
+          await Future.delayed(_motionDelay(200));
           if (!mounted) return;
         }
       }
@@ -734,6 +728,15 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
       _softThunkCellKey = null;
       _isAnimating = false;
     });
+
+    // Settle delay: Brief pause for player to visually absorb the settled board
+    if (_controller.state.isWon ||
+        _controller.state.isGameOver ||
+        (_controller.mode == GameMode.levels &&
+            _controller.state.shotsRemaining <= 0)) {
+      await Future.delayed(_motionDelay(200));
+      if (!mounted) return;
+    }
 
     if (_controller.state.isWon) {
       _sound.onVictory();
@@ -1309,6 +1312,8 @@ class _PrimalGameScreenState extends State<PrimalGameScreen>
                                           colorblindMode:
                                               _settings.colorblindMode,
                                           vfxManager: _vfxManager,
+                                          laserOriginOverride:
+                                              const Offset(-36.0, 160.0),
                                           onCellTap: _handleCellTap,
                                           onHoverCell: _onCellHover,
                                         ),

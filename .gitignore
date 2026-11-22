@@ -46,4 +46,7 @@ key.properties
 
 dist/
 
+# Local feedback and review documents
+docs/feedback/
+
 

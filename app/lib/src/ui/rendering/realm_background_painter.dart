@@ -190,7 +190,7 @@ class RealmBackgroundPainter extends CustomPainter {
   void _drawFarMountains(
       Canvas canvas, double w, double h, RealmPalette palette) {
     // Pure vertical parallax: mountains shift vertically as player journeys through stages
-    final parallaxY = (scrollOffset * 0.02) % (h * 0.18);
+    final parallaxY = (scrollOffset * 0.015).clamp(0.0, h * 0.14);
 
     final path = Path();
     path.moveTo(-w * 0.1, h * 0.60);
@@ -216,7 +216,7 @@ class RealmBackgroundPainter extends CustomPainter {
 
   void _drawNearPeaks(Canvas canvas, double w, double h, RealmPalette palette) {
     // Near peaks move faster vertically than far peaks for strong vertical depth
-    final parallaxY = (scrollOffset * 0.04) % (h * 0.24);
+    final parallaxY = (scrollOffset * 0.03).clamp(0.0, h * 0.20);
 
     final path = Path();
     path.moveTo(-w * 0.1, h * 0.66);

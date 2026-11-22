@@ -37,6 +37,7 @@ class GameBoardView extends StatelessWidget {
   final bool mathMode;
   final bool colorblindMode;
   final BoardVfxManager? vfxManager;
+  final Offset? laserOriginOverride;
   final void Function(int x, int y) onCellTap;
   final void Function(int? x, int? y)? onHoverCell;
 
@@ -54,6 +55,7 @@ class GameBoardView extends StatelessWidget {
     this.mathMode = false,
     this.colorblindMode = false,
     this.vfxManager,
+    this.laserOriginOverride,
     required this.onCellTap,
     this.onHoverCell,
   });
@@ -144,160 +146,166 @@ class GameBoardView extends StatelessWidget {
                       child: Stack(
                         fit: StackFit.expand,
                         children: [
-                          // Base Grid Layer
-                          GridView.builder(
-                            physics: const NeverScrollableScrollPhysics(),
-                            gridDelegate:
-                                SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: board.width,
-                              crossAxisSpacing: cellSpacing,
-                              mainAxisSpacing: cellSpacing,
-                              childAspectRatio: 1.0,
-                            ),
-                            itemCount: board.width * board.height,
-                            itemBuilder: (context, index) {
-                              final x = index % board.width;
-                              final y = index ~/ board.width;
-                              final cellKey = '$x,$y';
-                              final tile = board.get(x, y);
-                              final isBlooming =
-                                  bloomingCellKeys.contains(cellKey);
-                              final absorbingPrime = absorbingPrimes[cellKey];
-                              final isSoftThunk = softThunkCellKey == cellKey;
+                          // Base Grid Layer: Rendered deterministically at exact pixel coordinates
+                          for (int y = 0; y < board.height; y++)
+                            for (int x = 0; x < board.width; x++)
+                              Positioned(
+                                left: x * (cellSize + cellSpacing),
+                                top: y * (cellSize + cellSpacing),
+                                width: cellSize,
+                                height: cellSize,
+                                child: Builder(
+                                  builder: (context) {
+                                    final cellKey = '$x,$y';
+                                    final tile = board.get(x, y);
+                                    final isBlooming =
+                                        bloomingCellKeys.contains(cellKey);
+                                    final absorbingPrime = absorbingPrimes[cellKey];
+                                    final isSoftThunk =
+                                        softThunkCellKey == cellKey;
 
-                              // FTUE Spotlight: dim other cells if FTUE is active
-                              final isFtueTarget =
-                                  ftueTarget != null && ftueTarget == (x, y);
-                              final isDimmedByFtue =
-                                  ftueTarget != null && !isFtueTarget;
+                                    // FTUE Spotlight: dim other cells if FTUE is active
+                                    final isFtueTarget = ftueTarget != null &&
+                                        ftueTarget == (x, y);
+                                    final isDimmedByFtue =
+                                        ftueTarget != null && !isFtueTarget;
 
-                              // Idle Hint spotlight
-                              final isIdleHint = idleHintTarget != null &&
-                                  idleHintTarget == (x, y);
+                                    // Idle Hint spotlight
+                                    final isIdleHint = idleHintTarget != null &&
+                                        idleHintTarget == (x, y);
 
-                              final String semanticsLabel = tile == null
-                                  ? 'Empty cell at row ${y + 1}, column ${x + 1}'
-                                  : tile.isStoneBlocker
-                                      ? 'Stone blocker at row ${y + 1}, column ${x + 1}'
-                                      : tile.isFrozen
-                                          ? 'Frozen tile with ${tile.iceLayers} ice layers, factors ${tile.primeIndices.map((p) => PrimePool.getPrime(p)).join(", ")} at row ${y + 1}, column ${x + 1}'
-                                          : 'Tile with value ${tile.value}, factors ${tile.primeIndices.map((p) => PrimePool.getPrime(p)).join(", ")} at row ${y + 1}, column ${x + 1}';
+                                    final String semanticsLabel = tile == null
+                                        ? 'Empty cell at row ${y + 1}, column ${x + 1}'
+                                        : tile.isStoneBlocker
+                                            ? 'Stone blocker at row ${y + 1}, column ${x + 1}'
+                                            : tile.isFrozen
+                                                ? 'Frozen tile with ${tile.iceLayers} ice layers, factors ${tile.primeIndices.map((p) => PrimePool.getPrime(p)).join(", ")} at row ${y + 1}, column ${x + 1}'
+                                                : 'Tile with value ${tile.value}, factors ${tile.primeIndices.map((p) => PrimePool.getPrime(p)).join(", ")} at row ${y + 1}, column ${x + 1}';
 
-                              return Semantics(
-                                label: semanticsLabel,
-                                button: tile != null,
-                                child: GestureDetector(
-                                  behavior: HitTestBehavior.opaque,
-                                  onTap: () => onCellTap(x, y),
-                                  child: AnimatedContainer(
-                                    duration: const Duration(milliseconds: 140),
-                                    transform: isBlooming
-                                        ? Matrix4.diagonal3Values(
-                                            1.18, 1.18, 1.0)
-                                        : (isSoftThunk
-                                            ? Matrix4.translationValues(
-                                                3.0, 0.0, 0.0)
-                                            : Matrix4.identity()),
-                                    decoration: BoxDecoration(
-                                      color: tile == null
-                                          ? const Color(0x240A1028)
-                                          : (absorbingPrime != null
-                                              ? PrimalColors.getPrimeColor(
+                                    return Semantics(
+                                      label: semanticsLabel,
+                                      button: tile != null,
+                                      child: GestureDetector(
+                                        behavior: HitTestBehavior.opaque,
+                                        onTap: () => onCellTap(x, y),
+                                        child: AnimatedContainer(
+                                          duration:
+                                              const Duration(milliseconds: 140),
+                                          transform: isBlooming
+                                              ? Matrix4.diagonal3Values(
+                                                  1.18, 1.18, 1.0)
+                                              : (isSoftThunk
+                                                  ? Matrix4.translationValues(
+                                                      3.0, 0.0, 0.0)
+                                                  : Matrix4.identity()),
+                                          decoration: BoxDecoration(
+                                            color: tile == null
+                                                ? const Color(0x240A1028)
+                                                : (absorbingPrime != null
+                                                    ? PrimalColors.getPrimeColor(
+                                                            absorbingPrime)
+                                                        .withAlpha(50)
+                                                    : (isBlooming
+                                                        ? const Color(0x33FFD54F)
+                                                        : Colors.transparent)),
+                                            borderRadius:
+                                                BorderRadius.circular(14),
+                                            border: Border.all(
+                                              color: absorbingPrime != null
+                                                  ? PrimalColors.getPrimeColor(
                                                       absorbingPrime)
-                                                  .withAlpha(50)
-                                              : (isBlooming
-                                                  ? const Color(0x33FFD54F)
-                                                  : Colors.transparent)),
-                                      borderRadius: BorderRadius.circular(14),
-                                      border: Border.all(
-                                        color: absorbingPrime != null
-                                            ? PrimalColors.getPrimeColor(
-                                                absorbingPrime)
-                                            : (isBlooming
-                                                ? const Color(0xFFFFD54F)
-                                                : (isFtueTarget
-                                                    ? const Color(0xFF00E5FF)
-                                                    : (isIdleHint
-                                                        ? const Color(
-                                                            0xFFFFD54F)
-                                                        : (tile == null
-                                                            ? const Color(
-                                                                0x1A8CB4FF)
-                                                            : const Color(
-                                                                0x14FFFFFF))))),
-                                        width: (isBlooming ||
-                                                absorbingPrime != null)
-                                            ? 3.0
-                                            : ((isFtueTarget || isIdleHint)
-                                                ? 2.5
-                                                : 1.0),
-                                      ),
-                                      boxShadow: [
-                                        if (absorbingPrime != null)
-                                          BoxShadow(
-                                            color: PrimalColors.getPrimeColor(
-                                                    absorbingPrime)
-                                                .withAlpha(200),
-                                            blurRadius: 22,
-                                            spreadRadius: 4,
-                                          )
-                                        else if (isBlooming)
-                                          const BoxShadow(
-                                            color: Color(0xCCFFD54F),
-                                            blurRadius: 20,
-                                            spreadRadius: 3,
-                                          )
-                                        else if (isFtueTarget)
-                                          const BoxShadow(
-                                            color: Color(0x8000E5FF),
-                                            blurRadius: 12,
-                                            spreadRadius: 2,
-                                          )
-                                        else if (isIdleHint)
-                                          const BoxShadow(
-                                            color: Color(0x80FFD54F),
-                                            blurRadius: 10,
-                                            spreadRadius: 1,
+                                                  : (isBlooming
+                                                      ? const Color(0xFFFFD54F)
+                                                      : (isFtueTarget
+                                                          ? const Color(
+                                                              0xFF00E5FF)
+                                                          : (isIdleHint
+                                                              ? const Color(
+                                                                  0xFFFFD54F)
+                                                              : (tile == null
+                                                                  ? const Color(
+                                                                      0x1A8CB4FF)
+                                                                  : const Color(
+                                                                      0x14FFFFFF))))),
+                                              width: (isBlooming ||
+                                                      absorbingPrime != null)
+                                                  ? 3.0
+                                                  : ((isFtueTarget || isIdleHint)
+                                                      ? 2.5
+                                                      : 1.0),
+                                            ),
+                                            boxShadow: [
+                                              if (absorbingPrime != null)
+                                                BoxShadow(
+                                                  color:
+                                                      PrimalColors.getPrimeColor(
+                                                              absorbingPrime)
+                                                          .withAlpha(200),
+                                                  blurRadius: 22,
+                                                  spreadRadius: 4,
+                                                )
+                                              else if (isBlooming)
+                                                const BoxShadow(
+                                                  color: Color(0xCCFFD54F),
+                                                  blurRadius: 20,
+                                                  spreadRadius: 3,
+                                                )
+                                              else if (isFtueTarget)
+                                                const BoxShadow(
+                                                  color: Color(0x8000E5FF),
+                                                  blurRadius: 12,
+                                                  spreadRadius: 2,
+                                                )
+                                              else if (isIdleHint)
+                                                const BoxShadow(
+                                                  color: Color(0x80FFD54F),
+                                                  blurRadius: 10,
+                                                  spreadRadius: 1,
+                                                ),
+                                            ],
                                           ),
-                                      ],
-                                    ),
-                                    child: Opacity(
-                                      opacity: isDimmedByFtue ? 0.35 : 1.0,
-                                      child: Stack(
-                                        alignment: Alignment.center,
-                                        children: [
-                                          if (tile != null)
-                                            CustomPaint(
-                                              size: Size(cellSize, cellSize),
-                                              painter: TilePainter(
-                                                tile: tile,
-                                                activePrimeIndex:
-                                                    activePrimeIndex,
-                                                absorbingPrimeIndex:
-                                                    absorbingPrime,
-                                                pulsePhase: pulsePhase,
-                                                isBlooming: isBlooming,
-                                                mathMode: mathMode,
-                                                colorblindMode: colorblindMode,
-                                                textDirection:
-                                                    Directionality.of(context),
-                                              ),
-                                            ),
+                                          child: Opacity(
+                                            opacity:
+                                                isDimmedByFtue ? 0.35 : 1.0,
+                                            child: Stack(
+                                              alignment: Alignment.center,
+                                              children: [
+                                                if (tile != null)
+                                                  CustomPaint(
+                                                    size: Size(
+                                                        cellSize, cellSize),
+                                                    painter: TilePainter(
+                                                      tile: tile,
+                                                      activePrimeIndex:
+                                                          activePrimeIndex,
+                                                      absorbingPrimeIndex:
+                                                          absorbingPrime,
+                                                      pulsePhase: pulsePhase,
+                                                      isBlooming: isBlooming,
+                                                      mathMode: mathMode,
+                                                      colorblindMode:
+                                                          colorblindMode,
+                                                      textDirection:
+                                                          Directionality.of(
+                                                              context),
+                                                    ),
+                                                  ),
 
-                                          // Elegant pulsating ripple indicator on FTUE target
-                                          if (isFtueTarget)
-                                            _FtueRippleIndicator(
-                                              pulsePhase: pulsePhase,
-                                              cellSize: cellSize,
+                                                // Elegant pulsating ripple indicator on FTUE target
+                                                if (isFtueTarget)
+                                                  _FtueRippleIndicator(
+                                                    pulsePhase: pulsePhase,
+                                                    cellSize: cellSize,
+                                                  ),
+                                              ],
                                             ),
-                                        ],
+                                          ),
+                                        ),
                                       ),
-                                    ),
-                                  ),
+                                    );
+                                  },
                                 ),
-                              );
-                            },
-                          ),
+                              ),
 
                           // Interactive VFX Overlay Layer (Projectiles, Detonations, Contagion Beams)
                           if (vfxManager != null)
@@ -324,6 +332,8 @@ class GameBoardView extends StatelessWidget {
                                             vfxManager!.targetedPrimeIndex,
                                         laserPulse: vfxManager!.laserPulse,
                                         pulsePhase: pulsePhase,
+                                        cellSizeOverride: cellSize,
+                                        laserOriginOverride: laserOriginOverride,
                                       ),
                                     );
                                   },

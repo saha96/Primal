@@ -58,44 +58,47 @@ class BottomActionBar extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          return SizedBox(
-            width: constraints.maxWidth,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.center,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  // ─────────────────────────────────────────────────────────
-                  // LEFT: "Your Score" Capsule
-                  // ─────────────────────────────────────────────────────────
-                  _buildScoreCapsule(),
-                  const SizedBox(width: 8),
+          final isNarrow = constraints.maxWidth < 380;
+          return Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              // ─────────────────────────────────────────────────────────
+              // LEFT: "Your Score" Capsule
+              // ─────────────────────────────────────────────────────────
+              _buildScoreCapsule(compact: isNarrow),
 
-                  // ─────────────────────────────────────────────────────────
-                  // CENTER: Action Buttons (Hammer, Undo, Hint)
-                  // ─────────────────────────────────────────────────────────
-                  _buildActionButtons(),
-                  const SizedBox(width: 8),
-
-                  // ─────────────────────────────────────────────────────────
-                  // RIGHT: Home Button or Continue CTA
-                  // ─────────────────────────────────────────────────────────
-                  _buildRightButton(),
-                ],
+              // ─────────────────────────────────────────────────────────
+              // CENTER: Action Buttons (Hammer, Undo, Hint)
+              // ─────────────────────────────────────────────────────────
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: _buildActionButtons(compact: isNarrow),
+                  ),
+                ),
               ),
-            ),
+
+              // ─────────────────────────────────────────────────────────
+              // RIGHT: Home Button or Continue CTA
+              // ─────────────────────────────────────────────────────────
+              _buildRightButton(compact: isNarrow),
+            ],
           );
         },
       ),
     );
   }
 
-  Widget _buildScoreCapsule() {
+  Widget _buildScoreCapsule({bool compact = false}) {
     return Container(
-      constraints: const BoxConstraints(minHeight: 48),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      constraints: BoxConstraints(minHeight: compact ? 42 : 48),
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 8 : 10,
+        vertical: compact ? 4 : 6,
+      ),
       decoration: BoxDecoration(
         color: const Color(0xE60E1538), // High-contrast deep navy glass
         borderRadius: BorderRadius.circular(24),
@@ -159,12 +162,13 @@ class BottomActionBar extends StatelessWidget {
     );
   }
 
-  Widget _buildActionButtons() {
-    const btnSize = 48.0;
-    const spacing = 8.0;
+  Widget _buildActionButtons({bool compact = false}) {
+    final btnSize = compact ? 42.0 : 48.0;
+    final spacing = compact ? 6.0 : 8.0;
 
     return Row(
       mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
       children: [
         // Divine Sledgehammer Booster Button
         _circularActionButton(
@@ -180,7 +184,7 @@ class BottomActionBar extends StatelessWidget {
           isArmed: isHammerArmed,
           size: btnSize,
         ),
-        const SizedBox(width: spacing),
+        SizedBox(width: spacing),
         // Undo Button
         _circularActionButton(
           icon: Icons.undo_rounded,
@@ -192,7 +196,7 @@ class BottomActionBar extends StatelessWidget {
           enabled: canUndo && shotsRemaining > 0 && !isGameOver && !isWon,
           size: btnSize,
         ),
-        const SizedBox(width: spacing),
+        SizedBox(width: spacing),
         // Hint Button
         _circularActionButton(
           icon: Icons.lightbulb_rounded,
@@ -202,8 +206,8 @@ class BottomActionBar extends StatelessWidget {
           enabled: true,
           size: btnSize,
         ),
-        if (onCodex != null) ...[
-          const SizedBox(width: spacing),
+        if (onCodex != null && !compact) ...[
+          SizedBox(width: spacing),
           _circularActionButton(
             icon: Icons.auto_stories_rounded,
             label: 'Codex',
@@ -217,10 +221,11 @@ class BottomActionBar extends StatelessWidget {
     );
   }
 
-  Widget _buildRightButton() {
+  Widget _buildRightButton({bool compact = false}) {
     if (isWon) {
       return _buildContinueButton();
     }
+    final btnSize = compact ? 42.0 : 48.0;
     return Semantics(
       button: true,
       label: 'Main Menu',
@@ -230,10 +235,10 @@ class BottomActionBar extends StatelessWidget {
           color: Colors.transparent,
           child: InkWell(
             onTap: onHome ?? onSettings,
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: BorderRadius.circular(btnSize / 2),
             child: Container(
-              width: 48,
-              height: 48,
+              width: btnSize,
+              height: btnSize,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: const Color(0xE60E1538),
@@ -246,10 +251,10 @@ class BottomActionBar extends StatelessWidget {
                   ),
                 ],
               ),
-              child: const Center(
+              child: Center(
                 child: Icon(
                   Icons.home_rounded,
-                  size: 24,
+                  size: compact ? 20 : 24,
                   color: Colors.white,
                 ),
               ),

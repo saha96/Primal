@@ -151,18 +151,17 @@ class _StageSelectScreenState extends State<StageSelectScreen>
 
   double _getRealmProgress() {
     if (!_scrollController.hasClients) return 0.0;
-    final offset = _scrollController.offset.clamp(0.0, 15000.0);
-    // Smooth piece-wise linear mapping between realm milestones
-    // 0 -> Realm 1 (offset 0)
-    // 1 -> Realm 2 (offset 1680)
-    // 2 -> Realm 3 (offset 4200)
-    // 3 -> Realm 4 (offset 7560)
-    if (offset <= 1680) {
-      return (offset / 1680).clamp(0.0, 1.0);
-    } else if (offset <= 4200) {
-      return 1.0 + ((offset - 1680) / (4200 - 1680)).clamp(0.0, 1.0);
+    final offset = _scrollController.offset.clamp(0.0, 20000.0);
+    const itemHeight = 96.0;
+    final currentStage = (offset / itemHeight) + 1.0;
+    if (currentStage <= 20.0) {
+      return ((currentStage - 1.0) / 19.0).clamp(0.0, 1.0);
+    } else if (currentStage <= 50.0) {
+      return 1.0 + ((currentStage - 20.0) / 30.0).clamp(0.0, 1.0);
+    } else if (currentStage <= 90.0) {
+      return 2.0 + ((currentStage - 50.0) / 40.0).clamp(0.0, 1.0);
     } else {
-      return 2.0 + ((offset - 4200) / (7560 - 4200)).clamp(0.0, 1.0);
+      return (2.0 + ((currentStage - 90.0) / 60.0)).clamp(0.0, 3.0);
     }
   }
 
@@ -486,8 +485,16 @@ class _StageSelectScreenState extends State<StageSelectScreen>
     required int stars,
     required StageRealm realm,
   }) {
-    // Winding path horizontal offset
-    final offset = math.sin(stage * 0.7) * 75.0;
+    // Gentle 3-column serpentine flow (Left, Center, Right, Center...)
+    // Avoids rapid horizontal drift so vertical scrolling feels grounded and natural
+    final pattern = (stage - 1) % 4;
+    final double offset = switch (pattern) {
+      0 => -48.0,
+      1 => 0.0,
+      2 => 48.0,
+      3 => 0.0,
+      _ => 0.0,
+    };
 
     return Transform.translate(
       offset: Offset(offset, 0),

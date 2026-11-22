@@ -25,6 +25,8 @@ class BoardVfxPainter extends CustomPainter {
   final int? targetedPrimeIndex;
   final double laserPulse;
   final double pulsePhase;
+  final double? cellSizeOverride;
+  final Offset? laserOriginOverride;
 
   BoardVfxPainter({
     required this.projectiles,
@@ -40,6 +42,8 @@ class BoardVfxPainter extends CustomPainter {
     this.targetedPrimeIndex,
     this.laserPulse = 0.0,
     this.pulsePhase = 0.0,
+    this.cellSizeOverride,
+    this.laserOriginOverride,
   });
 
   /// Converts grid coordinates to pixel offsets within the board canvas.
@@ -47,7 +51,8 @@ class BoardVfxPainter extends CustomPainter {
   Offset _gridToPixel(double gx, double gy, Size size) {
     const cellSpacing = 6.0;
     final totalSpacingX = cellSpacing * (boardWidth - 1);
-    final cellSize = (size.width - totalSpacingX) / boardWidth;
+    final cellSize =
+        cellSizeOverride ?? ((size.width - totalSpacingX) / boardWidth);
 
     return Offset(
       gx * (cellSize + cellSpacing) + cellSize / 2,
@@ -82,7 +87,8 @@ class BoardVfxPainter extends CustomPainter {
     // 3. Draw Flying Projectiles & Laser Shot Pulses
     for (final p in projectiles) {
       final targetPos = _getCellCenter(p.targetX, p.targetY, size);
-      final startPos = Offset(targetPos.dx, size.height + 40);
+      final startPos =
+          laserOriginOverride ?? Offset(targetPos.dx, -30.0);
       _drawProjectile(canvas, startPos, targetPos, p);
     }
 
@@ -103,11 +109,13 @@ class BoardVfxPainter extends CustomPainter {
 
     const cellSpacing = 6.0;
     final totalSpacingX = cellSpacing * (boardWidth - 1);
-    final cellSize = (size.width - totalSpacingX) / boardWidth;
+    final cellSize =
+        cellSizeOverride ?? ((size.width - totalSpacingX) / boardWidth);
 
     final targetCenter = _getCellCenter(targetedX!, targetedY!, size);
-    // Laser launches from the bottom launcher platform toward the locked cell
-    final originPos = Offset(size.width / 2, size.height + 40);
+    // Laser launches from the armed shot / launcher origin towards the locked cell
+    final originPos =
+        laserOriginOverride ?? Offset(size.width / 2, -24.0);
 
     if (isTargetValid) {
       final prime = targetedPrimeIndex ?? 0;
